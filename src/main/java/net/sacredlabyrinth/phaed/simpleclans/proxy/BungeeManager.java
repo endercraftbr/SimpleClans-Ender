@@ -46,6 +46,7 @@ public final class BungeeManager implements ProxyManager, PluginMessageListener 
     private final List<String> onlinePlayers = new ArrayList<>();
     private String serverName = "";
     private final Set<String> unsupportedChannels = new HashSet<>();
+    private boolean started;
 
     public BungeeManager(SimpleClans plugin) {
         this.plugin = plugin;
@@ -54,13 +55,33 @@ public final class BungeeManager implements ProxyManager, PluginMessageListener 
                 .registerTypeAdapter(ClanPlayerListAdapter.getType(), new ClanPlayerListAdapter(plugin))
                 .registerTypeAdapter(SCMessage.class, new SCMessageAdapter(plugin)).setExclusionStrategies()
                 .create();
-        if (!plugin.getSettingsManager().is(ConfigField.PERFORMANCE_USE_BUNGEECORD)) {
+    }
+
+    @Override
+    public void start() {
+        if (started || !isBungeeEnabled()) {
             return;
         }
+        started = true;
         Bukkit.getMessenger().registerOutgoingPluginChannel(plugin, "BungeeCord");
         Bukkit.getMessenger().registerIncomingPluginChannel(plugin, "BungeeCord", this);
         Bukkit.getScheduler().runTaskTimer(plugin, this::requestPlayerList, 0, 60 * 20);
         requestServerName();
+    }
+
+    @Override
+    public void stop() {
+        if (!started) {
+            return;
+        }
+        started = false;
+        Bukkit.getMessenger().unregisterOutgoingPluginChannel(plugin, "BungeeCord");
+        Bukkit.getMessenger().unregisterIncomingPluginChannel(plugin, "BungeeCord", this);
+    }
+
+    private boolean isBungeeEnabled() {
+        return plugin.getSettingsManager().is(ConfigField.PERFORMANCE_USE_BUNGEECORD)
+                || plugin.getSyncSettingsManager().getMethod() == SyncMethod.BUNGEECORD;
     }
 
     @SuppressWarnings("UnstableApiUsage")

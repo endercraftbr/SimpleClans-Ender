@@ -65,6 +65,7 @@ public class SCCommandManager extends PaperCommandManager {
         registerDependency(RequestManager.class, plugin.getRequestManager());
         registerDependency(ProtectionManager.class, plugin.getProtectionManager());
         registerDependency(ChatManager.class, plugin.getChatManager());
+        registerDependency(LeagueManager.class, plugin.getLeagueManager());
     }
 
     private void registerCompletions() {
@@ -232,7 +233,9 @@ public class SCCommandManager extends PaperCommandManager {
                 "setdisplayname", "permissions", "tag", "deposit", "withdraw", "set", "status", "tp", "all", "everyone",
                 "lookup", "roster", "profile", "list", "create", "description", "start", "end", "admin", "help", "mod",
                 "setdefault", "removedefault", "land", "break", "interact", "place_block", "damage", "interact_entity",
-                "container", "permanent", "take", "give", "join", "leave", "mute", "confirm", "balance", "discord", "rename", "locale");
+                "container", "permanent", "take", "give", "join", "leave", "mute", "confirm", "balance", "discord", "rename",
+                "locale", "liga", "ranking", "mensal", "temporada", "historico", "premios", "season", "close",
+                "addpoints", "removepoints", "entries", "rewards", "run");
 
         COMPLETIONS = Arrays.asList("tag", "name");
     }

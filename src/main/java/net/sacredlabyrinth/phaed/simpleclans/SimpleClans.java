@@ -12,7 +12,10 @@ import net.sacredlabyrinth.phaed.simpleclans.migrations.BbMigration;
 import net.sacredlabyrinth.phaed.simpleclans.migrations.ChatFormatMigration;
 import net.sacredlabyrinth.phaed.simpleclans.migrations.LanguageMigration;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.BungeeManager;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.NoOpProxyManager;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.ProxyManager;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.RedisManager;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.SyncMethod;
 import net.sacredlabyrinth.phaed.simpleclans.tasks.*;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryController;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
@@ -60,6 +63,8 @@ public class SimpleClans extends JavaPlugin {
     private ProtectionManager protectionManager;
     private ChatManager chatManager;
     private ProxyManager proxyManager;
+    private SyncSettingsManager syncSettingsManager;
+    private LeagueManager leagueManager;
     private boolean hasUUID;
     private static final Pattern ACF_PLACEHOLDER_PATTERN = Pattern.compile("\\{(?<key>[a-zA-Z]+?)}");
 
@@ -102,6 +107,7 @@ public class SimpleClans extends JavaPlugin {
         instance = this;
         new LanguageMigration(this).migrate();
         settingsManager = new SettingsManager(this);
+        syncSettingsManager = new SyncSettingsManager(this);
         new BbMigration(settingsManager);
         new ChatFormatMigration(settingsManager);
         languageResource = new LanguageResource();
@@ -110,8 +116,10 @@ public class SimpleClans extends JavaPlugin {
         permissionsManager = new PermissionsManager();
         requestManager = new RequestManager();
         clanManager = new ClanManager();
-        proxyManager = new BungeeManager(this);
+        proxyManager = createProxyManager();
         storageManager = new StorageManager();
+        leagueManager = new LeagueManager(this);
+        proxyManager.start();
         teleportManager = new TeleportManager();
         protectionManager = new ProtectionManager();
         protectionManager.registerListeners();
@@ -133,6 +141,7 @@ public class SimpleClans extends JavaPlugin {
     private void logStatus() {
         getLogger().info("Multithreading: " + settingsManager.is(PERFORMANCE_USE_THREADS));
         getLogger().info("BungeeCord: " + settingsManager.is(PERFORMANCE_USE_BUNGEECORD));
+        getLogger().info("Sync method: " + syncSettingsManager.getMethod());
         getLogger().info("HEX support: " + ChatUtils.HEX_COLOR_SUPPORT);
         getLogger().info("Help us translate SimpleClans to your language! " +
                 "Access https://crowdin.com/project/simpleclans/");
@@ -194,10 +203,16 @@ public class SimpleClans extends JavaPlugin {
         if (getSettingsManager().is(PERFORMANCE_HEAD_CACHING)) {
             new PlayerHeadCacheTask(this).start();
         }
+        if (getLeagueManager().isEnabled()) {
+            new LeagueTask().start();
+        }
     }
 
     @Override
     public void onDisable() {
+        if (getProxyManager() != null) {
+            getProxyManager().stop();
+        }
         if (getSettingsManager().is(PERFORMANCE_SAVE_PERIODICALLY)) {
             getStorageManager().saveModified();
         }
@@ -256,6 +271,28 @@ public class SimpleClans extends JavaPlugin {
 
     public ProxyManager getProxyManager() {
         return proxyManager;
+    }
+
+    public SyncSettingsManager getSyncSettingsManager() {
+        return syncSettingsManager;
+    }
+
+    public LeagueManager getLeagueManager() {
+        return leagueManager;
+    }
+
+    private ProxyManager createProxyManager() {
+        for (String warning : syncSettingsManager.validate(settingsManager)) {
+            getLogger().warning(warning);
+        }
+        SyncMethod method = syncSettingsManager.getMethod();
+        if (method == SyncMethod.BUNGEECORD || settingsManager.is(PERFORMANCE_USE_BUNGEECORD)) {
+            return new BungeeManager(this);
+        }
+        if (method == SyncMethod.REDIS) {
+            return new RedisManager(this);
+        }
+        return new NoOpProxyManager(syncSettingsManager.getServerId());
     }
 
     public BankLogger getBankLogger() {

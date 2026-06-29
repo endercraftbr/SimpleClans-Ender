@@ -29,6 +29,7 @@ public class MainFrame extends SCFrame {
 		add(Components.getPlayerComponent(this, getViewer(), getViewer(), 0, false));
 		add(Components.getClanComponent(this, getViewer(),
 				plugin.getClanManager().getCreateClanPlayer(getViewer().getUniqueId()).getClan(), 1, true));
+		addLeague();
 		addLeaderboard();
 		addClanList();
 		addResetKdr();
@@ -42,6 +43,14 @@ public class MainFrame extends SCFrame {
 				Collections.singletonList(lang("gui.main.other.commands.lore",getViewer())), XMaterial.BOOK, 8);
 		otherCommands.setListener(ClickType.LEFT, () -> InventoryController.runSubcommand(getViewer(), "help", false));
 		add(otherCommands);
+	}
+
+	private void addLeague() {
+		SCComponent league = new SCComponentImpl(lang("gui.main.league.title", getViewer()),
+				Collections.singletonList(lang("gui.main.league.lore", getViewer())), XMaterial.EMERALD, 2);
+		league.setListener(ClickType.LEFT, () -> InventoryDrawer.open(new LeagueFrame(this, getViewer())));
+		league.setPermission(ClickType.LEFT, "simpleclans.anyone.league");
+		add(league);
 	}
 
 	private void addStaff() {

@@ -2,6 +2,7 @@ package net.sacredlabyrinth.phaed.simpleclans.managers;
 
 import net.sacredlabyrinth.phaed.simpleclans.*;
 import net.sacredlabyrinth.phaed.simpleclans.events.ClanBalanceUpdateEvent;
+import net.sacredlabyrinth.phaed.simpleclans.league.LeagueStorage;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankLogger;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankOperator;
 import net.sacredlabyrinth.phaed.simpleclans.storage.DBCore;
@@ -151,6 +152,7 @@ public final class StorageManager {
                     		+ " PRIMARY KEY  (`kill_id`));";
                     core.execute(query);
                 }
+                new LeagueStorage(this).createTables();
             } else {
                 plugin.getServer().getConsoleSender().sendMessage("[SimpleClans] " + ChatColor.RED + lang("mysql.connection.failed"));
             }
@@ -229,6 +231,7 @@ public final class StorageManager {
                     		+ " PRIMARY KEY  (`kill_id`));";
                     core.execute(query);
                 }
+                new LeagueStorage(this).createTables();
             } else {
                 plugin.getServer().getConsoleSender().sendMessage("[SimpleClans] " + ChatColor.RED + lang("sqlite.connection.failed"));
             }
@@ -240,6 +243,18 @@ public final class StorageManager {
      */
     public void closeConnection() {
         core.close();
+    }
+
+    public Connection getConnection() {
+        return core.getConnection();
+    }
+
+    public String getTableName(String name) {
+        return getPrefixedTable(name);
+    }
+
+    public boolean isUsingMysql() {
+        return plugin.getSettingsManager().is(MYSQL_ENABLE);
     }
 
     /**
@@ -685,8 +700,6 @@ public final class StorageManager {
      *
      */
     public void insertClan(Clan clan) {
-        plugin.getProxyManager().sendUpdate(clan);
-
         String query = "INSERT INTO `" + getPrefixedTable("clans") + "` (`banner`, `ranks`, `description`, `fee_enabled`, `fee_value`, `verified`, `tag`," +
                 " `color_tag`, `name`, `friendly_fire`, `founded`, `last_used`, `packed_allies`, `packed_rivals`, " +
                 "`packed_bb`, `cape_url`, `flags`, `balance`) ";
@@ -710,6 +723,7 @@ public final class StorageManager {
         							+ Helper.escapeQuotes(clan.getFlags()) + "','"
         							+ Helper.escapeQuotes(String.valueOf(clan.getBalance())) + "');";
         core.executeUpdate(query + values);
+        plugin.getProxyManager().sendUpdate(clan);
     }
 
     /**
@@ -769,7 +783,6 @@ public final class StorageManager {
         if (updateLastUsed) {
             clan.updateLastUsed();
         }
-        plugin.getProxyManager().sendUpdate(clan);
         if (plugin.getSettingsManager().is(PERFORMANCE_SAVE_PERIODICALLY)) {
             modifiedClans.add(clan);
             return;
@@ -777,6 +790,7 @@ public final class StorageManager {
         try (PreparedStatement st = prepareUpdateClanStatement(core.getConnection())) {
             setValues(st, clan);
             st.executeUpdate();
+            plugin.getProxyManager().sendUpdate(clan);
         } catch (SQLException ex) {
             plugin.getLogger().log(Level.SEVERE, String.format("Error updating Clan %s", clan.getTag()), ex);
         }
@@ -814,9 +828,9 @@ public final class StorageManager {
      * Delete a clan from the database
      */
     public void deleteClan(Clan clan) {
-        plugin.getProxyManager().sendDelete(clan);
         String query = "DELETE FROM `" + getPrefixedTable("clans") + "` WHERE tag = '" + clan.getTag() + "';";
         core.executeUpdate(query);
+        plugin.getProxyManager().sendDelete(clan);
     }
 
     /**
@@ -824,8 +838,6 @@ public final class StorageManager {
      *
      */
     public void insertClanPlayer(ClanPlayer cp) {
-        plugin.getProxyManager().sendUpdate(cp);
-
         String query = "INSERT INTO `" + getPrefixedTable("players") + "` (`uuid`, `name`, `leader`, `tag`, `friendly_fire`, `neutral_kills`, " +
                 "`rival_kills`, `civilian_kills`, `deaths`, `last_seen`, `join_date`, `packed_past_clans`, `flags`) ";
         String values = "VALUES ('" + cp.getUniqueId().toString() + "', '" + cp.getName() + "',"
@@ -835,6 +847,7 @@ public final class StorageManager {
                 + cp.getJoinDate() + "','" + Helper.escapeQuotes(cp.getPackedPastClans()) + "','"
                 + Helper.escapeQuotes(cp.getFlags()) + "');";
         core.executeUpdate(query + values);
+        plugin.getProxyManager().sendUpdate(cp);
     }
 
     /**
@@ -857,7 +870,6 @@ public final class StorageManager {
      */
     public void updateClanPlayer(ClanPlayer cp) {
         cp.updateLastSeen();
-        plugin.getProxyManager().sendUpdate(cp);
         if (plugin.getSettingsManager().is(PERFORMANCE_SAVE_PERIODICALLY)) {
             modifiedClanPlayers.add(cp);
             return;
@@ -865,6 +877,7 @@ public final class StorageManager {
         try (PreparedStatement st = prepareUpdateClanPlayerStatement(core.getConnection())) {
             setValues(st, cp);
             st.executeUpdate();
+            plugin.getProxyManager().sendUpdate(cp);
         } catch (SQLException ex) {
             plugin.getLogger().log(Level.SEVERE, String.format("Error updating ClanPlayer %s", cp.getName()), ex);
         }
@@ -905,10 +918,10 @@ public final class StorageManager {
             clan.addBbWithoutSaving(MessageFormat.format(lang("has.been.purged"), cp.getName()));
             updateClan(clan, false);
         }
-        plugin.getProxyManager().sendDelete(cp);
         String query = "DELETE FROM `" + getPrefixedTable("players") + "` WHERE uuid = '" + cp.getUniqueId() + "';";
         core.executeUpdate(query);
         deleteKills(cp.getUniqueId());
+        plugin.getProxyManager().sendDelete(cp);
     }
 
     /**
@@ -1277,11 +1290,13 @@ public final class StorageManager {
         try (PreparedStatement pst = prepareUpdateClanPlayerStatement(core.getConnection())) {
             //removing purged players
             modifiedClanPlayers.retainAll(plugin.getClanManager().getAllClanPlayers());
+            List<ClanPlayer> savedClanPlayers = new ArrayList<>(modifiedClanPlayers);
             for (ClanPlayer cp : modifiedClanPlayers) {
                 setValues(pst, cp);
                 pst.addBatch();
             }
             pst.executeBatch();
+            savedClanPlayers.forEach(cp -> plugin.getProxyManager().sendUpdate(cp));
 
             modifiedClanPlayers.clear();
         } catch (SQLException ex) {
@@ -1290,11 +1305,13 @@ public final class StorageManager {
         try (PreparedStatement pst = prepareUpdateClanStatement(core.getConnection())) {
             //removing disbanded clans
             modifiedClans.retainAll(plugin.getClanManager().getClans());
+            List<Clan> savedClans = new ArrayList<>(modifiedClans);
             for (Clan clan : modifiedClans) {
                 setValues(pst, clan);
                 pst.addBatch();
             }
             pst.executeBatch();
+            savedClans.forEach(clan -> plugin.getProxyManager().sendUpdate(clan));
 
             modifiedClans.clear();
         } catch (SQLException ex) {

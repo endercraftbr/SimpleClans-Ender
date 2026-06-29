@@ -316,6 +316,18 @@ public final class SettingsManager {
         BUNGEE_SERVERS("settings.bungee-servers"),
         /*
         ================
+        > League Settings
+        ================
+         *
+         */
+        LEAGUE_ENABLED("league.enabled", true),
+        LEAGUE_TIME_ZONE("league.time-zone", "America/Sao_Paulo"),
+        LEAGUE_AUTO_REWARDS("league.auto-rewards", true),
+        LEAGUE_REWARD_LOG_CONSOLE("league.reward-log.console", true),
+        LEAGUE_REWARD_LOG_FILE("league.reward-log.file", true),
+        LEAGUE_MONTHLY_DISPLAY_NAME_FORMAT("league.monthly.display-name-format", "Liga Mensal %month%/%year%"),
+        /*
+        ================
         > Tag Settings
         ================
          *

@@ -1,0 +1,16 @@
+sync:
+    method: none
+    require-mysql: true
+    redis:
+        uri: ""
+        channel: "simpleclans:sync"
+        presence-prefix: "simpleclans:presence"
+        reconnect-seconds: 10
+        presence-refresh-seconds: 15
+        presence-ttl-seconds: 45
+
+instance:
+    server-id: "survival"
+
+league:
+    reward-master: true

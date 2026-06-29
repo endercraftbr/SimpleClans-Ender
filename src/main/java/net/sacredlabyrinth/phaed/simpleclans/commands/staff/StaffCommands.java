@@ -117,6 +117,7 @@ public class StaffCommands extends BaseCommand {
         plugin.reloadConfig();
         LanguageResource.clearCache();
         settings.loadAndSave();
+        plugin.getLeagueManager().reload();
         storage.importFromDatabase();
         permissions.loadPermissions();
 
