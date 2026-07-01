@@ -39,13 +39,13 @@ public class ClanDetailsFrame extends SCFrame {
 
 	@Override
 	public void createComponents() {
-		for (int slot = 0; slot < 9; slot++) {
-			if (slot == 4)
+		for (int slot = 45; slot < 54; slot++) {
+			if (slot == 49)
 				continue;
 			add(Components.getPanelComponent(slot));
 		}
 
-		add(Components.getBackComponent(getParent(), 4, getViewer()));
+		add(Components.getBackComponent(getParent(), 49, getViewer()));
 		add(Components.getClanComponent(this, getViewer(), clan, 13, false));
 
 		addRoster();
@@ -140,7 +140,7 @@ public class ClanDetailsFrame extends SCFrame {
 	private void addDisband() {
 		SCComponent disband = new SCComponentImpl(lang("gui.clandetails.disband.title", getViewer()),
 				Collections.singletonList(lang("gui.clandetails.disband.lore", getViewer())), XMaterial.BARRIER,
-				50);
+				15);
 		disband.setListener(ClickType.DROP, () -> InventoryController.runSubcommand(getViewer(), "disband", false));
 		disband.setPermission(ClickType.DROP, "simpleclans.leader.disband");
 		disband.setConfirmationRequired(ClickType.LEFT);
@@ -149,7 +149,7 @@ public class ClanDetailsFrame extends SCFrame {
 
 	private void addResign() {
 		SCComponent resign = new SCComponentImpl(lang("gui.clandetails.resign.title", getViewer()),
-				Collections.singletonList(lang("gui.clandetails.resign.lore", getViewer())), XMaterial.IRON_DOOR, 48);
+				Collections.singletonList(lang("gui.clandetails.resign.lore", getViewer())), XMaterial.IRON_DOOR, 11);
 		resign.setListener(ClickType.LEFT, () -> InventoryController.runSubcommand(getViewer(), "resign", false));
 		resign.setConfirmationRequired(ClickType.LEFT);
 		resign.setPermission(ClickType.LEFT, "simpleclans.member.resign");

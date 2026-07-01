@@ -34,7 +34,7 @@ public class ClanListFrame extends SCFrame {
 		SettingsManager sm = plugin.getSettingsManager();
 		clans = plugin.getClanManager().getClans().stream()
 				.filter(clan -> clan.isVerified() || sm.is(SHOW_UNVERIFIED_ON_LIST)).collect(Collectors.toList());
-		paginator = new Paginator(getSize() - 9, clans);
+		paginator = new Paginator(Components.LIST_PAGE_SIZE, clans);
 		plugin.getClanManager().sortClansByKDR(clans);
 
 		rankingResolver = new RankingNumberResolver<>(clans, c -> KDRFormat.toBigDecimal(c.getTotalKDR()), false,
@@ -43,18 +43,9 @@ public class ClanListFrame extends SCFrame {
 
 	@Override
 	public void createComponents() {
-		for (int slot = 0; slot < 9; slot++) {
-			if (slot == 2 || slot == 6 || slot == 7)
-				continue;
-			add(Components.getPanelComponent(slot));
-		}
-		add(Components.getBackComponent(getParent(), 2, getViewer()));
-
-		add(Components.getPreviousPageComponent(6, this::previousPage, paginator, getViewer()));
-		add(Components.getNextPageComponent(7, this::nextPage, paginator, getViewer()));
-
-		int slot = 9;
+		Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
 		for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
+			int slot = Components.getListSlot(paginator, i);
 			Clan clan = clans.get(i);
 			ItemStack banner = clan.getBanner() != null ? clan.getBanner() : XMaterial.BLACK_BANNER.parseItem();
 			SCComponent c = new SCComponentImpl(
@@ -66,7 +57,6 @@ public class ClanListFrame extends SCFrame {
 					banner, slot);
 			c.setLorePermission("simpleclans.anyone.list");
 			add(c);
-			slot++;
 		}
 	}
 
@@ -93,7 +83,7 @@ public class ClanListFrame extends SCFrame {
 
 	@Override
 	public int getSize() {
-		return 6 * 9;
+		return Components.LIST_FRAME_SIZE;
 	}
 
 }

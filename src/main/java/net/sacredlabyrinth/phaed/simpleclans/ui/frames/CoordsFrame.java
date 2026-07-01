@@ -33,23 +33,14 @@ public class CoordsFrame extends SCFrame {
 		allMembers = VanishUtils.getNonVanished(getViewer(), subject);
 		allMembers.sort((cp1, cp2) -> Boolean.compare(cp1.isLeader(), cp2.isLeader()));
 
-		paginator = new Paginator(getSize() - 9, allMembers);
+		paginator = new Paginator(Components.LIST_PAGE_SIZE, allMembers);
 	}
 
 	@Override
 	public void createComponents() {
-		for (int slot = 0; slot < 9; slot++) {
-			if (slot == 2 || slot == 6 || slot == 7)
-				continue;
-			add(Components.getPanelComponent(slot));
-		}
-
-		add(Components.getBackComponent(getParent(), 2, getViewer()));
-
-		add(Components.getPreviousPageComponent(6, this::previousPage, paginator, getViewer()));
-		add(Components.getNextPageComponent(7, this::nextPage, paginator, getViewer()));
-		int slot = 9;
+		Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
 		for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
+			int slot = Components.getListSlot(paginator, i);
 			ClanPlayer cp = allMembers.get(i);
 			Location cpLoc = Objects.requireNonNull(cp.toPlayer()).getLocation();
 			int distance = (int) Math.ceil(cpLoc.toVector().distance(getViewer().getLocation().toVector()));
@@ -65,8 +56,6 @@ public class CoordsFrame extends SCFrame {
 			c.setListener(ClickType.LEFT, () -> InventoryDrawer.open(new PlayerDetailsFrame(getViewer(), this, offlinePlayer)));
 			c.setLorePermission(RankPermission.COORDS);
 			add(c);
-			slot++;
-		
 		}
 	}
 
@@ -94,6 +83,6 @@ public class CoordsFrame extends SCFrame {
 
 	@Override
 	public int getSize() {
-		return 6 * 9;
+		return Components.LIST_FRAME_SIZE;
 	}
 }

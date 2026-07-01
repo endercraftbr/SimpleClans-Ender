@@ -25,32 +25,23 @@ public class RivalsFrame extends SCFrame {
 		super(parent, viewer);
 		this.subject = subject;
 		rivals = subject.getRivals();
-		paginator = new Paginator(getSize() - 9, rivals);
+		paginator = new Paginator(Components.LIST_PAGE_SIZE, rivals);
 	}
 
 	@Override
 	public void createComponents() {
 
-		for (int slot = 0; slot < 9; slot++) {
-			if (slot == 2 || slot == 4 || slot == 6 || slot == 7)
-				continue;
-			add(Components.getPanelComponent(slot));
-		}
+		Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
 
-		add(Components.getBackComponent(getParent(), 2, getViewer()));
-
-		SCComponent add = new SCComponentImpl(lang("gui.rivals.add.title",getViewer()), null, XMaterial.RED_WOOL, 4);
+		SCComponent add = new SCComponentImpl(lang("gui.rivals.add.title",getViewer()), null, XMaterial.RED_WOOL, 42);
 		add.setVerifiedOnly(ClickType.LEFT);
 		add.setListener(ClickType.LEFT, () -> InventoryDrawer.open(new AddRivalFrame(this, getViewer(), subject)));
 		add.setPermission(ClickType.LEFT, RankPermission.RIVAL_ADD);
 		add(add);
 
-		add(Components.getPreviousPageComponent(6, this::previousPage, paginator, getViewer()));
-		add(Components.getNextPageComponent(7, this::nextPage, paginator, getViewer()));
-
-		int slot = 9;
 		for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
 
+			int slot = Components.getListSlot(paginator, i);
 			Clan clan = plugin.getClanManager().getClan(rivals.get(i));
 			if (clan == null)
 				continue;
@@ -61,7 +52,6 @@ public class RivalsFrame extends SCFrame {
 					"rival remove", false, clan.getTag()));
 			c.setPermission(ClickType.RIGHT, RankPermission.RIVAL_REMOVE);
 			add(c);
-			slot++;
 		}
 	}
 
@@ -88,6 +78,6 @@ public class RivalsFrame extends SCFrame {
 
 	@Override
 	public int getSize() {
-		return 6 * 9;
+		return Components.LIST_FRAME_SIZE;
 	}
 }

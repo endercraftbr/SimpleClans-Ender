@@ -25,32 +25,23 @@ public class AlliesFrame extends SCFrame {
 		super(parent, viewer);
 		this.subject = subject;
 		allies = subject.getAllies();
-		paginator = new Paginator(getSize() - 9, allies.size());
+		paginator = new Paginator(Components.LIST_PAGE_SIZE, allies.size());
 	}
 
 	@Override
 	public void createComponents() {
-		for (int slot = 0; slot < 9; slot++) {
-			if (slot == 2 || slot == 4 || slot == 6 || slot == 7)
-				continue;
-			add(Components.getPanelComponent(slot));
-		}
-
-		add(Components.getBackComponent(getParent(), 2, getViewer()));
+		Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
 
 		SCComponent add = new SCComponentImpl(lang("gui.allies.add.title",getViewer()), null,
-				XMaterial.CYAN_WOOL, 4);
+				XMaterial.CYAN_WOOL, 42);
 		add.setVerifiedOnly(ClickType.LEFT);
 		add.setListener(ClickType.LEFT, () -> InventoryDrawer.open(new AddAllyFrame(this, getViewer(), subject)));
 		add.setPermission(ClickType.LEFT, RankPermission.ALLY_ADD);
 		add(add);
 
-		add(Components.getPreviousPageComponent(6, this::previousPage, paginator, getViewer()));
-		add(Components.getNextPageComponent(7, this::nextPage, paginator, getViewer()));
-
-		int slot = 9;
 		for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
 
+			int slot = Components.getListSlot(paginator, i);
 			Clan clan = plugin.getClanManager().getClan(allies.get(i));
 			if (clan == null)
 				continue;
@@ -61,7 +52,6 @@ public class AlliesFrame extends SCFrame {
 					"ally remove", false, clan.getTag()));
 			c.setPermission(ClickType.RIGHT, RankPermission.ALLY_REMOVE);
 			add(c);
-			slot++;
 		}
 	}
 
@@ -88,7 +78,7 @@ public class AlliesFrame extends SCFrame {
 
 	@Override
 	public int getSize() {
-		return 6 * 9;
+		return Components.LIST_FRAME_SIZE;
 	}
 
 }

@@ -16,6 +16,7 @@ import org.bukkit.event.inventory.ClickType;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -49,51 +50,74 @@ public class LeagueRankingFrame extends SCFrame {
         this.period = resolvedPeriod;
         this.standings = resolvedStandings;
         this.errorKey = resolvedError;
-        this.paginator = new Paginator(getSize() - 9, this.standings);
+        this.paginator = new Paginator(Components.LIST_PAGE_SIZE, this.standings);
     }
 
     @Override
     public void createComponents() {
-        for (int slot = 0; slot < 9; slot++) {
-            if (slot == 2 || slot == 6 || slot == 7) {
-                continue;
-            }
-            add(Components.getPanelComponent(slot));
-        }
-        add(Components.getBackComponent(getParent(), 2, getViewer()));
-        add(Components.getPreviousPageComponent(6, this::previousPage, paginator, getViewer()));
-        add(Components.getNextPageComponent(7, this::nextPage, paginator, getViewer()));
+        Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
 
         if (errorKey != null) {
             add(new SCComponentImpl(lang("gui.league.unavailable.title", getViewer()),
-                    Collections.singletonList(lang(errorKey, getViewer())), XMaterial.BARRIER, 22));
+                    unavailableLore(), XMaterial.BARRIER, 22));
             return;
         }
         if (standings.isEmpty()) {
-            add(new SCComponentImpl(lang("gui.league.empty.title", getViewer()),
-                    Collections.singletonList(lang("league.ranking.empty", getViewer())), XMaterial.PAPER, 22));
+            add(new SCComponentImpl(lang("gui.league.empty.title", getViewer()), emptyLore(),
+                    XMaterial.LIGHT_GRAY_BANNER, 22));
             return;
         }
-
-        int slot = 9;
         for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
+			int slot = Components.getListSlot(paginator, i);
             LeagueStanding standing = standings.get(i);
             SCComponent component = new SCComponentImpl(
                     lang("gui.league.ranking.clan.title", getViewer(),
                             standing.getPosition(), standing.getClanTag()),
-                    Arrays.asList(
-                            lang("gui.league.ranking.clan.period", getViewer(), period.getDisplayName()),
-                            lang("gui.league.ranking.clan.points", getViewer(), standing.getPoints()),
-                            lang("gui.league.ranking.clan.entries", getViewer(), standing.getEntryCount()),
-                            lang("gui.league.ranking.clan.tiebreaker", getViewer(),
-                                    standing.getTieBreakerAt() == null ? "-" : standing.getTieBreakerAt().toString())),
-                    XMaterial.GREEN_BANNER, slot);
+                    standingLore(standing), rankingMaterial(standing.getPosition()), slot);
             component.setLorePermission("simpleclans.anyone.league");
             component.setListener(ClickType.LEFT,
                     () -> InventoryDrawer.open(new LeagueClanDetailsFrame(this, getViewer(), period, standing)));
             add(component);
-            slot++;
         }
+    }
+
+    private List<String> standingLore(LeagueStanding standing) {
+        List<String> lore = new ArrayList<>();
+        lore.add(lang("gui.league.ranking.clan.name", getViewer(), standing.getClanNameSnapshot()));
+        lore.add(lang("gui.league.ranking.clan.period", getViewer(), period.getDisplayName()));
+        lore.add("");
+        lore.add(lang("gui.league.ranking.clan.points", getViewer(), standing.getPoints()));
+        lore.add(lang("gui.league.ranking.clan.entries", getViewer(), standing.getEntryCount()));
+        lore.add(lang("gui.league.ranking.clan.tiebreaker", getViewer(),
+                standing.getTieBreakerAt() == null ? "-" : standing.getTieBreakerAt().toString()));
+        lore.add("");
+        lore.add(lang("gui.league.ranking.clan.click", getViewer()));
+        return lore;
+    }
+
+    private List<String> unavailableLore() {
+        return Arrays.asList(lang(errorKey, getViewer()), "", lang("gui.league.unavailable.lore", getViewer()));
+    }
+
+    private List<String> emptyLore() {
+        if (period == null) {
+            return Collections.singletonList(lang("league.ranking.empty", getViewer()));
+        }
+        return Arrays.asList(lang("league.ranking.empty", getViewer()), "",
+                lang("gui.league.empty.period", getViewer(), period.getDisplayName()));
+    }
+
+    private XMaterial rankingMaterial(int position) {
+        if (position == 1) {
+            return XMaterial.PURPLE_BANNER;
+        }
+        if (position == 2) {
+            return XMaterial.BLUE_BANNER;
+        }
+        if (position == 3) {
+            return XMaterial.CYAN_BANNER;
+        }
+        return XMaterial.WHITE_BANNER;
     }
 
     private void previousPage() {
@@ -118,6 +142,6 @@ public class LeagueRankingFrame extends SCFrame {
 
     @Override
     public int getSize() {
-        return 6 * 9;
-    }
+		return Components.LIST_FRAME_SIZE;
+	}
 }

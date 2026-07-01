@@ -48,6 +48,7 @@ public class SCCommandManager extends PaperCommandManager {
 
     private void configure() {
         enableUnstableAPI("help");
+        setHelpFormatter(new SimpleClansHelpFormatter(this));
         registerDependencies();
         addReplacements();
         registerContexts();

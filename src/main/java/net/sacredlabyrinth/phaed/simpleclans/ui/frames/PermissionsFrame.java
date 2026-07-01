@@ -21,31 +21,22 @@ public class PermissionsFrame extends SCFrame {
 		super(parent, viewer);
 		this.rank = rank;
 		permissions = rank.getPermissions().toArray(new String[0]);
-		paginator = new Paginator(getSize() - 9, permissions.length);
+		paginator = new Paginator(Components.LIST_PAGE_SIZE, permissions.length);
 	}
 
 	@Override
 	public void createComponents() {
-		for (int slot = 0; slot < 9; slot++) {
-			if (slot == 2 || slot == 4 || slot == 6 || slot == 7)
-				continue;
-			add(Components.getPanelComponent(slot));
-		}
-
-		add(Components.getBackComponent(getParent(), 2, getViewer()));
+		Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
 
 		SCComponent add = new SCComponentImpl(lang("gui.permissions.add.title",getViewer()), null, XMaterial.WHITE_WOOL,
-				4);
+				42);
 		add.setListener(ClickType.LEFT, () -> InventoryDrawer.open(new AddPermissionFrame(this, getViewer(), rank)));
 		add.setPermission(ClickType.LEFT, "simpleclans.leader.rank.permissions.add");
 		add(add);
 
-		add(Components.getPreviousPageComponent(6, this::previousPage, paginator, getViewer()));
-		add(Components.getNextPageComponent(7, this::nextPage, paginator, getViewer()));
-
-		int slot = 9;
 		for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
 
+			int slot = Components.getListSlot(paginator, i);
 			String permission = permissions[i];
 
 			SCComponent c = new SCComponentImpl(lang("gui.permissions.permission.title",getViewer(), permission),
@@ -54,7 +45,6 @@ public class PermissionsFrame extends SCFrame {
 					"rank permissions remove", true, rank.getName(), permission));
 			c.setPermission(ClickType.RIGHT, "simpleclans.leader.rank.permissions.remove");
 			add(c);
-			slot++;
 		}
 	}
 
@@ -81,7 +71,7 @@ public class PermissionsFrame extends SCFrame {
 
 	@Override
 	public int getSize() {
-		return 3 * 9;
+		return Components.LIST_FRAME_SIZE;
 	}
 
 }

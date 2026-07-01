@@ -4,6 +4,7 @@ import com.cryptomorin.xseries.XMaterial;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriod;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePointEntry;
+import net.sacredlabyrinth.phaed.simpleclans.league.LeagueReward;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueStanding;
 import net.sacredlabyrinth.phaed.simpleclans.ui.SCComponent;
 import net.sacredlabyrinth.phaed.simpleclans.ui.SCComponentImpl;
@@ -29,44 +30,57 @@ public class LeagueClanDetailsFrame extends SCFrame {
         this.period = period;
         this.standing = standing;
         this.entries = SimpleClans.getInstance().getLeagueManager().getPublicHistory(period, standing.getClanTag());
-        this.paginator = new Paginator(getSize() - 9, entries);
+        this.paginator = new Paginator(Components.LIST_PAGE_SIZE, entries);
     }
 
     @Override
     public void createComponents() {
-        for (int slot = 0; slot < 9; slot++) {
-            if (slot == 2 || slot == 6 || slot == 7) {
-                continue;
-            }
-            add(Components.getPanelComponent(slot));
-        }
-        add(Components.getBackComponent(getParent(), 2, getViewer()));
-        add(Components.getPreviousPageComponent(6, this::previousPage, paginator, getViewer()));
-        add(Components.getNextPageComponent(7, this::nextPage, paginator, getViewer()));
+        Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
 
         add(new SCComponentImpl(lang("gui.league.clan.details.summary.title", getViewer(), standing.getClanTag()),
-                summaryLore(), XMaterial.EMERALD, 4));
-
-        int slot = 9;
+                summaryLore(), XMaterial.EMERALD, 42));
         for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
+			int slot = Components.getListSlot(paginator, i);
             LeaguePointEntry entry = entries.get(i);
             add(new SCComponentImpl(lang("gui.league.clan.details.entry.title", getViewer(), entry.getPointsDelta()),
-                    entryLore(entry), XMaterial.PAPER, slot));
-            slot++;
+                    entryLore(entry), entry.getPointsDelta() >= 0 ? XMaterial.LIME_DYE : XMaterial.RED_DYE, slot));
         }
     }
 
     private List<String> summaryLore() {
         List<String> lore = new ArrayList<>();
+        lore.add(lang("gui.league.clan.details.summary.clan", getViewer(), standing.getClanNameSnapshot()));
         lore.add(lang("gui.league.clan.details.position", getViewer(), standing.getPosition()));
         lore.add(lang("gui.league.clan.details.points", getViewer(), standing.getPoints()));
         lore.add(lang("gui.league.clan.details.period", getViewer(), period.getDisplayName()));
         lore.add(lang("gui.league.clan.details.entries", getViewer(), standing.getEntryCount()));
+        lore.add("");
+        addRewardPreview(lore);
+        lore.add("");
+        lore.add(lang("gui.league.clan.details.summary.click", getViewer()));
         return lore;
+    }
+
+    private void addRewardPreview(List<String> lore) {
+        List<LeagueReward> rewards = SimpleClans.getInstance().getLeagueManager().getRewards(period.getType());
+        if (rewards.isEmpty()) {
+            lore.add(lang("gui.league.menu.rewards.empty", getViewer()));
+            return;
+        }
+        lore.add(lang("gui.league.menu.rewards.header", getViewer()));
+        for (LeagueReward reward : rewards) {
+            lore.add(lang("gui.league.menu.reward.line", getViewer(), reward.getPosition(),
+                    reward.getDescription().isEmpty()
+                            ? lang("gui.league.menu.reward.default", getViewer())
+                            : reward.getDescription().get(0)));
+        }
     }
 
     private List<String> entryLore(LeaguePointEntry entry) {
         List<String> lore = new ArrayList<>();
+        lore.add(lang(entry.getPointsDelta() >= 0
+                ? "gui.league.clan.details.entry.delta.positive"
+                : "gui.league.clan.details.entry.delta.negative", getViewer(), entry.getPointsDelta()));
         lore.add(lang("gui.league.clan.details.entry.date", getViewer(), entry.getCreatedAt()));
         lore.add(lang("gui.league.clan.details.entry.reason", getViewer(), entry.getReason()));
         if (getViewer().hasPermission("simpleclans.admin.league")) {
@@ -97,6 +111,6 @@ public class LeagueClanDetailsFrame extends SCFrame {
 
     @Override
     public int getSize() {
-        return 6 * 9;
-    }
+		return Components.LIST_FRAME_SIZE;
+	}
 }

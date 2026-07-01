@@ -34,24 +34,15 @@ public class ClanListFrame extends SCFrame {
 		if (type == Type.UNVERIFIED) {
 			clans = clans.stream().filter(c -> !c.isVerified()).collect(Collectors.toList());
 		}
-		paginator = new Paginator(getSize() - 9, clans);
+		paginator = new Paginator(Components.LIST_PAGE_SIZE, clans);
 		plugin.getClanManager().sortClansByName(clans, true);
 	}
 
 	@Override
 	public void createComponents() {
-		for (int slot = 0; slot < 9; slot++) {
-			if (slot == 2 || slot == 6 || slot == 7)
-				continue;
-			add(Components.getPanelComponent(slot));
-		}
-		add(Components.getBackComponent(getParent(), 2, getViewer()));
-
-		add(Components.getPreviousPageComponent(6, this::previousPage, paginator, getViewer()));
-		add(Components.getNextPageComponent(7, this::nextPage, paginator, getViewer()));
-
-		int slot = 9;
+		Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
 		for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
+			int slot = Components.getListSlot(paginator, i);
 			Clan clan = clans.get(i);
 			SCComponent c = Components.getClanComponent(this, getViewer(), clan, slot, false);
 			if (type != Type.PLACE) {
@@ -66,7 +57,6 @@ public class ClanListFrame extends SCFrame {
 				}
 			}
 			add(c);
-			slot++;
 		}
 	}
 
@@ -99,7 +89,7 @@ public class ClanListFrame extends SCFrame {
 
 	@Override
 	public int getSize() {
-		return 6 * 9;
+		return Components.LIST_FRAME_SIZE;
 	}
 
 	public enum Type {

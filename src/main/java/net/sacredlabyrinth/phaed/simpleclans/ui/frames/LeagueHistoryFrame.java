@@ -30,41 +30,38 @@ public class LeagueHistoryFrame extends SCFrame {
         this.periods = new ArrayList<>();
         this.periods.addAll(plugin.getLeagueManager().getClosedPeriods(LeaguePeriodType.MONTHLY, 18));
         this.periods.addAll(plugin.getLeagueManager().getClosedPeriods(LeaguePeriodType.SEASON, 18));
-        this.paginator = new Paginator(getSize() - 9, periods);
+        this.paginator = new Paginator(Components.LIST_PAGE_SIZE, periods);
     }
 
     @Override
     public void createComponents() {
-        for (int slot = 0; slot < 9; slot++) {
-            if (slot == 2 || slot == 6 || slot == 7) {
-                continue;
-            }
-            add(Components.getPanelComponent(slot));
-        }
-        add(Components.getBackComponent(getParent(), 2, getViewer()));
-        add(Components.getPreviousPageComponent(6, this::previousPage, paginator, getViewer()));
-        add(Components.getNextPageComponent(7, this::nextPage, paginator, getViewer()));
+        Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
 
         if (periods.isEmpty()) {
             add(new SCComponentImpl(lang("gui.league.history.empty.title", getViewer()),
-                    Arrays.asList(lang("gui.league.history.empty.lore", getViewer())), XMaterial.PAPER, 22));
+                    Arrays.asList(lang("gui.league.history.empty.lore", getViewer()), "",
+                            lang("gui.league.history.empty.hint", getViewer())), XMaterial.CLOCK, 22));
             return;
         }
-
-        int slot = 9;
         for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
+			int slot = Components.getListSlot(paginator, i);
             LeaguePeriod period = periods.get(i);
             SCComponent component = new SCComponentImpl(lang("gui.league.history.period.title", getViewer(),
                     period.getDisplayName()), Arrays.asList(
                     lang("gui.league.history.period.type", getViewer(), period.getType().name()),
                     lang("gui.league.history.period.slug", getViewer(), period.getSlug()),
-                    lang("gui.league.history.period.closed", getViewer(), period.getClosedAt())),
-                    XMaterial.BOOK, slot);
+                    lang("gui.league.history.period.closed", getViewer(), period.getClosedAt()),
+                    lang("gui.league.history.period.rewards", getViewer(),
+                            period.isRewardsExecuted()
+                                    ? lang("gui.league.history.period.rewards.yes", getViewer())
+                                    : lang("gui.league.history.period.rewards.no", getViewer())),
+                    "",
+                    lang("gui.league.history.period.click.left", getViewer())),
+                    period.getType() == LeaguePeriodType.SEASON ? XMaterial.NETHER_STAR : XMaterial.BOOK, slot);
             component.setPermission(ClickType.LEFT, "simpleclans.anyone.league");
             component.setListener(ClickType.LEFT, () -> InventoryDrawer.open(
                     new LeagueRankingFrame(this, getViewer(), period.getType(), period.getSlug())));
             add(component);
-            slot++;
         }
     }
 
@@ -87,6 +84,6 @@ public class LeagueHistoryFrame extends SCFrame {
 
     @Override
     public int getSize() {
-        return 6 * 9;
-    }
+		return Components.LIST_FRAME_SIZE;
+	}
 }

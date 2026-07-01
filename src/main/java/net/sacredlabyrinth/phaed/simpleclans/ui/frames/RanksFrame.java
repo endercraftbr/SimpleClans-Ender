@@ -30,31 +30,22 @@ public class RanksFrame extends SCFrame {
 		super(parent, viewer);
 		this.toEdit = toEdit;
 		ranks = subject != null ? subject.getRanks() : new ArrayList<>();
-		paginator = new Paginator(getSize() - 9, ranks);
+		paginator = new Paginator(Components.LIST_PAGE_SIZE, ranks);
 	}
 
 	@Override
 	public void createComponents() {
-		for (int slot = 0; slot < 9; slot++) {
-			if (slot == 2 || slot == 4 || slot == 6 || slot == 7)
-				continue;
-			add(Components.getPanelComponent(slot));
-		}
-		
-		add(Components.getBackComponent(getParent(), 2, getViewer()));
+		Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
 
 		SCComponent create = new SCComponentImpl(lang("gui.ranks.create.title",getViewer()),
-				Collections.singletonList(lang("gui.ranks.create.lore",getViewer())), XMaterial.WHITE_WOOL, 4);
+				Collections.singletonList(lang("gui.ranks.create.lore",getViewer())), XMaterial.WHITE_WOOL, 42);
 		create.setVerifiedOnly(ClickType.LEFT);
 		create.setListener(ClickType.LEFT, () -> InventoryController.runSubcommand(getViewer(), "rank create", false));
 		create.setPermission(ClickType.LEFT, "simpleclans.leader.rank.create");
 		add(create);
 
-		add(Components.getPreviousPageComponent(6, this::previousPage, paginator, getViewer()));
-		add(Components.getNextPageComponent(7, this::nextPage, paginator, getViewer()));
-
-		int slot = 9;
 		for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
+			int slot = Components.getListSlot(paginator, i);
 			Rank rank = ranks.get(i);
 			List<String> lore;
 			if (toEdit == null) {
@@ -87,7 +78,6 @@ public class RanksFrame extends SCFrame {
 			c.setVerifiedOnly(ClickType.LEFT);
 			c.setVerifiedOnly(ClickType.RIGHT);
 			add(c);
-			slot++;
 		}
 	}
 
@@ -119,7 +109,7 @@ public class RanksFrame extends SCFrame {
 
 	@Override
 	public int getSize() {
-		return 3 * 9;
+		return Components.LIST_FRAME_SIZE;
 	}
 
 }

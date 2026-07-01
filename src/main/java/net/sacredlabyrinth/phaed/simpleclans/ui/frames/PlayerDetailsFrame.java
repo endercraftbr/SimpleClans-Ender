@@ -35,13 +35,14 @@ public class PlayerDetailsFrame extends SCFrame {
 
 	@Override
 	public void createComponents() {
-		for (int slot = 0; slot < 9; slot++) {
-			if (slot == 4)
+		int backSlot = getSize() - 5;
+		for (int slot = getSize() - 9; slot < getSize(); slot++) {
+			if (slot == backSlot)
 				continue;
 			add(Components.getPanelComponent(slot));
 		}
 
-		add(Components.getBackComponent(getParent(), 4, getViewer()));
+		add(Components.getBackComponent(getParent(), backSlot, getViewer()));
 		add(Components.getPlayerComponent(this, getViewer(), subject, 13, false));
 
 		if (!isSameClan()) {

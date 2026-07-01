@@ -32,7 +32,7 @@ public class LanguageSelectorFrame extends SCFrame {
         plugin = SimpleClans.getInstance();
         clanPlayer = plugin.getClanManager().getCreateClanPlayer(viewer.getUniqueId());
         languages = LanguageResource.getAvailableLocales();
-        paginator = new Paginator(getSize() - 9, languages);
+        paginator = new Paginator(Components.LIST_PAGE_SIZE, languages);
     }
 
     @Override
@@ -46,17 +46,16 @@ public class LanguageSelectorFrame extends SCFrame {
 
     @Override
     public int getSize() {
-        return 3 * 9;
-    }
+		return Components.LIST_FRAME_SIZE;
+	}
 
     @Override
     public void createComponents() {
         addHeader();
-        int slot = 9;
         for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
+			int slot = Components.getListSlot(paginator, i);
             Locale locale = languages.get(i);
             addLanguage(slot, locale);
-            slot++;
         }
     }
 
@@ -98,15 +97,7 @@ public class LanguageSelectorFrame extends SCFrame {
     }
 
     public void addHeader() {
-        for (int slot = 0; slot < 9; slot++) {
-            if (slot == 2 || slot == 6 || slot == 7)
-                continue;
-            add(Components.getPanelComponent(slot));
-        }
-        add(Components.getBackComponent(getParent(), 2, getViewer()));
-
-        add(Components.getPreviousPageComponent(6, this::previousPage, paginator, getViewer()));
-        add(Components.getNextPageComponent(7, this::nextPage, paginator, getViewer()));
+        Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
     }
 
     private void previousPage() {

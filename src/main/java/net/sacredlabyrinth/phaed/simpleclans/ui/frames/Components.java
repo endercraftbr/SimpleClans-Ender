@@ -26,7 +26,35 @@ import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.Con
 
 public class Components {
 
+    public static final int LIST_FRAME_SIZE = 5 * 9;
+    public static final int LIST_PAGE_SIZE = 21;
+    public static final int LIST_BACK_SLOT = 40;
+    public static final int LIST_PREVIOUS_PAGE_SLOT = 18;
+    public static final int LIST_NEXT_PAGE_SLOT = 26;
+
+    private static final int[] LIST_ITEM_SLOTS = {
+            10, 11, 12, 13, 14, 15, 16,
+            19, 20, 21, 22, 23, 24, 25,
+            28, 29, 30, 31, 32, 33, 34
+    };
+
     private Components() {
+    }
+
+    public static int getListSlot(@NotNull Paginator paginator, int index) {
+        return LIST_ITEM_SLOTS[index - paginator.getMinIndex()];
+    }
+
+    public static void addListControls(@NotNull SCFrame frame, @Nullable Runnable previousPage,
+                                       @Nullable Runnable nextPage, @NotNull Paginator paginator,
+                                       @NotNull Player viewer) {
+        frame.add(getBackComponent(frame.getParent(), LIST_BACK_SLOT, viewer));
+        if (paginator.hasPreviousPage()) {
+            frame.add(getPreviousPageComponent(LIST_PREVIOUS_PAGE_SLOT, previousPage, paginator, viewer));
+        }
+        if (paginator.hasNextPage()) {
+            frame.add(getNextPageComponent(LIST_NEXT_PAGE_SLOT, nextPage, paginator, viewer));
+        }
     }
 
     public static SCComponent getPlayerComponent(SCFrame frame, Player viewer, OfflinePlayer subject, int slot,

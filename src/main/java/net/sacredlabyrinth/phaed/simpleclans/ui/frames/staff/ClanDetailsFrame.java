@@ -31,13 +31,13 @@ public class ClanDetailsFrame extends SCFrame {
 
     @Override
     public void createComponents() {
-        for (int slot = 0; slot < 9; slot++) {
-            if (slot == 4)
+        for (int slot = 45; slot < 54; slot++) {
+            if (slot == 49)
                 continue;
             add(Components.getPanelComponent(slot));
         }
 
-        add(Components.getBackComponent(getParent(), 4, getViewer()));
+        add(Components.getBackComponent(getParent(), 49, getViewer()));
         add(Components.getClanComponent(this, getViewer(), clan, 13, false));
 
         addRoster();

@@ -175,7 +175,7 @@ public class InventoryController implements Listener {
 	 */
 	public static void runSubcommand(@NotNull Player player, @NotNull String subcommand, boolean update, String... args) {
 		SimpleClans plugin = SimpleClans.getInstance();
-		String baseCommand = plugin.getSettingsManager().getString(COMMANDS_CLAN);
+		String baseCommand = getExecutableAlias(plugin.getSettingsManager().getString(COMMANDS_CLAN));
 		String finalCommand = String.format("%s %s ", baseCommand, subcommand) + String.join(" ", args);
 		new BukkitRunnable() {
 
@@ -193,5 +193,17 @@ public class InventoryController implements Listener {
 				}
 			}
 		}.runTask(plugin);
+	}
+
+	@NotNull
+	public static String getExecutableAlias(@NotNull String command) {
+		String[] aliases = command.split("\\|");
+		for (String alias : aliases) {
+			String trimmed = alias.trim();
+			if (!trimmed.isEmpty()) {
+				return trimmed;
+			}
+		}
+		return command.trim();
 	}
 }

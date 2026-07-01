@@ -27,18 +27,18 @@ public class StaffFrame extends SCFrame {
 
     @Override
     public int getSize() {
-        return 3 * 9;
+        return 4 * 9;
     }
 
     @Override
     public void createComponents() {
-        for (int slot = 0; slot < 9; slot++) {
-            if (slot == 4)
+        for (int slot = 27; slot < 36; slot++) {
+            if (slot == 31)
                 continue;
             add(Components.getPanelComponent(slot));
         }
 
-        add(Components.getBackComponent(getParent(), 4, getViewer()));
+        add(Components.getBackComponent(getParent(), 31, getViewer()));
         addClans();
         addPlayers();
         addGlobalFf();

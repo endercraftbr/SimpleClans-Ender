@@ -39,34 +39,23 @@ public class RosterFrame extends SCFrame {
 
 		allMembers = subject.getLeaders();
 		allMembers.addAll(subject.getNonLeaders());
-		paginator = new Paginator(getSize() - 9, allMembers.size());
+		paginator = new Paginator(Components.LIST_PAGE_SIZE, allMembers.size());
 	}
 
 	@Override
 	public void createComponents() {
-		for (int slot = 0; slot < 9; slot++) {
-			if (slot == 2 || slot == 4 || slot == 6 || slot == 7)
-				continue;
-			add(Components.getPanelComponent(slot));
-		}
-
-		add(Components.getBackComponent(getParent(), 2, getViewer()));
+		Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
 
 		if (!staff) {
 			SCComponent invite = new SCComponentImpl(lang("gui.roster.invite.title", getViewer()),
-					Collections.singletonList(lang("gui.roster.invite.lore", getViewer())), XMaterial.LIME_WOOL, 4);
+					Collections.singletonList(lang("gui.roster.invite.lore", getViewer())), XMaterial.LIME_WOOL, 44);
 			invite.setListener(ClickType.LEFT, () -> InventoryDrawer.open(new InviteFrame(this, getViewer())));
 			invite.setPermission(ClickType.LEFT, RankPermission.INVITE);
 			add(invite);
-		} else {
-			add(Components.getPanelComponent(4));
 		}
 
-		add(Components.getPreviousPageComponent(6, this::previousPage, paginator, getViewer()));
-		add(Components.getNextPageComponent(7, this::nextPage, paginator, getViewer()));
-
-		int slot = 9;
 		for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
+			int slot = Components.getListSlot(paginator, i);
 			ClanPlayer cp = allMembers.get(i);
 			SCComponent playerComponent = Components.getPlayerComponent(this, getViewer(), cp, slot,
 					true);
@@ -75,7 +64,6 @@ public class RosterFrame extends SCFrame {
 						new PlayerDetailsFrame(getViewer(), this, Bukkit.getOfflinePlayer(cp.getUniqueId()))));
 			}
 			add(playerComponent);
-			slot++;
 		}
 	}
 
@@ -102,7 +90,7 @@ public class RosterFrame extends SCFrame {
 
 	@Override
 	public int getSize() {
-		return 6 * 9;
+		return Components.LIST_FRAME_SIZE;
 	}
 
 }

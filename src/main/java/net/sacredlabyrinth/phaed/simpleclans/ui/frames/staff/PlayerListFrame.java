@@ -35,24 +35,14 @@ public class PlayerListFrame extends SCFrame {
 
     @Override
     public void createComponents() {
-        for (int slot = 0; slot < 9; slot++) {
-            if (slot == 2 || slot == 6 || slot == 7)
-                continue;
-            add(Components.getPanelComponent(slot));
-        }
-        add(Components.getBackComponent(getParent(), 2, getViewer()));
-
-        add(Components.getPreviousPageComponent(6, this::previousPage, paginator, getViewer()));
-        add(Components.getNextPageComponent(7, this::nextPage, paginator, getViewer()));
-
-        int slot = 9;
+        Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
         for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
+			int slot = Components.getListSlot(paginator, i);
             OfflinePlayer player = players.get(i);
             SCComponent c = Components.getPlayerComponent(this, getViewer(), player, slot, false);
             c.setListener(ClickType.LEFT, () -> InventoryDrawer.open(new PlayerDetailsFrame(getViewer(), this, player)));
 
             add(c);
-            slot++;
         }
     }
 
@@ -68,7 +58,7 @@ public class PlayerListFrame extends SCFrame {
         }
         players = players.stream().filter(p -> p.getName() != null).collect(Collectors.toList());
         players.sort(Comparator.comparing(OfflinePlayer::getName));
-        paginator = new Paginator(getSize() - 9, players.size());
+        paginator = new Paginator(Components.LIST_PAGE_SIZE, players.size());
     }
 
     private void previousPage() {
@@ -94,7 +84,7 @@ public class PlayerListFrame extends SCFrame {
 
     @Override
     public int getSize() {
-        return 6 * 9;
-    }
+		return Components.LIST_FRAME_SIZE;
+	}
 
 }

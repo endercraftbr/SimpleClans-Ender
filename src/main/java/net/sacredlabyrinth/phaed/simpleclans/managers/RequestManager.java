@@ -38,6 +38,15 @@ public final class RequestManager {
         return requests.containsKey(tag);
     }
 
+    @NotNull
+    public Optional<Request> getPendingInvite(@NotNull String playerName) {
+        Request request = requests.get(playerName.toLowerCase());
+        if (request == null || request.getType() != ClanRequest.INVITE) {
+            return Optional.empty();
+        }
+        return Optional.of(request);
+    }
+
     public void addDemoteRequest(ClanPlayer requester, String demotedName, Clan clan) {
         if (requests.containsKey(clan.getTag())) {
             return;
