@@ -1,0 +1,23 @@
+title: Aliados
+size: 45
+list-controls: true
+items:
+  add:
+    slot: 42
+    material: LIME_BANNER
+    display-name: '&fAdicionar um aliado'
+    lore: []
+    permission: simpleclans.leader.ally
+    verified-only: true
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] add-ally'
+templates:
+  clan_entry:
+    material: CLAN_BANNER
+    display-name: '&f[{tag}&f] {name}'
+    lore:
+      - '&7Clique com o botão direito para remover este aliado'
+    click: RIGHT
+    actions:
+      - '[SUBCOMMAND] ally remove {tag}'

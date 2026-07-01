@@ -1,0 +1,43 @@
+title: Cargos
+title-set-rank: 'Definir Cargo - Atual: {current_rank}'
+size: 45
+list-controls: true
+items:
+  create:
+    slot: 44
+    material: EMERALD
+    display-name: '&fCriar um cargo'
+    lore:
+      - '&7Clique com o botão esquerdo para criar um cargo'
+    permission: simpleclans.leader.rank.add
+    click: LEFT
+    actions:
+      - '[SUBCOMMAND] rank add'
+templates:
+  rank_entry:
+    material: NAME_TAG
+    display-name: '&fCargo: {rank_name}'
+    lore:
+      - '&7Nome de exibição: &b{display_name}'
+      - '&7Clique com o botão direito para remover este cargo'
+      - '&7Clique com o botão esquerdo para editar as permissões do cargo'
+    clicks:
+      LEFT:
+        permission: simpleclans.leader.rank.permissions
+        actions:
+          - '[OPEN_FRAME] permissions'
+      RIGHT:
+        permission: simpleclans.leader.rank.remove
+        confirmation: true
+        actions:
+          - '[SUBCOMMAND] rank remove {rank_id}'
+  rank_assign_entry:
+    material: NAME_TAG
+    display-name: '&fCargo: {rank_name}'
+    lore:
+      - '&7Nome de exibição: &b{display_name}'
+      - '&7Clique com o botão esquerdo para atribuir este cargo a {target_name}'
+    permission: simpleclans.leader.rank.assign
+    click: LEFT
+    actions:
+      - '[SUBCOMMAND] rank assign {target_name} {rank_id}'

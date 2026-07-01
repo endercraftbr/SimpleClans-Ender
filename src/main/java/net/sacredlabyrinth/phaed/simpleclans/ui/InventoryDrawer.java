@@ -122,7 +122,8 @@ public class InventoryDrawer {
     }
 
     private static void runHelpCommand(@NotNull Player player) {
-        Bukkit.getScheduler().runTask(plugin, () -> plugin.getServer().getConsoleSender().sendMessage(lang("gui.not.supported")));
+        Bukkit.getScheduler().runTask(plugin, () -> plugin.getServer().getConsoleSender().sendMessage(
+                plugin.getMenuManager().getCommon("not-supported")));
         SettingsManager settingsManager = plugin.getSettingsManager();
         settingsManager.set(ENABLE_GUI, false);
         String commandClan = InventoryController.getExecutableAlias(settingsManager.getString(COMMANDS_CLAN));
@@ -138,7 +139,7 @@ public class InventoryDrawer {
                 if (permission != null) {
                     if (!hasPermission(frame.getViewer(), permission)) {
                         lore.clear();
-                        lore.add(lang("gui.lore.no.permission", frame.getViewer()));
+                        lore.add(plugin.getMenuManager().getCommon("lore-no-permission"));
                         itemMeta.setLore(lore);
                         component.setItemMeta(itemMeta);
                     }

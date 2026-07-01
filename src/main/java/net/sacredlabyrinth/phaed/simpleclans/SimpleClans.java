@@ -18,6 +18,7 @@ import net.sacredlabyrinth.phaed.simpleclans.proxy.RedisManager;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.SyncMethod;
 import net.sacredlabyrinth.phaed.simpleclans.tasks.*;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryController;
+import net.sacredlabyrinth.phaed.simpleclans.ui.menus.MenuManager;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import net.sacredlabyrinth.phaed.simpleclans.utils.TagValidator;
 import net.sacredlabyrinth.phaed.simpleclans.utils.UpdateChecker;
@@ -65,6 +66,7 @@ public class SimpleClans extends JavaPlugin {
     private ProxyManager proxyManager;
     private SyncSettingsManager syncSettingsManager;
     private LeagueManager leagueManager;
+    private MenuManager menuManager;
     private boolean hasUUID;
     private static final Pattern ACF_PLACEHOLDER_PATTERN = Pattern.compile("\\{(?<key>[a-zA-Z]+?)}");
 
@@ -119,6 +121,8 @@ public class SimpleClans extends JavaPlugin {
         proxyManager = createProxyManager();
         storageManager = new StorageManager();
         leagueManager = new LeagueManager(this);
+        menuManager = new MenuManager(this);
+        menuManager.load();
         proxyManager.start();
         teleportManager = new TeleportManager();
         protectionManager = new ProtectionManager();
@@ -279,6 +283,11 @@ public class SimpleClans extends JavaPlugin {
 
     public LeagueManager getLeagueManager() {
         return leagueManager;
+    }
+
+    @NotNull
+    public MenuManager getMenuManager() {
+        return menuManager;
     }
 
     private ProxyManager createProxyManager() {

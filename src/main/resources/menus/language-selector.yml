@@ -1,0 +1,19 @@
+title: 'Idiomas - Atual: {current_language}'
+size: 45
+list-controls: true
+templates:
+  locale_entry:
+    material: MAP
+    display-name: '&f{locale_name}'
+    lore:
+      - '&7Clique com o botão esquerdo para definir este como o seu idioma'
+      - '&7Estado da tradução: &b{translation_percent}%'
+      - '&7Clique com o botão direito para ajudar a traduzir'
+    clicks:
+      LEFT:
+        actions:
+          - '[SUBCOMMAND] language set {locale_id}'
+      RIGHT:
+        actions:
+          - '[MESSAGE] &bClique neste link para ajudar a traduzir:\n&rhttps://crowdin.com/project/simpleclans'
+          - '[CLOSE_INVENTORY]'

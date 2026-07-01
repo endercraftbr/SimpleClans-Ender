@@ -1,0 +1,11 @@
+title: Lista de jogadores
+size: 45
+list-controls: true
+templates:
+  player_entry:
+    material: PLAYER_HEAD
+    display-name: '&f{player_name}'
+    lore: []
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] staff-player-details'

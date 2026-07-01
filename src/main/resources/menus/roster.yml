@@ -1,0 +1,22 @@
+title: 'Membros de {clan_name}'
+size: 45
+list-controls: true
+items:
+  invite:
+    slot: 44
+    material: EMERALD
+    display-name: '&fConvidar'
+    lore:
+      - '&7Convidar um jogador para o seu clã'
+    permission: simpleclans.leader.invite
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] invite'
+templates:
+  member_entry:
+    material: PLAYER_HEAD
+    display-name: '&f{player_name}'
+    lore: []
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] player-details'

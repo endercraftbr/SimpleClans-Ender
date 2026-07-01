@@ -1,0 +1,130 @@
+title: Clã
+size: 27
+items:
+  language_selector:
+    slot: 7
+    material: MAP
+    amount: 1
+    custom-model-data: 0
+    glow: false
+    hide-attributes: false
+    display-name: '&bIdioma'
+    lore:
+      - '&7Clique para selecionar seu idioma.'
+      - '&7Clique com o botão direito para ajudar a traduzir.'
+    conditions:
+      - setting:language-selector
+    clicks:
+      LEFT:
+        actions:
+          - '[OPEN_FRAME] language-selector'
+      RIGHT:
+        actions:
+          - '[MESSAGE] &bClique neste link para ajudar a traduzir:\n&rhttps://crowdin.com/project/simpleclans'
+          - '[CLOSE_INVENTORY]'
+  my_clan:
+    slot: 10
+    material: CLAN_BANNER
+    display-name: '&bMeu clã'
+    lore:
+      - '&7Clique para abrir o menu do seu clã.'
+    conditions:
+      - has_clan
+    permission: simpleclans.member.profile
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] clan-details'
+  roster:
+    slot: 11
+    material: PLAYER_HEAD
+    display-name: '&bMembros'
+    lore:
+      - '&7Clique para ver os membros do seu clã.'
+    conditions:
+      - has_clan
+    permission: simpleclans.member.roster
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] roster'
+  create_clan:
+    slot: 12
+    material: BOOK
+    display-name: '&bCriar um clã'
+    lore:
+      - '&7Clique para criar o seu clã.'
+    conditions:
+      - no_clan
+    permission: simpleclans.leader.create
+    click: LEFT
+    actions:
+      - '[SUBCOMMAND] create'
+  leaderboard:
+    slot: 12
+    material: PAINTING
+    display-name: '&bRanking'
+    lore:
+      - '&7Clique para ver o ranking.'
+    conditions:
+      - has_clan
+    permission: simpleclans.anyone.leaderboard
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] leaderboard'
+  pending_invites:
+    slot: 14
+    material: PAPER
+    display-name: '&bConvites'
+    lore:
+      - '&7Clique para ver seus convites.'
+    conditions:
+      - no_clan
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] pending-invites'
+  clan_list:
+    slot: 14
+    material: PURPLE_BANNER
+    display-name: '&bLista de clãs'
+    lore:
+      - '&7Clique para ver a lista de clãs.'
+    conditions:
+      - has_clan
+    permission: simpleclans.anyone.list
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] clan-list'
+  league:
+    slot: 15
+    material: EMERALD
+    display-name: '&bLiga de clãs'
+    lore:
+      - '&7Clique para ver os rankings da liga.'
+    conditions:
+      - has_clan
+    permission: simpleclans.anyone.league
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] league'
+  other_commands:
+    slot: 16
+    material: BOOK
+    display-name: '&bComandos'
+    lore:
+      - '&7Clique para ver os comandos de clã.'
+    conditions:
+      - has_clan
+    click: LEFT
+    actions:
+      - '[SUBCOMMAND] help'
+  staff:
+    slot: 26
+    material: COMMAND_BLOCK
+    display-name: '&bEquipe'
+    lore:
+      - '&7Clique para abrir o menu da equipe.'
+    conditions:
+      - staff_gui
+    permission: simpleclans.mod.staffgui
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] staff'

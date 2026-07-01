@@ -10,19 +10,20 @@ import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryDrawer;
 import net.sacredlabyrinth.phaed.simpleclans.ui.SCComponent;
 import net.sacredlabyrinth.phaed.simpleclans.ui.SCComponentImpl;
 import net.sacredlabyrinth.phaed.simpleclans.ui.SCFrame;
+import net.sacredlabyrinth.phaed.simpleclans.ui.menus.HybridMenuFrame;
+import net.sacredlabyrinth.phaed.simpleclans.ui.menus.MenuContext;
 import net.sacredlabyrinth.phaed.simpleclans.utils.Paginator;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
 
-public class LeagueRankingFrame extends SCFrame {
+public class LeagueRankingFrame extends HybridMenuFrame {
 
     private final LeaguePeriodType type;
     private final LeaguePeriod period;
@@ -35,7 +36,7 @@ public class LeagueRankingFrame extends SCFrame {
     }
 
     public LeagueRankingFrame(SCFrame parent, Player viewer, LeaguePeriodType type, String periodSlug) {
-        super(parent, viewer);
+        super(parent, viewer, "league-ranking", SimpleClans.getInstance().getMenuManager().createViewerContext(viewer));
         this.type = type;
         SimpleClans plugin = SimpleClans.getInstance();
         LeaguePeriod resolvedPeriod = null;
@@ -51,6 +52,11 @@ public class LeagueRankingFrame extends SCFrame {
         this.standings = resolvedStandings;
         this.errorKey = resolvedError;
         this.paginator = new Paginator(Components.LIST_PAGE_SIZE, this.standings);
+        context.putPlaceholder("period_name", period != null ? period.getDisplayName() : type.name());
+        context.setLeaguePeriodType(type);
+        if (period != null) {
+            context.setLeaguePeriodSlug(period.getSlug());
+        }
     }
 
     @Override
@@ -58,22 +64,34 @@ public class LeagueRankingFrame extends SCFrame {
         Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
 
         if (errorKey != null) {
-            add(new SCComponentImpl(lang("gui.league.unavailable.title", getViewer()),
+            add(new SCComponentImpl(
+                    menuManager.getComponentFactory().formatTemplateName(menu(), "unavailable", getViewer(), context),
                     unavailableLore(), XMaterial.BARRIER, 22));
             return;
         }
         if (standings.isEmpty()) {
-            add(new SCComponentImpl(lang("gui.league.empty.title", getViewer()), emptyLore(),
-                    XMaterial.LIGHT_GRAY_BANNER, 22));
+            add(new SCComponentImpl(
+                    menuManager.getComponentFactory().formatTemplateName(menu(), "empty", getViewer(), context),
+                    emptyLore(), XMaterial.LIGHT_GRAY_BANNER, 22));
             return;
         }
         for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
-			int slot = Components.getListSlot(paginator, i);
+            int slot = Components.getListSlot(paginator, i);
             LeagueStanding standing = standings.get(i);
-            SCComponent component = new SCComponentImpl(
-                    lang("gui.league.ranking.clan.title", getViewer(),
-                            standing.getPosition(), standing.getClanTag()),
-                    standingLore(standing), rankingMaterial(standing.getPosition()), slot);
+            MenuContext entryContext = context.copy();
+            entryContext.putPlaceholder("position", String.valueOf(standing.getPosition()));
+            entryContext.putPlaceholder("clan_name", standing.getClanNameSnapshot());
+            entryContext.putPlaceholder("points", String.valueOf(standing.getPoints()));
+            entryContext.putPlaceholder("entries", String.valueOf(standing.getEntryCount()));
+            entryContext.putPlaceholder("tiebreaker", standing.getTieBreakerAt() == null
+                    ? "-" : standing.getTieBreakerAt().toString());
+            entryContext.setLeagueClanTag(standing.getClanTag());
+            SCComponent component = menuManager.getComponentFactory()
+                    .buildTemplate(menu(), "clan_entry", slot, this, getViewer(), entryContext);
+            if (component == null) {
+                continue;
+            }
+            component.getItem().setType(rankingMaterial(standing.getPosition()).parseMaterial());
             component.setLorePermission("simpleclans.anyone.league");
             component.setListener(ClickType.LEFT,
                     () -> InventoryDrawer.open(new LeagueClanDetailsFrame(this, getViewer(), period, standing)));
@@ -81,22 +99,9 @@ public class LeagueRankingFrame extends SCFrame {
         }
     }
 
-    private List<String> standingLore(LeagueStanding standing) {
-        List<String> lore = new ArrayList<>();
-        lore.add(lang("gui.league.ranking.clan.name", getViewer(), standing.getClanNameSnapshot()));
-        lore.add(lang("gui.league.ranking.clan.period", getViewer(), period.getDisplayName()));
-        lore.add("");
-        lore.add(lang("gui.league.ranking.clan.points", getViewer(), standing.getPoints()));
-        lore.add(lang("gui.league.ranking.clan.entries", getViewer(), standing.getEntryCount()));
-        lore.add(lang("gui.league.ranking.clan.tiebreaker", getViewer(),
-                standing.getTieBreakerAt() == null ? "-" : standing.getTieBreakerAt().toString()));
-        lore.add("");
-        lore.add(lang("gui.league.ranking.clan.click", getViewer()));
-        return lore;
-    }
-
     private List<String> unavailableLore() {
-        return Arrays.asList(lang(errorKey, getViewer()), "", lang("gui.league.unavailable.lore", getViewer()));
+        return Arrays.asList(lang(errorKey, getViewer()), "", menuManager.getRequiredMenu("league-ranking")
+                .getTemplate("unavailable").lore().get(0));
     }
 
     private List<String> emptyLore() {
@@ -104,7 +109,7 @@ public class LeagueRankingFrame extends SCFrame {
             return Collections.singletonList(lang("league.ranking.empty", getViewer()));
         }
         return Arrays.asList(lang("league.ranking.empty", getViewer()), "",
-                lang("gui.league.empty.period", getViewer(), period.getDisplayName()));
+                menuManager.getPlaceholderResolver().resolve("&7Period: &b{period_name}", getViewer(), context));
     }
 
     private XMaterial rankingMaterial(int position) {
@@ -122,26 +127,21 @@ public class LeagueRankingFrame extends SCFrame {
 
     private void previousPage() {
         if (paginator.previousPage()) {
-            net.sacredlabyrinth.phaed.simpleclans.ui.InventoryDrawer.open(this);
+            InventoryDrawer.open(this);
         }
     }
 
     private void nextPage() {
         if (paginator.nextPage()) {
-            net.sacredlabyrinth.phaed.simpleclans.ui.InventoryDrawer.open(this);
+            InventoryDrawer.open(this);
         }
     }
 
     @Override
     public @NotNull String getTitle() {
         if (period == null) {
-            return lang(type == LeaguePeriodType.MONTHLY ? "gui.league.monthly.title" : "gui.league.season.title", getViewer());
+            return type == LeaguePeriodType.MONTHLY ? "Liga Mensal" : "Liga da Temporada";
         }
-        return lang("gui.league.ranking.title", getViewer(), period.getDisplayName());
+        return super.getTitle();
     }
-
-    @Override
-    public int getSize() {
-		return Components.LIST_FRAME_SIZE;
-	}
 }

@@ -1,0 +1,26 @@
+title: Aviso
+size: 54
+items:
+  not_verified:
+    slot: 22
+    material: LEVER
+    display-name: '&fNão verificado'
+    lore:
+      - '&7Seu clã precisa ser verificado!'
+  no_permission:
+    slot: 22
+    material: BARRIER
+    display-name: '&fSem permissão'
+    lore:
+      - '&7Você não tem permissão para fazer isso!'
+templates:
+  no_permission_leader:
+    material: BARRIER
+    display-name: '&fSem permissão'
+    lore:
+      - '&7Você é um dos líderes do clã?'
+  no_permission_rank:
+    material: BARRIER
+    display-name: '&fSem permissão'
+    lore:
+      - '&7Você deve ser {level} ou o seu líder deve dar a permissão {permission} ao seu cargo para usar isso!'

@@ -1,0 +1,13 @@
+title: Adicionar uma permissão
+size: 45
+list-controls: true
+templates:
+  permission_entry:
+    material: PAPER
+    display-name: '&f{permission}'
+    lore:
+      - '&7Clique com o botão esquerdo para adicionar esta permissão ao cargo'
+    permission: simpleclans.leader.rank.permissions
+    click: LEFT
+    actions:
+      - '[SUBCOMMAND] rank permissions add {rank_name} {permission}'

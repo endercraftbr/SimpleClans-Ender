@@ -1,0 +1,11 @@
+title: 'Ranking - Jogadores: {total}'
+size: 45
+list-controls: true
+templates:
+  player_entry:
+    material: PLAYER_HEAD
+    display-name: '&f#{position} {player_name}'
+    lore: []
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] player-details'

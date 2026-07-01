@@ -1,84 +1,64 @@
 package net.sacredlabyrinth.phaed.simpleclans.ui.frames;
 
-import com.cryptomorin.xseries.XMaterial;
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
-import net.sacredlabyrinth.phaed.simpleclans.RankPermission;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
-import net.sacredlabyrinth.phaed.simpleclans.ui.*;
+import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryDrawer;
+import net.sacredlabyrinth.phaed.simpleclans.ui.SCComponent;
+import net.sacredlabyrinth.phaed.simpleclans.ui.SCFrame;
+import net.sacredlabyrinth.phaed.simpleclans.ui.menus.HybridMenuFrame;
+import net.sacredlabyrinth.phaed.simpleclans.ui.menus.MenuContext;
 import net.sacredlabyrinth.phaed.simpleclans.utils.Paginator;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
-import org.jetbrains.annotations.NotNull;
 
-import java.util.Collections;
 import java.util.List;
 
-import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
+public class AlliesFrame extends HybridMenuFrame {
 
-public class AlliesFrame extends SCFrame {
-	private final SimpleClans plugin = SimpleClans.getInstance();
-	private final Paginator paginator;
-	private final List<String> allies;
-	private final Clan subject;
+    private final SimpleClans plugin = SimpleClans.getInstance();
+    private final Paginator paginator;
+    private final List<String> allies;
+    private final Clan subject;
 
-	public AlliesFrame(Player viewer, SCFrame parent, Clan subject) {
-		super(parent, viewer);
-		this.subject = subject;
-		allies = subject.getAllies();
-		paginator = new Paginator(Components.LIST_PAGE_SIZE, allies.size());
-	}
+    public AlliesFrame(Player viewer, SCFrame parent, Clan subject) {
+        super(parent, viewer, "allies", SimpleClans.getInstance().getMenuManager().createViewerContext(viewer));
+        this.subject = subject;
+        context.setClan(subject);
+        allies = subject.getAllies();
+        paginator = new Paginator(Components.LIST_PAGE_SIZE, allies.size());
+    }
 
-	@Override
-	public void createComponents() {
-		Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
+    @Override
+    public void createComponents() {
+        Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
+        addConfiguredItems();
 
-		SCComponent add = new SCComponentImpl(lang("gui.allies.add.title",getViewer()), null,
-				XMaterial.CYAN_WOOL, 42);
-		add.setVerifiedOnly(ClickType.LEFT);
-		add.setListener(ClickType.LEFT, () -> InventoryDrawer.open(new AddAllyFrame(this, getViewer(), subject)));
-		add.setPermission(ClickType.LEFT, RankPermission.ALLY_ADD);
-		add(add);
+        for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
+            int slot = Components.getListSlot(paginator, i);
+            Clan clan = plugin.getClanManager().getClan(allies.get(i));
+            if (clan == null) {
+                continue;
+            }
+            MenuContext entryContext = context.copy();
+            entryContext.setClan(clan);
+            entryContext.putPlaceholder("tag", clan.getTag());
+            entryContext.putPlaceholder("name", clan.getName());
+            SCComponent component = menuManager.getComponentFactory()
+                    .buildTemplate(menu(), "clan_entry", slot, this, getViewer(), entryContext);
+            if (component != null) {
+                add(component);
+            }
+        }
+    }
 
-		for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
+    private void previousPage() {
+        if (paginator.previousPage()) {
+            InventoryDrawer.open(this);
+        }
+    }
 
-			int slot = Components.getListSlot(paginator, i);
-			Clan clan = plugin.getClanManager().getClan(allies.get(i));
-			if (clan == null)
-				continue;
-			SCComponent c = new SCComponentImpl(
-					lang("gui.clanlist.clan.title",getViewer(), clan.getColorTag(), clan.getName()),
-					Collections.singletonList(lang("gui.allies.clan.lore",getViewer())), XMaterial.CYAN_BANNER, slot);
-			c.setListener(ClickType.RIGHT, () -> InventoryController.runSubcommand(getViewer(),
-					"ally remove", false, clan.getTag()));
-			c.setPermission(ClickType.RIGHT, RankPermission.ALLY_REMOVE);
-			add(c);
-		}
-	}
-
-	private void previousPage() {
-		if (paginator.previousPage()) {
-			updateFrame();
-		}
-	}
-
-	private void nextPage() {
-		if (paginator.nextPage()) {
-			updateFrame();
-		}
-	}
-
-	private void updateFrame() {
-		InventoryDrawer.open(this);
-	}
-
-	@Override
-	public @NotNull String getTitle() {
-		return lang("gui.allies.title",getViewer());
-	}
-
-	@Override
-	public int getSize() {
-		return Components.LIST_FRAME_SIZE;
-	}
-
+    private void nextPage() {
+        if (paginator.nextPage()) {
+            InventoryDrawer.open(this);
+        }
+    }
 }

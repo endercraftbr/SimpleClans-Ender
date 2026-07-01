@@ -1,0 +1,14 @@
+title: Coordenadas
+size: 45
+list-controls: true
+templates:
+  player_entry:
+    material: PLAYER_HEAD
+    display-name: '&f{player_name}'
+    lore:
+      - '&7Distância: &b{distance}'
+      - '&7Coordenadas: &b{x} {y} {z}'
+      - '&7Mundo: &b{world}'
+    lore-permission: simpleclans.member.coords
+    click: LEFT
+    actions: []

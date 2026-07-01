@@ -1,0 +1,116 @@
+package net.sacredlabyrinth.phaed.simpleclans.ui.menus;
+
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.event.inventory.ClickType;
+import org.junit.jupiter.api.Test;
+
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class MenuYamlParserTest {
+
+    @Test
+    void parsesMenuWithItemsTemplatesAndListControls() {
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(new java.io.StringReader(
+                "title: '&bTest'\n"
+                        + "size: 45\n"
+                        + "list-controls: true\n"
+                        + "items:\n"
+                        + "  back:\n"
+                        + "    slot: 49\n"
+                        + "    material: ARROW\n"
+                        + "    display-name: '&fBack'\n"
+                        + "    click: LEFT\n"
+                        + "    actions:\n"
+                        + "      - '[CLOSE_INVENTORY]'\n"
+                        + "templates:\n"
+                        + "  entry:\n"
+                        + "    material: PAPER\n"
+                        + "    display-name: '&f{name}'\n"
+                        + "    lore:\n"
+                        + "      - '&7Line'\n"
+                        + "    click: RIGHT\n"
+                        + "    actions:\n"
+                        + "      - '[OPEN_FRAME] roster'\n"));
+
+        MenuDefinition menu = MenuYamlParser.parse("test", config);
+
+        assertEquals("test", menu.getId());
+        assertEquals("&bTest", menu.getTitle());
+        assertEquals(45, menu.getSize());
+        assertTrue(menu.hasListControls());
+        assertEquals(49, menu.getItems().get("back").getSlot());
+        assertEquals("ARROW", menu.getItems().get("back").getMaterial());
+        assertEquals(ClickType.LEFT, menu.getItems().get("back").clickBindings().get("LEFT").getClickType());
+        assertEquals("[CLOSE_INVENTORY]", menu.getItems().get("back").clickBindings().get("LEFT").actions().get(0));
+        assertEquals(-1, menu.getTemplate("entry").getSlot());
+        assertEquals(ClickType.RIGHT, menu.getTemplate("entry").clickBindings().get("RIGHT").getClickType());
+    }
+
+    @Test
+    void parsesCommonKeys() {
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(new java.io.StringReader(
+                "loading: '&7Loading...'\n"
+                        + "back: '&fBack'\n"));
+
+        Map<String, String> common = MenuYamlParser.parseCommon(config);
+
+        assertEquals("&7Loading...", common.get("loading"));
+        assertEquals("&fBack", common.get("back"));
+    }
+
+    @Test
+    void treatsDefaultListControlsAsEnabled() {
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(new java.io.StringReader(
+                "title: Test\nlist-controls: default\n"));
+
+        MenuDefinition menu = MenuYamlParser.parse("list", config);
+
+        assertTrue(menu.hasListControls());
+    }
+
+    @Test
+    void parsesMultiClickBindings() {
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(new java.io.StringReader(
+                "title: Test\n"
+                        + "items:\n"
+                        + "  home:\n"
+                        + "    slot: 1\n"
+                        + "    material: BED\n"
+                        + "    clicks:\n"
+                        + "      LEFT:\n"
+                        + "        actions:\n"
+                        + "          - '[SUBCOMMAND] home tp'\n"
+                        + "      RIGHT:\n"
+                        + "        permission: simpleclans.leader.home\n"
+                        + "        confirmation: true\n"
+                        + "        actions:\n"
+                        + "          - '[SUBCOMMAND] home set'\n"));
+
+        MenuItemDefinition home = MenuYamlParser.parse("home-menu", config).getItems().get("home");
+
+        assertEquals(2, home.clickBindings().size());
+        assertTrue(home.clickBindings().get("RIGHT").isConfirmation());
+        assertEquals("simpleclans.leader.home", home.clickBindings().get("RIGHT").getPermission());
+        assertFalse(home.clickBindings().get("LEFT").isConfirmation());
+    }
+
+    @Test
+    void parsesBundledMainMenu() {
+        try (InputStream in = getClass().getClassLoader().getResourceAsStream("menus/main.yml")) {
+            assertNotNull(in);
+            MenuDefinition menu = MenuYamlParser.parse("main",
+                    YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)));
+            assertTrue(menu.getItems().containsKey("create_clan"));
+        } catch (Exception ex) {
+            throw new AssertionError(ex);
+        }
+    }
+}

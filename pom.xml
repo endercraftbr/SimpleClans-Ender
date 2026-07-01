@@ -19,6 +19,7 @@
                     <include>plugin.yml</include>
                     <include>config.yml</include>
                     <include>sync.yml</include>
+                    <include>menus/**</include>
                     <include>*.properties</include>
                 </includes>
             </resource>

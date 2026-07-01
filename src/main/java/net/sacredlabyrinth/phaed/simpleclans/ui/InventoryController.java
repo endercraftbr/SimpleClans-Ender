@@ -102,7 +102,8 @@ public class InventoryController implements Listener {
 			}
 
 			ItemMeta itemMeta = currentItem.getItemMeta();
-			Objects.requireNonNull(itemMeta).setLore(Collections.singletonList(lang("gui.loading", (Player) entity)));
+			Objects.requireNonNull(itemMeta).setLore(Collections.singletonList(
+					SimpleClans.getInstance().getMenuManager().getCommon("loading")));
 			currentItem.setItemMeta(itemMeta);
 
 			finalListener.run();

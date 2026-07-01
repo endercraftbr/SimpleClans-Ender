@@ -1,0 +1,36 @@
+title: Convites
+size: 36
+items:
+  accept:
+    slot: 12
+    material: EMERALD
+    display-name: '&aAceitar'
+    lore:
+      - '&7Clique para aceitar este convite.'
+    click: LEFT
+    actions:
+      - '[COMMAND] player;{accept_command}'
+      - '[CLOSE_INVENTORY]'
+  deny:
+    slot: 14
+    material: BARRIER
+    display-name: '&cNegar'
+    lore:
+      - '&7Clique para negar este convite.'
+    click: LEFT
+    actions:
+      - '[COMMAND] player;{deny_command}'
+      - '[CLOSE_INVENTORY]'
+templates:
+  empty:
+    material: PAPER
+    display-name: '&bNenhum convite'
+    lore:
+      - '&7Você não possui convites de clã pendentes.'
+  pending:
+    material: PAPER
+    display-name: '&bConvite pendente'
+    lore:
+      - '&7Clã: &b{clan_name}'
+      - '&7Convidado por: &b{requester}'
+      - '&7Escolha aceitar ou negar.'

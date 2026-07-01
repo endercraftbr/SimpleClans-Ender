@@ -1,0 +1,23 @@
+title: Rivais
+size: 45
+list-controls: true
+items:
+  add:
+    slot: 42
+    material: RED_BANNER
+    display-name: '&fAdicionar um rival'
+    lore: []
+    permission: simpleclans.leader.rival
+    verified-only: true
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] add-rival'
+templates:
+  clan_entry:
+    material: CLAN_BANNER
+    display-name: '&f[{tag}&f] {name}'
+    lore:
+      - '&7Clique com o botão direito para remover este rival'
+    click: RIGHT
+    actions:
+      - '[SUBCOMMAND] rival remove {tag}'

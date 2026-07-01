@@ -1,77 +1,59 @@
 package net.sacredlabyrinth.phaed.simpleclans.ui.frames;
 
-import com.cryptomorin.xseries.XMaterial;
-import net.sacredlabyrinth.phaed.simpleclans.Helper;
 import net.sacredlabyrinth.phaed.simpleclans.Rank;
-import net.sacredlabyrinth.phaed.simpleclans.ui.*;
+import net.sacredlabyrinth.phaed.simpleclans.RankPermission;
+import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
+import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryDrawer;
+import net.sacredlabyrinth.phaed.simpleclans.ui.SCComponent;
+import net.sacredlabyrinth.phaed.simpleclans.ui.SCFrame;
+import net.sacredlabyrinth.phaed.simpleclans.ui.menus.HybridMenuFrame;
+import net.sacredlabyrinth.phaed.simpleclans.ui.menus.MenuContext;
 import net.sacredlabyrinth.phaed.simpleclans.utils.Paginator;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.Set;
 
-import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
+public class AddPermissionFrame extends HybridMenuFrame {
 
-public class AddPermissionFrame extends SCFrame {
-	private final String[] availablePermissions;
-	private final Paginator paginator;
-	private final Rank rank;
+    private final Rank rank;
+    private final Paginator paginator;
+    private final RankPermission[] permissions;
 
-	public AddPermissionFrame(SCFrame parent, Player viewer, Rank rank) {
-		super(parent, viewer);
-		this.rank = rank;
-		Set<String> rankPerms = rank.getPermissions();
-		availablePermissions = Arrays.stream(Helper.fromPermissionArray()).filter(p -> !rankPerms.contains(p))
-				.toArray(String[]::new);
-		paginator = new Paginator(Components.LIST_PAGE_SIZE, availablePermissions.length);
-	}
+    public AddPermissionFrame(SCFrame parent, Player viewer, Rank rank) {
+        super(parent, viewer, "add-permission", SimpleClans.getInstance().getMenuManager().createViewerContext(viewer));
+        this.rank = rank;
+        permissions = Arrays.stream(RankPermission.values())
+                .filter(p -> !rank.getPermissions().contains(p.toString()))
+                .toArray(RankPermission[]::new);
+        paginator = new Paginator(Components.LIST_PAGE_SIZE, permissions.length);
+        context.putPlaceholder("rank_name", rank.getName());
+    }
 
-	@Override
-	public void createComponents() {
-		Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
-		for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
+    @Override
+    public void createComponents() {
+        Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
+        for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
+            int slot = Components.getListSlot(paginator, i);
+            RankPermission permission = permissions[i];
+            MenuContext entryContext = context.copy();
+            entryContext.putPlaceholder("permission", permission.toString());
+            SCComponent component = menuManager.getComponentFactory()
+                    .buildTemplate(menu(), "permission_entry", slot, this, getViewer(), entryContext);
+            if (component != null) {
+                add(component);
+            }
+        }
+    }
 
-			int slot = Components.getListSlot(paginator, i);
-			String permission = availablePermissions[i];
+    private void previousPage() {
+        if (paginator.previousPage()) {
+            InventoryDrawer.open(this);
+        }
+    }
 
-			SCComponent c = new SCComponentImpl(
-					lang("gui.add.permission.permission.title",getViewer(), permission),
-					Collections.singletonList(lang("gui.add.permission.permission.lore",getViewer())),
-					XMaterial.PAPER, slot);
-			c.setListener(ClickType.LEFT, () -> InventoryController.runSubcommand(getViewer(),
-					"rank permissions add", true, rank.getName(), permission));
-			c.setPermission(ClickType.LEFT, "simpleclans.leader.rank.permissions.add");
-			add(c);
-		}
-	}
-
-	private void previousPage() {
-		if (paginator.previousPage()) {
-			updateFrame();
-		}
-	}
-
-	private void nextPage() {
-		if (paginator.nextPage()) {
-			updateFrame();
-		}
-	}
-
-	private void updateFrame() {
-		InventoryDrawer.open(this);
-	}
-
-	@Override
-	public @NotNull String getTitle() {
-		return lang("gui.add.permission.title",getViewer());
-	}
-
-	@Override
-	public int getSize() {
-		return Components.LIST_FRAME_SIZE;
-	}
-
+    private void nextPage() {
+        if (paginator.nextPage()) {
+            InventoryDrawer.open(this);
+        }
+    }
 }

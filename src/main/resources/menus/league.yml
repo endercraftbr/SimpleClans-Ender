@@ -1,0 +1,36 @@
+title: Liga de Clãs
+size: 36
+items:
+  monthly:
+    slot: 11
+    material: DIAMOND_SWORD
+    display-name: '&dLiga Mensal'
+    lore:
+      - '&7Dispute eventos de clãs e suba no ranking mensal.'
+    dynamic-lore: league-rewards-monthly
+    permission: simpleclans.anyone.league
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] league-ranking-monthly'
+  history:
+    slot: 13
+    material: CLOCK
+    display-name: '&eHistórico da Liga'
+    lore:
+      - '&7Revise períodos encerrados, vencedores e status das premiações.'
+    dynamic-lore: league-history
+    permission: simpleclans.anyone.league
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] league-history'
+  season:
+    slot: 15
+    material: NETHER_STAR
+    display-name: '&dLiga da Temporada'
+    lore:
+      - '&7Acompanhe a temporada ativa e os melhores clãs do servidor.'
+    dynamic-lore: league-rewards-season
+    permission: simpleclans.anyone.league
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] league-ranking-season'

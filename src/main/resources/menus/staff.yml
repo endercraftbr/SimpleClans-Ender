@@ -1,0 +1,54 @@
+title: Equipe
+size: 36
+items:
+  clan_list:
+    slot: 9
+    material: PURPLE_BANNER
+    display-name: '&bLista de clãs'
+    lore:
+      - '&7Clique com o botão esquerdo para ver todos os clãs'
+      - '&7Clique com o botão direito para ver todos os clãs não verificados'
+    clicks:
+      LEFT:
+        actions:
+          - '[OPEN_FRAME] staff-clan-list-all'
+      RIGHT:
+        actions:
+          - '[OPEN_FRAME] staff-clan-list-unverified'
+  player_list:
+    slot: 10
+    material: WHITE_BANNER
+    display-name: '&fLista de jogadores'
+    lore:
+      - '&7Clique com o botão esquerdo para ver todos os jogadores'
+      - '&7Clique com o botão direito para ver todos os jogadores online'
+    clicks:
+      LEFT:
+        actions:
+          - '[OPEN_FRAME] staff-player-list-all'
+      RIGHT:
+        actions:
+          - '[OPEN_FRAME] staff-player-list-online'
+  global_ff:
+    slot: 12
+    material: DIAMOND_SWORD
+    display-name: '&fFogo Amigo Global'
+    lore:
+      - '&7Estado: &b{status}'
+      - '&7Clique com o botão esquerdo para alternar o fogo amigo'
+    dynamic-lore: global-ff-status
+    permission: simpleclans.mod.globalff
+    click: LEFT
+    actions:
+      - '[BUILTIN] toggle-global-ff'
+  reload:
+    slot: 17
+    material: SPAWNER
+    display-name: '&fRecarregar'
+    lore:
+      - '&7Clique com o botão esquerdo para recarregar o plugin'
+    permission: simpleclans.admin.reload
+    confirmation: true
+    click: LEFT
+    actions:
+      - '[SUBCOMMAND] admin reload'
