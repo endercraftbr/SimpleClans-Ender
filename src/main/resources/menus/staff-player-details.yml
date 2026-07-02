@@ -54,6 +54,7 @@ items:
       - '[OPEN_FRAME] staff-clan-list-place'
 templates:
   player_center:
+    slot: 13
     material: PLAYER_HEAD
     display-name: '&f{player_name}'
     lore:

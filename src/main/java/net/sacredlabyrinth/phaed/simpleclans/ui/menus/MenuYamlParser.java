@@ -47,7 +47,7 @@ final class MenuYamlParser {
 
     @NotNull
     private static MenuItemDefinition parseItem(@NotNull ConfigurationSection section, boolean template) {
-        int slot = template ? -1 : parseSlot(section.get("slot"));
+        int slot = parseSlot(section.get("slot"));
         String material = section.getString("material", "STONE");
         int amount = section.getInt("amount", 1);
         int customModelData = section.getInt("custom-model-data", 0);

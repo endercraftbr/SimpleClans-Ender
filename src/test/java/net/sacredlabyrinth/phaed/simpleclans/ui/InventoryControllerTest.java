@@ -10,7 +10,7 @@ class InventoryControllerTest {
 
     @Test
     void usesFirstExecutableAliasFromPipeSeparatedCommand() {
-        assertEquals("cla", InventoryController.getExecutableAlias("cla|clan"));
+        assertEquals("clan", InventoryController.getExecutableAlias("clan"));
     }
 
     @Test

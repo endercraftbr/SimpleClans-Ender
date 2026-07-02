@@ -24,6 +24,7 @@ items:
       - '[SUBCOMMAND] admin disband {tag}'
 templates:
   clan_center:
+    slot: 13
     material: CLAN_BANNER
     display-name: '&f[{tag}&f] {name}'
     lore:

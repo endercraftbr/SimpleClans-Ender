@@ -3,6 +3,7 @@ package net.sacredlabyrinth.phaed.simpleclans.ui.menus;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryDrawer;
 import net.sacredlabyrinth.phaed.simpleclans.ui.SCFrame;
+import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -123,7 +124,7 @@ public final class MenuManager {
 
     @NotNull
     public String getCommon(@NotNull String key) {
-        return common.getOrDefault(key, key);
+        return ChatUtils.parseColors(common.getOrDefault(key, key));
     }
 
     @NotNull

@@ -63,7 +63,8 @@ public final class MenuComponentFactory {
         if (template == null) {
             return null;
         }
-        MenuItemDefinition withSlot = new MenuItemDefinition(slot, template.getMaterial(), template.getAmount(),
+        int effectiveSlot = template.getSlot() >= 0 ? template.getSlot() : slot;
+        MenuItemDefinition withSlot = new MenuItemDefinition(effectiveSlot, template.getMaterial(), template.getAmount(),
                 template.getCustomModelData(), template.isGlow(), template.isHideAttributes(),
                 template.getDisplayName(), template.lore(), template.conditions(), template.getLorePermission(),
                 template.getDynamicLore(), template.clickBindings());

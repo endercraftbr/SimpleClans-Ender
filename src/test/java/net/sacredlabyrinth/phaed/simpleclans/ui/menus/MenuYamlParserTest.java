@@ -1,5 +1,6 @@
 package net.sacredlabyrinth.phaed.simpleclans.ui.menus;
 
+import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.inventory.ClickType;
 import org.junit.jupiter.api.Test;
@@ -67,6 +68,14 @@ class MenuYamlParserTest {
     }
 
     @Test
+    void commonValuesSupportColorParsing() {
+        Map<String, String> common = MenuYamlParser.parseCommon(YamlConfiguration.loadConfiguration(
+                new java.io.StringReader("back: '&cVoltar'\n")));
+
+        assertEquals("§cVoltar", ChatUtils.parseColors(common.get("back")));
+    }
+
+    @Test
     void treatsDefaultListControlsAsEnabled() {
         YamlConfiguration config = YamlConfiguration.loadConfiguration(new java.io.StringReader(
                 "title: Test\nlist-controls: default\n"));
@@ -100,6 +109,23 @@ class MenuYamlParserTest {
         assertTrue(home.clickBindings().get("RIGHT").isConfirmation());
         assertEquals("simpleclans.leader.home", home.clickBindings().get("RIGHT").getPermission());
         assertFalse(home.clickBindings().get("LEFT").isConfirmation());
+    }
+
+    @Test
+    void parsesOptionalSlotOnFixedTemplates() {
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(new java.io.StringReader(
+                "title: Test\n"
+                        + "templates:\n"
+                        + "  clan_center:\n"
+                        + "    slot: 13\n"
+                        + "    material: CLAN_BANNER\n"
+                        + "  entry:\n"
+                        + "    material: PAPER\n"));
+
+        MenuDefinition menu = MenuYamlParser.parse("details", config);
+
+        assertEquals(13, menu.getTemplate("clan_center").getSlot());
+        assertEquals(-1, menu.getTemplate("entry").getSlot());
     }
 
     @Test

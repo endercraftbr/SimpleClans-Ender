@@ -64,6 +64,7 @@ items:
           - '[SUBCOMMAND] untrust {player_name}'
 templates:
   player_center:
+    slot: 13
     material: PLAYER_HEAD
     display-name: '&f{player_name}'
     lore:

@@ -208,6 +208,7 @@ items:
           - '[BUILTIN] toggle-ally-chat'
 templates:
   clan_center:
+    slot: 13
     material: CLAN_BANNER
     display-name: '&f[{tag}&f] {name}'
     lore:
@@ -225,6 +226,7 @@ templates:
       - '&7Inativo: &b{inactive}/{max_inactive} dias'
     lore-permission: simpleclans.member.profile
   free_agent:
+    slot: 13
     material: GREEN_BANNER
     display-name: '&fAgente Livre'
     lore:

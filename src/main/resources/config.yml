@@ -97,7 +97,7 @@ kdr-grinding-prevention:
 commands:
     more: mais|more
     ally: aliado|ally
-    clan: cla|clan
+    clan: clan
     accept: aceitar
     deny: negar
     global: global
