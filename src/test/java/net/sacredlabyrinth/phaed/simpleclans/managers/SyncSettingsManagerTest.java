@@ -9,6 +9,7 @@ import java.nio.file.Files;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class SyncSettingsManagerTest {
 
@@ -46,6 +47,35 @@ public class SyncSettingsManagerTest {
         SyncSettingsManager manager = manager("sync:\n  method: bungeecord\ninstance:\n  server-id: ''\n");
 
         assertFalse(manager.validate(true).isEmpty());
+    }
+
+    @Test
+    public void readsEconomyGroupId() throws IOException {
+        SyncSettingsManager manager = manager("economy:\n  group-id: oneblock\ninstance:\n  server-id: survival\n");
+
+        assertEquals("oneblock", manager.getEconomyGroupId());
+    }
+
+    @Test
+    public void readsEconomyMaster() throws IOException {
+        SyncSettingsManager manager = manager("economy:\n  master: true\n");
+
+        assertTrue(manager.isEconomyMaster());
+    }
+
+    @Test
+    public void emptyEconomyGroupIdFallsBackToServerId() throws IOException {
+        SyncSettingsManager manager = manager("economy:\n  group-id: ''\ninstance:\n  server-id: survival\n");
+
+        assertEquals("survival", manager.getEconomyGroupId());
+    }
+
+    @Test
+    public void economyMasterWithoutMysqlWarnsWhenMultiInstance() throws IOException {
+        SyncSettingsManager manager = manager("sync:\n  method: redis\n  redis:\n    uri: redis://localhost\n"
+                + "economy:\n  master: true\n");
+
+        assertFalse(manager.validate(false).isEmpty());
     }
 
     private SyncSettingsManager manager(String yaml) throws IOException {

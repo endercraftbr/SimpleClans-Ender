@@ -16,6 +16,7 @@ import net.sacredlabyrinth.phaed.simpleclans.proxy.NoOpProxyManager;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.ProxyManager;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.RedisManager;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.SyncMethod;
+import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyTaskGate;
 import net.sacredlabyrinth.phaed.simpleclans.tasks.*;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryController;
 import net.sacredlabyrinth.phaed.simpleclans.ui.menus.MenuManager;
@@ -197,12 +198,18 @@ public class SimpleClans extends JavaPlugin {
         if (getSettingsManager().is(PERFORMANCE_SAVE_PERIODICALLY)) {
             new SaveDataTask().start();
         }
-        if (getSettingsManager().is(ECONOMY_MEMBER_FEE_ENABLED)) {
+        if (EconomyTaskGate.shouldStartMemberFee(
+                getSettingsManager().is(ECONOMY_MEMBER_FEE_ENABLED),
+                getSyncSettingsManager().isEconomyMaster())) {
             new CollectFeeTask().start();
         }
         if (getSettingsManager().is(ECONOMY_UPKEEP_ENABLED)) {
-            new CollectUpkeepTask().start();
             new UpkeepWarningTask().start();
+        }
+        if (EconomyTaskGate.shouldStartUpkeep(
+                getSettingsManager().is(ECONOMY_UPKEEP_ENABLED),
+                getSyncSettingsManager().isEconomyMaster())) {
+            new CollectUpkeepTask().start();
         }
         if (getSettingsManager().is(PERFORMANCE_HEAD_CACHING)) {
             new PlayerHeadCacheTask(this).start();

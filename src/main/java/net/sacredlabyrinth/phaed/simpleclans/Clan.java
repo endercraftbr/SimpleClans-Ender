@@ -4,11 +4,14 @@ import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
 import net.sacredlabyrinth.phaed.simpleclans.events.*;
+import net.sacredlabyrinth.phaed.simpleclans.economy.BalanceMutation;
+import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyBalanceResult;
 import net.sacredlabyrinth.phaed.simpleclans.hooks.papi.Placeholder;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankLog;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankLogger;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankOperator;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
+import net.sacredlabyrinth.phaed.simpleclans.managers.StorageManager;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import net.sacredlabyrinth.phaed.simpleclans.utils.CurrencyFormat;
 import net.sacredlabyrinth.phaed.simpleclans.utils.DateFormat;
@@ -132,16 +135,30 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Deposits money to the clan
      */
     public EconomyResponse deposit(@NotNull BankOperator sender, @NotNull Cause cause, double amount) {
-        EconomyResponse response = null;
-
         if (amount < 0) {
-            response = NEGATIVE_VALUE;
+            EconomyResponse response = NEGATIVE_VALUE;
+            SimpleClans.getInstance().getBankLogger().log(new BankLog(sender, this, response, DEPOSIT, cause, amount));
+            return response;
         }
 
-        if (response == null) {
-            response = setBalance(sender, cause, DEPOSIT, getBalance() + amount);
+        ClanBalanceUpdateEvent event = new ClanBalanceUpdateEvent(sender, this, getBalance(), getBalance() + amount, cause);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            EconomyResponse response = CANCELLED;
+            SimpleClans.getInstance().getBankLogger().log(new BankLog(sender, this, response, DEPOSIT, cause, amount));
+            return response;
         }
 
+        double depositAmount = event.getNewBalance() - getBalance();
+        if (depositAmount < 0) {
+            EconomyResponse response = NEGATIVE_VALUE;
+            SimpleClans.getInstance().getBankLogger().log(new BankLog(sender, this, response, DEPOSIT, cause, amount));
+            return response;
+        }
+
+        StorageManager storageManager = SimpleClans.getInstance().getStorageManager();
+        EconomyBalanceResult result = storageManager.mutateClanBalance(this, BalanceMutation.DEPOSIT, depositAmount);
+        EconomyResponse response = applyBalanceMutation(result, SUCCESS);
         SimpleClans.getInstance().getBankLogger().log(new BankLog(sender, this, response, DEPOSIT, cause, amount));
         return response;
     }
@@ -166,20 +183,30 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Withdraws money from the clan
      */
     public EconomyResponse withdraw(@NotNull BankOperator sender, @NotNull Cause cause, double amount) {
-        EconomyResponse response = null;
-
         if (amount < 0) {
-            response = NEGATIVE_VALUE;
+            EconomyResponse response = NEGATIVE_VALUE;
+            SimpleClans.getInstance().getBankLogger().log(new BankLog(sender, this, response, WITHDRAW, cause, amount));
+            return response;
         }
 
-        if (getBalance() < amount) {
-            response = NOT_ENOUGH_BALANCE;
+        ClanBalanceUpdateEvent event = new ClanBalanceUpdateEvent(sender, this, getBalance(), getBalance() - amount, cause);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            EconomyResponse response = CANCELLED;
+            SimpleClans.getInstance().getBankLogger().log(new BankLog(sender, this, response, WITHDRAW, cause, amount));
+            return response;
         }
 
-        if (response == null) {
-            response = setBalance(sender, cause, WITHDRAW, getBalance() - amount);
+        double withdrawAmount = getBalance() - event.getNewBalance();
+        if (withdrawAmount < 0) {
+            EconomyResponse response = NEGATIVE_VALUE;
+            SimpleClans.getInstance().getBankLogger().log(new BankLog(sender, this, response, WITHDRAW, cause, amount));
+            return response;
         }
 
+        StorageManager storageManager = SimpleClans.getInstance().getStorageManager();
+        EconomyBalanceResult result = storageManager.mutateClanBalance(this, BalanceMutation.WITHDRAW, withdrawAmount);
+        EconomyResponse response = applyBalanceMutation(result, NOT_ENOUGH_BALANCE);
         SimpleClans.getInstance().getBankLogger().log(new BankLog(sender, this, response, WITHDRAW, cause, amount));
         return response;
     }
@@ -269,22 +296,32 @@ public class Clan implements Serializable, Comparable<Clan> {
 
     public EconomyResponse setBalance(@NotNull BankOperator operator, @NotNull Cause cause,
                                       @NotNull BankLogger.Operation operation, double balance) {
-        EconomyResponse response = SUCCESS;
+        if (cause == Cause.LOADING) {
+            this.balance = balance;
+            return SUCCESS;
+        }
 
         ClanBalanceUpdateEvent event = new ClanBalanceUpdateEvent(operator, this, getBalance(), balance, cause);
         Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled()) {
-            response = CANCELLED;
+            return CANCELLED;
         }
 
-        this.balance = event.getNewBalance();
-        if (cause != Cause.LOADING) {
-            if (operation == SET) {
-                SimpleClans.getInstance().getBankLogger().log(new BankLog(operator, this, response, SET, cause, balance));
-            }
-            SimpleClans.getInstance().getStorageManager().updateClan(this);
+        StorageManager storageManager = SimpleClans.getInstance().getStorageManager();
+        EconomyBalanceResult result = storageManager.mutateClanBalance(this, BalanceMutation.SET, event.getNewBalance());
+        EconomyResponse response = applyBalanceMutation(result, NOT_ENOUGH_BALANCE);
+        if (response == SUCCESS && operation == SET) {
+            SimpleClans.getInstance().getBankLogger().log(new BankLog(operator, this, response, SET, cause, balance));
         }
         return response;
+    }
+
+    private EconomyResponse applyBalanceMutation(EconomyBalanceResult result, EconomyResponse failureResponse) {
+        if (!result.isSuccess()) {
+            return failureResponse;
+        }
+        this.balance = result.getBalance().orElse(this.balance);
+        return SUCCESS;
     }
 
     /**

@@ -28,6 +28,7 @@ public class LeaderboardFrame extends HybridMenuFrame {
         super(parent, viewer, "leaderboard", SimpleClans.getInstance().getMenuManager().createViewerContext(viewer));
         SimpleClans plugin = SimpleClans.getInstance();
         clanPlayers = plugin.getClanManager().getAllClanPlayers();
+        plugin.getClanManager().sortClanPlayersByKDR(clanPlayers);
         rankingResolver = new RankingNumberResolver<>(clanPlayers, c -> KDRFormat.toBigDecimal(c.getKDR()), false,
                 plugin.getSettingsManager().getRankingType());
         paginator = new Paginator(Components.LIST_PAGE_SIZE, this.clanPlayers);
@@ -46,6 +47,10 @@ public class LeaderboardFrame extends HybridMenuFrame {
             entryContext.setTargetClanPlayer(cp);
             entryContext.putPlaceholder("position", String.valueOf(rankingResolver.getRankingNumber(cp)));
             entryContext.putPlaceholder("player_name", cp.getName());
+            entryContext.putPlaceholder("kdr", KDRFormat.format(cp.getKDR()));
+            entryContext.putPlaceholder("kills", String.valueOf(cp.getTotalKills()));
+            entryContext.putPlaceholder("deaths", String.valueOf(cp.getDeaths()));
+            entryContext.putPlaceholder("clan_line", formatClanLine(cp));
             SCComponent component = menuManager.getComponentFactory()
                     .buildTemplate(menu(), "player_entry", slot, this, getViewer(), entryContext);
             if (component == null) {
@@ -72,5 +77,12 @@ public class LeaderboardFrame extends HybridMenuFrame {
 
     private void updateFrame() {
         InventoryDrawer.open(this);
+    }
+
+    private String formatClanLine(ClanPlayer cp) {
+        if (cp.getClan() == null) {
+            return menuManager.getCommon("free-agent");
+        }
+        return "[" + cp.getClan().getColorTag() + "] " + cp.getClan().getName();
     }
 }

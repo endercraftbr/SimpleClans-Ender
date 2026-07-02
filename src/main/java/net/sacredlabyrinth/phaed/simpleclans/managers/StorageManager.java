@@ -1,6 +1,9 @@
 package net.sacredlabyrinth.phaed.simpleclans.managers;
 
 import net.sacredlabyrinth.phaed.simpleclans.*;
+import net.sacredlabyrinth.phaed.simpleclans.economy.BalanceMutation;
+import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyBalanceResult;
+import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyStorage;
 import net.sacredlabyrinth.phaed.simpleclans.events.ClanBalanceUpdateEvent;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueStorage;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankLogger;
@@ -41,6 +44,7 @@ public final class StorageManager {
 
     private final SimpleClans plugin;
     private DBCore core;
+    private EconomyStorage economyStorage;
     private final HashMap<String, ChatBlock> chatBlocks = new HashMap<>();
     private final Set<Clan> modifiedClans = new HashSet<>();
     private final Set<ClanPlayer> modifiedClanPlayers = new HashSet<>();
@@ -153,6 +157,7 @@ public final class StorageManager {
                     core.execute(query);
                 }
                 new LeagueStorage(this).createTables();
+                initEconomyStorage();
             } else {
                 plugin.getServer().getConsoleSender().sendMessage("[SimpleClans] " + ChatColor.RED + lang("mysql.connection.failed"));
             }
@@ -232,10 +237,17 @@ public final class StorageManager {
                     core.execute(query);
                 }
                 new LeagueStorage(this).createTables();
+                initEconomyStorage();
             } else {
                 plugin.getServer().getConsoleSender().sendMessage("[SimpleClans] " + ChatColor.RED + lang("sqlite.connection.failed"));
             }
         }
+    }
+
+    private void initEconomyStorage() {
+        economyStorage = new EconomyStorage(this);
+        economyStorage.createTables();
+        economyStorage.migrateLegacyBalancesIfEmpty(plugin.getSyncSettingsManager().getEconomyGroupId());
     }
 
     /**
@@ -255,6 +267,46 @@ public final class StorageManager {
 
     public boolean isUsingMysql() {
         return plugin.getSettingsManager().is(MYSQL_ENABLE);
+    }
+
+    public EconomyStorage getEconomyStorage() {
+        return economyStorage;
+    }
+
+    public EconomyBalanceResult mutateClanBalance(Clan clan, BalanceMutation mutation, double amount) {
+        String tag = clan.getTag();
+        String economyGroup = plugin.getSyncSettingsManager().getEconomyGroupId();
+        EconomyBalanceResult result;
+
+        switch (mutation) {
+            case DEPOSIT:
+                result = EconomyBalanceResult.success(economyStorage.deposit(tag, economyGroup, amount));
+                break;
+            case WITHDRAW:
+                OptionalDouble withdrawn = economyStorage.withdraw(tag, economyGroup, amount);
+                if (withdrawn.isPresent()) {
+                    result = EconomyBalanceResult.success(withdrawn.getAsDouble());
+                } else {
+                    result = EconomyBalanceResult.insufficientFunds();
+                }
+                break;
+            case SET:
+                economyStorage.setBalance(tag, economyGroup, amount);
+                result = EconomyBalanceResult.success(amount);
+                break;
+            default:
+                throw new IllegalArgumentException("Unknown balance mutation: " + mutation);
+        }
+
+        if (result.isSuccess()) {
+            plugin.getProxyManager().sendUpdate(clan);
+        }
+        return result;
+    }
+
+    private double loadClanBalance(String tag) {
+        String economyGroup = plugin.getSyncSettingsManager().getEconomyGroupId();
+        return economyStorage.getBalance(tag, economyGroup).orElse(0.0);
     }
 
     /**
@@ -399,7 +451,7 @@ public final class StorageManager {
                         String ranksJson = res.getString("ranks");
                         long founded = res.getLong("founded");
                         long last_used = res.getLong("last_used");
-                        double balance = res.getDouble("balance");
+                        double balance = loadClanBalance(tag);
                         double feeValue = res.getDouble("fee_value");
                         boolean feeEnabled = res.getBoolean("fee_enabled");
                         ItemStack banner = YAMLSerializer.deserialize(res.getString("banner"), ItemStack.class);
@@ -473,7 +525,7 @@ public final class StorageManager {
                         String ranksJson = res.getString("ranks");
                         long founded = res.getLong("founded");
                         long last_used = res.getLong("last_used");
-                        double balance = res.getDouble("balance");
+                        double balance = loadClanBalance(tag);
                         double feeValue = res.getDouble("fee_value");
                         boolean feeEnabled = res.getBoolean("fee_enabled");
                         ItemStack banner = YAMLSerializer.deserialize(res.getString("banner"), ItemStack.class);
@@ -723,6 +775,7 @@ public final class StorageManager {
         							+ Helper.escapeQuotes(clan.getFlags()) + "','"
         							+ Helper.escapeQuotes(String.valueOf(clan.getBalance())) + "');";
         core.executeUpdate(query + values);
+        economyStorage.ensureBankRow(clan.getTag(), plugin.getSyncSettingsManager().getEconomyGroupId());
         plugin.getProxyManager().sendUpdate(clan);
     }
 
@@ -799,7 +852,7 @@ public final class StorageManager {
     private PreparedStatement prepareUpdateClanStatement(Connection connection) throws SQLException {
         String sql = "UPDATE `" + getPrefixedTable("clans") + "` SET ranks = ?, banner = ?, description = ?, fee_enabled = ?, fee_value = ?, " +
                 "verified = ?, tag = ?, color_tag = ?, `name` = ?, friendly_fire = ?, founded = ?, last_used = ?, " +
-                "packed_allies = ?, packed_rivals = ?, packed_bb = ?, balance = ?, flags = ? WHERE tag = ?;";
+                "packed_allies = ?, packed_rivals = ?, packed_bb = ?, flags = ? WHERE tag = ?;";
         return connection.prepareStatement(sql);
     }
 
@@ -819,9 +872,8 @@ public final class StorageManager {
         statement.setString(13, clan.getPackedAllies());
         statement.setString(14, clan.getPackedRivals());
         statement.setString(15, clan.getPackedBb());
-        statement.setDouble(16, clan.getBalance());
-        statement.setString(17, clan.getFlags());
-        statement.setString(18, clan.getTag());
+        statement.setString(16, clan.getFlags());
+        statement.setString(17, clan.getTag());
     }
 
     /**

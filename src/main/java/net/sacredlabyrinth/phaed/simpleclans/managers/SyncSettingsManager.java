@@ -93,6 +93,18 @@ public final class SyncSettingsManager {
         return config.getBoolean("league.reward-master", true);
     }
 
+    public String getEconomyGroupId() {
+        String groupId = config.getString("economy.group-id", "");
+        if (groupId == null || groupId.trim().isEmpty()) {
+            return getServerId();
+        }
+        return groupId.trim();
+    }
+
+    public boolean isEconomyMaster() {
+        return config.getBoolean("economy.master", false);
+    }
+
     public boolean isMultiInstanceRequested() {
         return getMethod() != SyncMethod.NONE;
     }
@@ -118,6 +130,9 @@ public final class SyncSettingsManager {
         }
         if (method != SyncMethod.NONE && getServerId().trim().isEmpty()) {
             warnings.add("instance.server-id is required for multi-instance sync");
+        }
+        if (isEconomyMaster() && method != SyncMethod.NONE && !mysqlEnabled) {
+            warnings.add("economy.master=true requires mysql.enable=true for multi-instance economy");
         }
 
         return warnings;

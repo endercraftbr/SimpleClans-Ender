@@ -14,3 +14,7 @@ instance:
 
 league:
     reward-master: true
+
+economy:
+    group-id: "survival"
+    master: false

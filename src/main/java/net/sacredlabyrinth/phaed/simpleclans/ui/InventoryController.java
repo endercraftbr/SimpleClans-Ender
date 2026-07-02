@@ -16,8 +16,6 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryType;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.jetbrains.annotations.NotNull;
 
@@ -92,19 +90,11 @@ public class InventoryController implements Listener {
 
 		Runnable finalListener = listener;
 		Bukkit.getScheduler().runTask(SimpleClans.getInstance(), () -> {
-			ItemStack currentItem = event.getCurrentItem();
-			if (currentItem == null) return;
-
 			ComponentClickEvent componentClickEvent = new ComponentClickEvent(((Player) entity), frame, component);
 			Bukkit.getPluginManager().callEvent(componentClickEvent);
 			if (componentClickEvent.isCancelled()) {
 				return;
 			}
-
-			ItemMeta itemMeta = currentItem.getItemMeta();
-			Objects.requireNonNull(itemMeta).setLore(Collections.singletonList(
-					SimpleClans.getInstance().getMenuManager().getCommon("loading")));
-			currentItem.setItemMeta(itemMeta);
 
 			finalListener.run();
 		});

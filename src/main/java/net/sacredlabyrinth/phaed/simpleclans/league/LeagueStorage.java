@@ -15,15 +15,27 @@ import java.util.UUID;
 
 public final class LeagueStorage {
 
-    private final StorageManager storageManager;
+    interface Backend {
+        Connection getConnection();
+
+        String getTableName(String name);
+
+        boolean isUsingMysql();
+    }
+
+    private final Backend backend;
 
     public LeagueStorage(StorageManager storageManager) {
-        this.storageManager = storageManager;
+        this(new StorageManagerBackend(storageManager));
+    }
+
+    LeagueStorage(Backend backend) {
+        this.backend = backend;
     }
 
     public void createTables() {
         try (Statement statement = connection().createStatement()) {
-            for (String ddl : createTableStatements(storageManager.isUsingMysql())) {
+            for (String ddl : createTableStatements(backend.isUsingMysql())) {
                 statement.execute(ddl);
             }
         } catch (SQLException ex) {
@@ -491,18 +503,41 @@ public final class LeagueStorage {
     }
 
     private Connection connection() {
-        return storageManager.getConnection();
+        return backend.getConnection();
     }
 
     private String periodsTable() {
-        return storageManager.getTableName("league_periods");
+        return backend.getTableName("league_periods");
     }
 
     private String entriesTable() {
-        return storageManager.getTableName("league_point_entries");
+        return backend.getTableName("league_point_entries");
     }
 
     private String rewardRunsTable() {
-        return storageManager.getTableName("league_reward_runs");
+        return backend.getTableName("league_reward_runs");
+    }
+
+    private static final class StorageManagerBackend implements Backend {
+        private final StorageManager storageManager;
+
+        private StorageManagerBackend(StorageManager storageManager) {
+            this.storageManager = storageManager;
+        }
+
+        @Override
+        public Connection getConnection() {
+            return storageManager.getConnection();
+        }
+
+        @Override
+        public String getTableName(String name) {
+            return storageManager.getTableName(name);
+        }
+
+        @Override
+        public boolean isUsingMysql() {
+            return storageManager.isUsingMysql();
+        }
     }
 }

@@ -3,6 +3,8 @@ package net.sacredlabyrinth.phaed.simpleclans.tasks;
 import net.sacredlabyrinth.phaed.simpleclans.EconomyResponse;
 import net.sacredlabyrinth.phaed.simpleclans.Helper;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
+import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyClaimResult;
+import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyTaskType;
 import net.sacredlabyrinth.phaed.simpleclans.events.ClanBalanceUpdateEvent;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankOperator;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
@@ -10,6 +12,7 @@ import net.sacredlabyrinth.phaed.simpleclans.utils.CurrencyFormat;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.text.MessageFormat;
+import java.time.LocalDate;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
 import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.*;
@@ -53,6 +56,13 @@ public class CollectUpkeepTask extends BukkitRunnable {
             double upkeep = settingsManager.getDouble(ECONOMY_UPKEEP);
             if (settingsManager.is(ECONOMY_MULTIPLY_UPKEEP_BY_CLAN_SIZE)) {
                 upkeep = upkeep * clan.getSize();
+            }
+
+            String economyGroup = plugin.getSyncSettingsManager().getEconomyGroupId();
+            if (plugin.getStorageManager().getEconomyStorage()
+                    .tryClaim(economyGroup, EconomyTaskType.UPKEEP, LocalDate.now(), clan.getTag())
+                    != EconomyClaimResult.CLAIMED) {
+                return;
             }
 
             EconomyResponse response = clan.withdraw(BankOperator.INTERNAL, ClanBalanceUpdateEvent.Cause.UPKEEP, upkeep);

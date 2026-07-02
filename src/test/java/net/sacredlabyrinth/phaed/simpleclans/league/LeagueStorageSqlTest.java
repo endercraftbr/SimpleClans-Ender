@@ -1,12 +1,11 @@
 package net.sacredlabyrinth.phaed.simpleclans.league;
 
-import net.sacredlabyrinth.phaed.simpleclans.managers.StorageManager;
 import org.junit.jupiter.api.Test;
+
+import java.sql.Connection;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 public class LeagueStorageSqlTest {
 
@@ -51,12 +50,7 @@ public class LeagueStorageSqlTest {
     }
 
     private LeagueStorage storage(boolean mysql) {
-        StorageManager manager = mock(StorageManager.class);
-        when(manager.getTableName("league_periods")).thenReturn("sc_league_periods");
-        when(manager.getTableName("league_point_entries")).thenReturn("sc_league_point_entries");
-        when(manager.getTableName("league_reward_runs")).thenReturn("sc_league_reward_runs");
-        when(manager.isUsingMysql()).thenReturn(mysql);
-        return new LeagueStorage(manager);
+        return new LeagueStorage(new TestBackend(mysql, "sc_"));
     }
 
     private String join(String[] statements) {
@@ -65,5 +59,30 @@ public class LeagueStorageSqlTest {
             builder.append(statement).append('\n');
         }
         return builder.toString();
+    }
+
+    private static final class TestBackend implements LeagueStorage.Backend {
+        private final boolean mysql;
+        private final String prefix;
+
+        private TestBackend(boolean mysql, String prefix) {
+            this.mysql = mysql;
+            this.prefix = prefix;
+        }
+
+        @Override
+        public Connection getConnection() {
+            return null;
+        }
+
+        @Override
+        public String getTableName(String name) {
+            return prefix + name;
+        }
+
+        @Override
+        public boolean isUsingMysql() {
+            return mysql;
+        }
     }
 }
