@@ -129,6 +129,22 @@ class MenuYamlParserTest {
     }
 
     @Test
+    void parsesRewardLoreSection() {
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(new java.io.StringReader(
+                "title: Liga\n"
+                        + "reward-lore:\n"
+                        + "  empty: '&cVazio'\n"
+                        + "  header: '&aPremios'\n"
+                        + "  line: '&6#{position} &7| &a{reward}'\n"));
+
+        MenuDefinition menu = MenuYamlParser.parse("league", config);
+
+        assertEquals("&cVazio", menu.getRewardLore().get("empty"));
+        assertEquals("&aPremios", menu.getRewardLore().get("header"));
+        assertEquals("&6#{position} &7| &a{reward}", menu.getRewardLore().get("line"));
+    }
+
+    @Test
     void parsesBundledMainMenu() {
         try (InputStream in = getClass().getClassLoader().getResourceAsStream("menus/main.yml")) {
             assertNotNull(in);

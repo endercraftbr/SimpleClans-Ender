@@ -227,6 +227,23 @@ public final class LeagueStorage {
         }
     }
 
+    public int sumPointsDelta(long periodId, String clanTag) {
+        String sql = "SELECT COALESCE(SUM(`points_delta`), 0) FROM `" + entriesTable()
+                + "` WHERE `period_id` = ? AND `clan_tag` = ?";
+        try (PreparedStatement statement = connection().prepareStatement(sql)) {
+            statement.setLong(1, periodId);
+            statement.setString(2, clanTag);
+            try (ResultSet result = statement.executeQuery()) {
+                if (result.next()) {
+                    return result.getInt(1);
+                }
+                return 0;
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Unable to sum clan league point entries", ex);
+        }
+    }
+
     public List<LeaguePointEntry> findAuditEntries(String clanTag, String periodSlug) {
         String sql = "SELECT e.* FROM `" + entriesTable() + "` e JOIN `" + periodsTable() + "` p ON p.`id` = e.`period_id` "
                 + "WHERE (? IS NULL OR e.`clan_tag` = ?) AND (? IS NULL OR p.`slug` = ?) ORDER BY e.`created_at` DESC, e.`id` DESC";

@@ -6,13 +6,12 @@ import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import org.bukkit.Bukkit;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.SkullMeta;
+import net.sacredlabyrinth.phaed.simpleclans.utils.PlayerHeadUtils;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 
 public class PlayerHeadCacheTask extends BukkitRunnable {
 
@@ -33,6 +32,7 @@ public class PlayerHeadCacheTask extends BukkitRunnable {
     @Override
     public void run() {
         plugin.getLogger().info("Caching player heads...");
+        PlayerHeadUtils.clearCache();
         long begin = System.currentTimeMillis();
         Inventory inventory = Bukkit.createInventory(null, 9);
         List<ClanPlayer> players = plugin.getClanManager().getAllClanPlayers();
@@ -44,11 +44,9 @@ public class PlayerHeadCacheTask extends BukkitRunnable {
                 return;
             }
             ItemStack itemStack = XMaterial.PLAYER_HEAD.parseItem();
-            SkullMeta itemMeta = (SkullMeta) Objects.requireNonNull(itemStack).getItemMeta();
-            if (itemMeta != null) {
-                itemMeta.setOwningPlayer(Bukkit.getOfflinePlayer(player.getUniqueId()));
+            if (itemStack != null) {
+                PlayerHeadUtils.applyOwner(itemStack, Bukkit.getOfflinePlayer(player.getUniqueId()));
             }
-            itemStack.setItemMeta(itemMeta);
 
             inventory.setItem(0, itemStack);
         }

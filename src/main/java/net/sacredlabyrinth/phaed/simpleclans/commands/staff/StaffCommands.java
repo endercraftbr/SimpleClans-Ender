@@ -75,7 +75,6 @@ public class StaffCommands extends BaseCommand {
         ClanPlayer cp = cm.getCreateClanPlayer(uuid);
 
         newClan.addBb(lang("joined.the.clan", cp.getName()));
-        cm.serverAnnounce(lang("has.joined", cp.getName(), newClan.getName()));
         newClan.addPlayerToClan(cp);
     }
 
@@ -389,5 +388,19 @@ public class StaffCommands extends BaseCommand {
         plugin.getStorageManager().updateClanPlayer(cp);
 
         ChatBlock.sendMessage(sender, lang("locale.has.been.changed"));
+    }
+
+    @Subcommand("%admin %discord %sync")
+    @CommandPermission("simpleclans.admin.discord.sync")
+    @CommandCompletion("@clans")
+    @Description("{@@command.description.discord.admin.sync}")
+    public void discordSync(CommandSender sender, @Name("clan") ClanInput clanInput) {
+        Clan clan = clanInput.getClan();
+        String status = plugin.getProxyManager().getStatus();
+        plugin.getProxyManager().sendClanThreadSync(clan.getTag());
+        if (!"ok".equals(status)) {
+            ChatBlock.sendMessage(sender, RED + lang("discord.thread.sync.redis.unavailable", sender, status));
+        }
+        ChatBlock.sendMessage(sender, AQUA + lang("discord.thread.sync.admin.requested", sender, clan.getTag(), status));
     }
 }

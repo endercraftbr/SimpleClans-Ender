@@ -15,16 +15,19 @@ public final class MenuDefinition {
     private final boolean listControls;
     private final @NotNull Map<String, MenuItemDefinition> items;
     private final @NotNull Map<String, MenuItemDefinition> templates;
+    private final @NotNull Map<String, String> rewardLore;
 
     public MenuDefinition(@NotNull String id, @NotNull String title, int size, boolean listControls,
                           @NotNull Map<String, MenuItemDefinition> items,
-                          @NotNull Map<String, MenuItemDefinition> templates) {
+                          @NotNull Map<String, MenuItemDefinition> templates,
+                          @NotNull Map<String, String> rewardLore) {
         this.id = id;
         this.title = title;
         this.size = size;
         this.listControls = listControls;
         this.items = items;
         this.templates = templates;
+        this.rewardLore = rewardLore;
     }
 
     @NotNull
@@ -63,6 +66,11 @@ public final class MenuDefinition {
     @Nullable
     public MenuItemDefinition getTemplate(@NotNull String key) {
         return templates.get(key);
+    }
+
+    @NotNull
+    public Map<String, String> getRewardLore() {
+        return Collections.unmodifiableMap(rewardLore);
     }
 
     @NotNull

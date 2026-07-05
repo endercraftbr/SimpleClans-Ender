@@ -26,8 +26,9 @@ final class MenuYamlParser {
 
         Map<String, MenuItemDefinition> items = parseItems(config.getConfigurationSection("items"), false);
         Map<String, MenuItemDefinition> templates = parseItems(config.getConfigurationSection("templates"), true);
+        Map<String, String> rewardLore = parseRewardLore(config.getConfigurationSection("reward-lore"));
 
-        return new MenuDefinition(id, title, size, listControls, items, templates);
+        return new MenuDefinition(id, title, size, listControls, items, templates, rewardLore);
     }
 
     @NotNull
@@ -127,6 +128,20 @@ final class MenuYamlParser {
         } catch (NumberFormatException ex) {
             return -1;
         }
+    }
+
+    @NotNull
+    private static Map<String, String> parseRewardLore(@Nullable ConfigurationSection section) {
+        Map<String, String> rewardLore = new LinkedHashMap<>();
+        if (section == null) {
+            return rewardLore;
+        }
+        for (String key : section.getKeys(false)) {
+            if (section.isString(key)) {
+                rewardLore.put(key, section.getString(key, ""));
+            }
+        }
+        return rewardLore;
     }
 
     @NotNull

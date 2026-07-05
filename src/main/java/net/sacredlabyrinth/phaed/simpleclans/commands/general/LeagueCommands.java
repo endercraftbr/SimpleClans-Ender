@@ -15,6 +15,7 @@ import net.sacredlabyrinth.phaed.simpleclans.commands.ClanInput;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueException;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriod;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriodType;
+import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePointBalance;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePointEntry;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueStanding;
 import net.sacredlabyrinth.phaed.simpleclans.managers.LeagueManager;
@@ -75,9 +76,15 @@ public class LeagueCommands extends BaseCommand {
                 ChatBlock.sendMessage(sender, ChatColor.YELLOW + lang("league.no.entries", sender));
                 return;
             }
-            for (LeaguePointEntry entry : entries) {
+            List<LeaguePointBalance.Snapshot> balances = LeaguePointBalance.computeRunningBalances(entries);
+            for (int i = 0; i < entries.size(); i++) {
+                LeaguePointEntry entry = entries.get(i);
+                LeaguePointBalance.Snapshot balance = balances.get(i);
+                int delta = entry.getPointsDelta();
+                String deltaSigned = (delta >= 0 ? "+" : "") + delta;
                 ChatBlock.sendMessage(sender, ChatColor.YELLOW + lang("league.history.line", sender,
-                        entry.getPointsDelta(), entry.getReason(), entry.getCreatedBy()));
+                        deltaSigned, balance.getBalanceBefore(), balance.getBalanceAfter(),
+                        entry.getReason(), entry.getCreatedBy()));
             }
         } catch (LeagueException ex) {
             ChatBlock.sendMessageKey(sender, ex.getMessageKey());

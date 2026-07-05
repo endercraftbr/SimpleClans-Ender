@@ -4,8 +4,8 @@ import com.cryptomorin.xseries.XMaterial;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriod;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriodType;
+import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePointBalance;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePointEntry;
-import net.sacredlabyrinth.phaed.simpleclans.league.LeagueReward;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueStanding;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryDrawer;
 import net.sacredlabyrinth.phaed.simpleclans.ui.SCComponent;
@@ -19,6 +19,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class LeagueClanDetailsFrame extends HybridMenuFrame {
@@ -26,6 +27,7 @@ public class LeagueClanDetailsFrame extends HybridMenuFrame {
     private final LeaguePeriod period;
     private final LeagueStanding standing;
     private final List<LeaguePointEntry> entries;
+    private final List<LeaguePointBalance.Snapshot> balances;
     private final Paginator paginator;
 
     public LeagueClanDetailsFrame(SCFrame parent, Player viewer, LeaguePeriod period, LeagueStanding standing) {
@@ -33,7 +35,12 @@ public class LeagueClanDetailsFrame extends HybridMenuFrame {
                 SimpleClans.getInstance().getMenuManager().createViewerContext(viewer));
         this.period = period;
         this.standing = standing;
-        this.entries = SimpleClans.getInstance().getLeagueManager().getPublicHistory(period, standing.getClanTag());
+        List<LeaguePointEntry> history = SimpleClans.getInstance().getLeagueManager()
+                .getPublicHistory(period, standing.getClanTag());
+        this.balances = LeaguePointBalance.computeRunningBalances(history);
+        this.entries = new ArrayList<>(history);
+        Collections.reverse(this.entries);
+        Collections.reverse(this.balances);
         this.paginator = new Paginator(Components.LIST_PAGE_SIZE, entries);
         context.putPlaceholder("clan_name", standing.getClanNameSnapshot());
         context.putPlaceholder("clan_tag", standing.getClanTag());
@@ -53,10 +60,13 @@ public class LeagueClanDetailsFrame extends HybridMenuFrame {
         for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
             int slot = Components.getListSlot(paginator, i);
             LeaguePointEntry entry = entries.get(i);
+            LeaguePointBalance.Snapshot balance = balances.get(i);
             MenuContext entryContext = context.copy();
             int delta = entry.getPointsDelta();
             entryContext.putPlaceholder("delta", String.valueOf(Math.abs(delta)));
             entryContext.putPlaceholder("delta_signed", (delta >= 0 ? "+" : "") + delta);
+            entryContext.putPlaceholder("balance_before", String.valueOf(balance.getBalanceBefore()));
+            entryContext.putPlaceholder("balance_after", String.valueOf(balance.getBalanceAfter()));
             entryContext.putPlaceholder("date", String.valueOf(entry.getCreatedAt()));
             entryContext.putPlaceholder("reason", entry.getReason());
             entryContext.putPlaceholder("author", entry.getCreatedBy());
@@ -86,7 +96,7 @@ public class LeagueClanDetailsFrame extends HybridMenuFrame {
         if (meta != null) {
             List<String> lore = meta.getLore() != null ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
             lore.add("");
-            appendRewardPreview(lore);
+            lore.addAll(menuManager.buildLeagueRewardLines(period.getType()));
             meta.setLore(lore);
             summary.setItemMeta(meta);
         }
@@ -103,22 +113,6 @@ public class LeagueClanDetailsFrame extends HybridMenuFrame {
                 || line.contains("ID do registro:") || line.contains("Operação:"));
         meta.setLore(lore);
         component.setItemMeta(meta);
-    }
-
-    private void appendRewardPreview(List<String> lore) {
-        List<LeagueReward> rewards = SimpleClans.getInstance().getLeagueManager().getRewards(period.getType());
-        if (rewards.isEmpty()) {
-            lore.add(menuManager.getCommon("league.menu.rewards.empty"));
-            return;
-        }
-        lore.add(menuManager.getCommon("league.menu.rewards.header"));
-        for (LeagueReward reward : rewards) {
-            lore.add(menuManager.getCommon("league.menu.reward.line")
-                    .replace("{position}", String.valueOf(reward.getPosition()))
-                    .replace("{reward}", reward.getDescription().isEmpty()
-                            ? menuManager.getCommon("league.menu.reward.default")
-                            : reward.getDescription().get(0)));
-        }
     }
 
     private void previousPage() {

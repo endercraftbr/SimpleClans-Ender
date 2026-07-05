@@ -58,6 +58,17 @@ settings:
     tag-regex: ''
     date-time-pattern: 'HH:mm - dd/MM/yyyy'
     bungee-servers: []
+broadcasts:
+    clan-created: true
+    clan-disbanded: true
+    member-joined: true
+    member-left: true
+    rivalry-started: true
+    rivalry-ended: true
+    alliance-formed: true
+    alliance-broken: true
+    war-started: true
+    war-ended: true
 war-and-protection:
     war-enabled: false
     land-sharing: true
@@ -118,6 +129,8 @@ league:
                     - "Premio do primeiro lugar"
                 target: clan
                 commands:
+                    # Comando console "broadcast" e local a esta instancia (reward-master).
+                    # Para anuncio em toda a rede, use um plugin de broadcast cross-server.
                     - "broadcast Clan %clan_tag% venceu a Liga Mensal"
             2:
                 description: []

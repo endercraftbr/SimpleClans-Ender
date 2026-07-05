@@ -236,7 +236,7 @@ public class SCCommandManager extends PaperCommandManager {
                 "setdefault", "removedefault", "land", "break", "interact", "place_block", "damage", "interact_entity",
                 "container", "permanent", "take", "give", "join", "leave", "mute", "confirm", "balance", "discord", "rename",
                 "locale", "liga", "ranking", "mensal", "temporada", "historico", "premios", "season", "close",
-                "addpoints", "removepoints", "entries", "rewards", "run");
+                "addpoints", "removepoints", "entries", "rewards", "run", "sync");
 
         COMPLETIONS = Arrays.asList("tag", "name");
     }

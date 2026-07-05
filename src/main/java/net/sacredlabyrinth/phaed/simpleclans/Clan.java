@@ -1293,8 +1293,10 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Change a clan's tag
      */
     public void changeClanTag(String tag) {
+        String previousTag = getTag();
         setColorTag(tag);
         SimpleClans.getInstance().getStorageManager().updateClan(this);
+        SimpleClans.getInstance().getProxyManager().sendClanThreadRename(previousTag, getTag());
     }
 
     /**
@@ -1437,10 +1439,11 @@ public class Clan implements Serializable, Comparable<Clan> {
         if (announce) {
             if (SimpleClans.getInstance().getSettingsManager().is(DISABLE_MESSAGES) && sender != null) {
                 clanAnnounce(sender.getName(), AQUA + lang("clan.has.been.disbanded", getName()));
-            } else {
-                SimpleClans.getInstance().getClanManager().serverAnnounce(AQUA + lang("clan.has.been.disbanded", getName()));
             }
         }
+
+        boolean serverWideAnnounce = announce
+                && !(SimpleClans.getInstance().getSettingsManager().is(DISABLE_MESSAGES) && sender != null);
 
         SimpleClans.getInstance().getPermissionsManager().removeClanPermissions(this);
         for (ClanPlayer cp : clanPlayers) {
@@ -1456,7 +1459,7 @@ public class Clan implements Serializable, Comparable<Clan> {
             }
         }
 
-        Bukkit.getPluginManager().callEvent(new DisbandClanEvent(sender, this));
+        Bukkit.getPluginManager().callEvent(new DisbandClanEvent(sender, this, serverWideAnnounce));
         clans.remove(this);
 
         for (Clan c : clans) {

@@ -3,6 +3,7 @@ package net.sacredlabyrinth.phaed.simpleclans.managers;
 import com.cryptomorin.xseries.XMaterial;
 import net.sacredlabyrinth.phaed.simpleclans.Rank;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
+import net.sacredlabyrinth.phaed.simpleclans.managers.broadcast.BroadcastType;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import org.bukkit.Material;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -84,6 +85,10 @@ public final class SettingsManager {
         return config.getBoolean(field.path, (Boolean) field.defaultValue);
     }
 
+    public boolean isBroadcastEnabled(BroadcastType type) {
+        return is(type.getConfigField());
+    }
+
     /**
      * Load the configuration
      */
@@ -109,16 +114,11 @@ public final class SettingsManager {
 
     private void warnAboutPluginDependencies() {
         Plugin luckPerms = getPluginManager().getPlugin("LuckPerms");
-        Plugin discordSrv = getPluginManager().getPlugin("DiscordSRV");
 
         if (luckPerms != null && is(PERMISSIONS_AUTO_GROUP_GROUPNAME)) {
             plugin.getLogger().warning("LuckPerms was found and the setting auto-group-groupname is enabled.");
             plugin.getLogger().warning("Be careful with that as players will be automatically added in the group" +
                     " that matches their clan tag.");
-        }
-
-        if (discordSrv == null && is(DISCORDCHAT_ENABLE)) {
-            plugin.getLogger().warning("DiscordChat can't be initialized, please, install DiscordSRV.");
         }
     }
 
@@ -607,7 +607,23 @@ public final class SettingsManager {
         PERFORMANCE_USE_BUNGEECORD("performance.use-bungeecord", false),
         PERFORMANCE_HEAD_CACHING("performance.cache-player-heads", false),
 
-        SAFE_CIVILIANS("safe-civilians", false);
+        SAFE_CIVILIANS("safe-civilians", false),
+        /*
+        ================
+        > Global Broadcasts
+        ================
+         *
+         */
+        BROADCAST_CLAN_CREATED("broadcasts.clan-created", true),
+        BROADCAST_CLAN_DISBANDED("broadcasts.clan-disbanded", true),
+        BROADCAST_MEMBER_JOINED("broadcasts.member-joined", true),
+        BROADCAST_MEMBER_LEFT("broadcasts.member-left", true),
+        BROADCAST_RIVALRY_STARTED("broadcasts.rivalry-started", true),
+        BROADCAST_RIVALRY_ENDED("broadcasts.rivalry-ended", true),
+        BROADCAST_ALLIANCE_FORMED("broadcasts.alliance-formed", true),
+        BROADCAST_ALLIANCE_BROKEN("broadcasts.alliance-broken", true),
+        BROADCAST_WAR_STARTED("broadcasts.war-started", true),
+        BROADCAST_WAR_ENDED("broadcasts.war-ended", true);
 
         private final String path;
         private final Object defaultValue;

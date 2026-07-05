@@ -8,6 +8,7 @@ import net.sacredlabyrinth.phaed.simpleclans.listeners.*;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankLogger;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.CSVBankLogger;
 import net.sacredlabyrinth.phaed.simpleclans.managers.*;
+import net.sacredlabyrinth.phaed.simpleclans.managers.broadcast.GlobalBroadcastService;
 import net.sacredlabyrinth.phaed.simpleclans.migrations.BbMigration;
 import net.sacredlabyrinth.phaed.simpleclans.migrations.ChatFormatMigration;
 import net.sacredlabyrinth.phaed.simpleclans.migrations.LanguageMigration;
@@ -68,6 +69,7 @@ public class SimpleClans extends JavaPlugin {
     private SyncSettingsManager syncSettingsManager;
     private LeagueManager leagueManager;
     private MenuManager menuManager;
+    private GlobalBroadcastService globalBroadcastService;
     private boolean hasUUID;
     private static final Pattern ACF_PLACEHOLDER_PATTERN = Pattern.compile("\\{(?<key>[a-zA-Z]+?)}");
 
@@ -119,6 +121,7 @@ public class SimpleClans extends JavaPlugin {
         permissionsManager = new PermissionsManager();
         requestManager = new RequestManager();
         clanManager = new ClanManager();
+        globalBroadcastService = new GlobalBroadcastService(this);
         proxyManager = createProxyManager();
         storageManager = new StorageManager();
         leagueManager = new LeagueManager(this);
@@ -147,6 +150,11 @@ public class SimpleClans extends JavaPlugin {
         getLogger().info("Multithreading: " + settingsManager.is(PERFORMANCE_USE_THREADS));
         getLogger().info("BungeeCord: " + settingsManager.is(PERFORMANCE_USE_BUNGEECORD));
         getLogger().info("Sync method: " + syncSettingsManager.getMethod());
+        getLogger().info("Proxy status: " + proxyManager.getStatus());
+        getLogger().info("Discord chat bridge: " + settingsManager.is(DISCORDCHAT_ENABLE));
+        if (syncSettingsManager.getMethod() == SyncMethod.REDIS) {
+            getLogger().info("Redis channel: " + syncSettingsManager.getRedisChannel());
+        }
         getLogger().info("HEX support: " + ChatUtils.HEX_COLOR_SUPPORT);
         getLogger().info("Help us translate SimpleClans to your language! " +
                 "Access https://crowdin.com/project/simpleclans/");
@@ -160,6 +168,8 @@ public class SimpleClans extends JavaPlugin {
         pm.registerEvents(new TamableMobsSharing(this), this);
         pm.registerEvents(new PvPOnlyInWar(this), this);
         pm.registerEvents(new FriendlyFire(this), this);
+        pm.registerEvents(new ClanThreadSyncListener(this), this);
+        pm.registerEvents(new GlobalBroadcastListener(this), this);
     }
 
     private void hookIntoPAPI() {
@@ -290,6 +300,10 @@ public class SimpleClans extends JavaPlugin {
 
     public LeagueManager getLeagueManager() {
         return leagueManager;
+    }
+
+    public GlobalBroadcastService getGlobalBroadcastService() {
+        return globalBroadcastService;
     }
 
     @NotNull

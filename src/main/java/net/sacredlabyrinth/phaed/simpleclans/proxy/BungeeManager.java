@@ -173,7 +173,7 @@ public final class BungeeManager implements ProxyManager, PluginMessageListener 
             return;
         }
 
-        if ("ALL".equals(target)) {
+        if (ProxyManager.TARGET_ALL.equals(target)) {
             Bukkit.getOnlinePlayers().forEach(p -> p.sendMessage(message));
             sendBroadcast(message);
             return;

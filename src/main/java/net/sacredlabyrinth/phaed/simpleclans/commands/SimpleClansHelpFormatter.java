@@ -95,7 +95,7 @@ public class SimpleClansHelpFormatter extends CommandHelpFormatter {
         }
         if (description != null && !description.trim().isEmpty()) {
             line.append(' ').append(ChatColor.DARK_GRAY).append("- ")
-                    .append(ChatColor.WHITE).append(description.trim());
+                    .append(ChatColor.GRAY).append(description.trim());
         }
         return line.toString();
     }

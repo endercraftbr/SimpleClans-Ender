@@ -112,4 +112,16 @@ class RedisManagerTest {
 
         verify(leagueManager).reload();
     }
+
+    @Test
+    void broadcastMessageFromRemoteServerReachesLocalPlayers() {
+        Player player = mock(Player.class);
+        RedisManager manager = new RedisManager(plugin, name -> null, Runnable::run,
+                () -> Collections.singletonList(player));
+
+        manager.handleMessageOnPrimaryThread(new RedisSyncMessage(RedisSyncMessageType.BROADCAST_MESSAGE, "survival-2")
+                .setPayload("* network message"));
+
+        verify(player).sendMessage("* network message");
+    }
 }

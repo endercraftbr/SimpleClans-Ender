@@ -1,6 +1,7 @@
 package net.sacredlabyrinth.phaed.simpleclans.ui.menus;
 
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
+import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriodType;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryDrawer;
 import net.sacredlabyrinth.phaed.simpleclans.ui.SCFrame;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
@@ -16,6 +17,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Level;
@@ -130,6 +132,11 @@ public final class MenuManager {
     @NotNull
     public String getCommon(@NotNull String key, @NotNull Player viewer, @NotNull MenuContext context) {
         return placeholderResolver.resolve(getCommon(key), viewer, context);
+    }
+
+    @NotNull
+    public List<String> buildLeagueRewardLines(@NotNull LeaguePeriodType type) {
+        return dynamicLoreBuilder.buildRewardLines(type);
     }
 
     @NotNull

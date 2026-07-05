@@ -1,5 +1,10 @@
 title: Liga de Clãs
 size: 36
+reward-lore:
+  empty: '&cNenhuma premiação configurada'
+  header: '&aPREMIAÇÕES'
+  line: '&6#{position} &7| &a{reward}'
+  default: '&7Premiação configurada'
 items:
   monthly:
     slot: 11
@@ -7,6 +12,11 @@ items:
     display-name: '&dLiga Mensal'
     lore:
       - '&7Dispute eventos de clãs e suba no ranking mensal.'
+      - ''
+      - '&fPontue com seu clã e brigue pelas primeiras posições.'
+      - '{league_rewards}'
+      - ''
+      - '&aCLIQUE ESQUERDO &fpara ver o ranking'
     dynamic-lore: league-rewards-monthly
     permission: simpleclans.anyone.league
     click: LEFT
@@ -18,7 +28,9 @@ items:
     display-name: '&eHistórico da Liga'
     lore:
       - '&7Revise períodos encerrados, vencedores e status das premiações.'
-    dynamic-lore: league-history
+      - ''
+      - '&7Períodos encerrados continuam disponíveis para consulta.'
+      - '&aCLIQUE ESQUERDO &fpara ver o histórico'
     permission: simpleclans.anyone.league
     click: LEFT
     actions:
@@ -29,6 +41,11 @@ items:
     display-name: '&dLiga da Temporada'
     lore:
       - '&7Acompanhe a temporada ativa e os melhores clãs do servidor.'
+      - ''
+      - '&fPontue com seu clã e brigue pelas primeiras posições.'
+      - '{league_rewards}'
+      - ''
+      - '&aCLIQUE ESQUERDO &fpara ver o ranking'
     dynamic-lore: league-rewards-season
     permission: simpleclans.anyone.league
     click: LEFT

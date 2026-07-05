@@ -6,7 +6,6 @@ softdepend:
   - PlaceholderAPI
   - LuckPerms
   - WorldGuard
-  - DiscordSRV
 loadbefore:
   - GriefPrevention
   - PlotSquared
@@ -40,6 +39,8 @@ permissions:
     description: Can set the balance of a clan
   simpleclans.admin.league:
     description: Can manage clan league periods, points, and rewards
+  simpleclans.admin.discord.sync:
+    description: Can force Discord thread synchronization for any clan
   simpleclans.mod.verify:
     description: Can verify simpleclans
   simpleclans.mod.ban:
@@ -145,7 +146,7 @@ permissions:
   simpleclans.leader.setbanner:
     description: Can set his clan's banner
   simpleclans.leader.discord.create:
-    description: Can create discord channel for his clan
+    description: Can request Discord thread sync for his clan
   simpleclans.leader.rename:
     description: Can rename his clan's name
     default: false
@@ -243,6 +244,7 @@ permissions:
       simpleclans.admin.bank.give: true
       simpleclans.admin.bank.set: true
       simpleclans.admin.league: true
+      simpleclans.admin.discord.sync: true
   simpleclans.mod.*:
     description: Permissions for moderators
     default: op

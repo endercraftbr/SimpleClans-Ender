@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
+import net.sacredlabyrinth.phaed.simpleclans.Helper;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.chat.SCMessage;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SyncSettingsManager;
@@ -11,6 +12,7 @@ import net.sacredlabyrinth.phaed.simpleclans.proxy.adapters.ClanPlayerListAdapte
 import net.sacredlabyrinth.phaed.simpleclans.proxy.adapters.ClanPlayerTypeAdapterFactory;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.adapters.ConfigurationSerializableAdapter;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.adapters.SCMessageAdapter;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.redis.ClanThreadChatPayload;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.redis.RedisPresenceService;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.redis.RedisSubscriber;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.redis.RedisSyncCodec;
@@ -46,6 +48,7 @@ public final class RedisManager implements ProxyManager {
     private RedisPresenceService presenceService;
     private BukkitTask presenceTask;
     private volatile String status = "disabled";
+    private volatile long lastThreadPublishWarningAt;
 
     public RedisManager(SimpleClans plugin) {
         this(plugin, Bukkit::getPlayerExact, task -> Bukkit.getScheduler().runTask(plugin, task), Bukkit::getOnlinePlayers);
@@ -157,7 +160,7 @@ public final class RedisManager implements ProxyManager {
         if (message.isEmpty()) {
             return;
         }
-        if ("ALL".equals(target)) {
+        if (ProxyManager.TARGET_ALL.equals(target)) {
             onlinePlayersSupplier.get().forEach(player -> player.sendMessage(message));
             publish(newMessage(RedisSyncMessageType.BROADCAST_MESSAGE).setPayload(message));
             return;
@@ -211,6 +214,36 @@ public final class RedisManager implements ProxyManager {
     }
 
     @Override
+    public void sendClanThreadSync(String clanTag) {
+        publish(newMessage(RedisSyncMessageType.CLAN_THREAD_SYNC).setClanTag(clanTag));
+    }
+
+    @Override
+    public void sendClanThreadRename(String previousClanTag, String clanTag) {
+        publish(newMessage(RedisSyncMessageType.CLAN_THREAD_SYNC)
+                .setPreviousClanTag(previousClanTag)
+                .setClanTag(clanTag));
+    }
+
+    @Override
+    public void sendClanThreadArchive(String clanTag) {
+        publish(newMessage(RedisSyncMessageType.CLAN_THREAD_ARCHIVE).setClanTag(clanTag));
+    }
+
+    @Override
+    public void sendClanThreadChat(String clanTag, String playerUuid, String playerName, String message) {
+        ClanThreadChatPayload payload = new ClanThreadChatPayload(
+                ClanThreadChatPayload.Direction.MINECRAFT_TO_DISCORD,
+                clanTag,
+                playerUuid,
+                playerName,
+                message);
+        publish(newMessage(RedisSyncMessageType.CLAN_THREAD_CHAT)
+                .setClanTag(clanTag)
+                .setPayload(gson.toJson(payload)));
+    }
+
+    @Override
     public String getStatus() {
         return status;
     }
@@ -256,9 +289,44 @@ public final class RedisManager implements ProxyManager {
                     player.sendMessage(message.getPayload());
                 }
                 break;
+            case CLAN_THREAD_CHAT:
+                handleClanThreadChat(message);
+                break;
             default:
                 break;
         }
+    }
+
+    private void handleClanThreadChat(RedisSyncMessage message) {
+        ClanThreadChatPayload payload = gson.fromJson(message.getPayload(), ClanThreadChatPayload.class);
+        if (payload == null
+                || payload.getDirection() != ClanThreadChatPayload.Direction.DISCORD_TO_MINECRAFT
+                || payload.getPlayerUuid() == null
+                || payload.getClanTag() == null
+                || payload.getMessage() == null) {
+            return;
+        }
+
+        UUID uuid;
+        try {
+            uuid = UUID.fromString(payload.getPlayerUuid());
+        } catch (IllegalArgumentException ignored) {
+            return;
+        }
+
+        ClanPlayer clanPlayer = plugin.getClanManager().getClanPlayer(uuid);
+        if (clanPlayer == null || clanPlayer.getClan() == null) {
+            clanPlayer = plugin.getStorageManager().retrieveOneClanPlayer(uuid);
+        }
+        if (clanPlayer == null || clanPlayer.getClan() == null) {
+            return;
+        }
+        if (!Helper.cleanTag(payload.getClanTag()).equals(Helper.cleanTag(clanPlayer.getTag()))) {
+            return;
+        }
+
+        plugin.getChatManager().processChat(SCMessage.Source.DISCORD, ClanPlayer.Channel.CLAN,
+                clanPlayer, payload.getMessage());
     }
 
     private void reloadClan(String tag) {
@@ -326,6 +394,7 @@ public final class RedisManager implements ProxyManager {
 
     private void publish(RedisSyncMessage message) {
         if (!"ok".equals(status) || pool == null) {
+            warnThreadPublishDropped(message);
             return;
         }
         runRedisOperation(() -> {
@@ -333,6 +402,20 @@ public final class RedisManager implements ProxyManager {
                 jedis.publish(channel, codec.encode(message));
             }
         });
+    }
+
+    private void warnThreadPublishDropped(RedisSyncMessage message) {
+        if (message.getType() != RedisSyncMessageType.CLAN_THREAD_CHAT
+                && message.getType() != RedisSyncMessageType.CLAN_THREAD_SYNC) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - lastThreadPublishWarningAt < 60_000L) {
+            return;
+        }
+        lastThreadPublishWarningAt = now;
+        plugin.getLogger().warning("Redis thread event dropped (" + message.getType() + ", clan="
+                + message.getClanTag() + "): proxy status=" + status);
     }
 
     private void runRedisOperation(Runnable operation) {

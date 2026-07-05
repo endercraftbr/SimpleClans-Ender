@@ -6,10 +6,7 @@ import net.sacredlabyrinth.phaed.simpleclans.*;
 import net.sacredlabyrinth.phaed.simpleclans.commands.ClanPlayerInput;
 import net.sacredlabyrinth.phaed.simpleclans.conversation.DisbandPrompt;
 import net.sacredlabyrinth.phaed.simpleclans.conversation.SCConversation;
-import net.sacredlabyrinth.phaed.simpleclans.hooks.discord.DiscordHook;
-import net.sacredlabyrinth.phaed.simpleclans.hooks.discord.exceptions.DiscordHookException;
 import net.sacredlabyrinth.phaed.simpleclans.managers.*;
-import net.sacredlabyrinth.phaed.simpleclans.utils.CurrencyFormat;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
@@ -17,7 +14,6 @@ import org.bukkit.entity.Player;
 import java.util.Objects;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
-import static net.sacredlabyrinth.phaed.simpleclans.events.EconomyTransactionEvent.Cause.DISCORD_CREATION;
 import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.*;
 import static org.bukkit.ChatColor.AQUA;
 import static org.bukkit.ChatColor.RED;
@@ -230,36 +226,11 @@ public class LeaderCommands extends BaseCommand {
     @Description("{@@command.description.discord.create}")
     @Conditions("verified")
     public void discord(Player player, Clan clan) {
-        DiscordHook discordHook = chatManager.getDiscordHook();
-        if (discordHook == null) {
-            ChatBlock.sendMessageKey(player, "discordhook.is.disabled");
-            return;
+        String status = plugin.getProxyManager().getStatus();
+        plugin.getProxyManager().sendClanThreadSync(clan.getTag());
+        if (!"ok".equals(status)) {
+            ChatBlock.sendMessageKey(player, "discord.thread.sync.redis.unavailable", status);
         }
-
-        double amount = settings.getDouble(ECONOMY_DISCORD_CREATION_PRICE);
-        if (settings.is(ECONOMY_PURCHASE_DISCORD_CREATE)) {
-            if (!permissions.playerHasMoney(player, amount)) {
-                player.sendMessage(AQUA + lang("not.sufficient.money", player, CurrencyFormat.format(amount)));
-                return;
-            }
-
-            if (!permissions.chargePlayer(player, amount, DISCORD_CREATION)) {
-                return;
-            }
-        }
-
-        try {
-            discordHook.createChannel(clan.getTag());
-            ChatBlock.sendMessageKey(player, "discord.created.successfully");
-        } catch (DiscordHookException ex) {
-            // Return player's money if clan creation went wrong
-            if (settings.is(ECONOMY_PURCHASE_DISCORD_CREATE)) {
-                permissions.grantPlayer(player, amount, DISCORD_CREATION);
-            }
-            String messageKey = ex.getMessageKey();
-            if (messageKey != null) {
-                ChatBlock.sendMessage(player, RED + lang(messageKey));
-            }
-        }
+        ChatBlock.sendMessageKey(player, "discord.thread.sync.requested");
     }
 }

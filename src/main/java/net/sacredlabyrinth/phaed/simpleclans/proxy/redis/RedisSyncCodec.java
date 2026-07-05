@@ -20,6 +20,10 @@ public final class RedisSyncCodec {
         return gson.toJson(message);
     }
 
+    public Gson getGson() {
+        return gson;
+    }
+
     public @Nullable RedisSyncMessage decode(String payload) {
         if (payload == null || payload.trim().isEmpty()) {
             return null;

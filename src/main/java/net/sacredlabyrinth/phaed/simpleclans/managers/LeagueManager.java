@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
 import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.LEAGUE_ENABLED;
 import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.LEAGUE_AUTO_REWARDS;
 import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.LEAGUE_MONTHLY_DISPLAY_NAME_FORMAT;
@@ -246,14 +247,31 @@ public final class LeagueManager {
         List<LeaguePeriod> periods = resolvePeriods(scope);
         List<LeaguePointEntry> entries = new ArrayList<>();
         for (LeaguePeriod period : periods) {
+            int balanceBefore = storage.sumPointsDelta(period.getId(), clan.getTag());
+            int balanceAfter = balanceBefore + delta;
             LeaguePointEntry inserted = storage.insertPointEntry(new LeaguePointEntry(0L, period.getId(),
                     clan.getTag(), clan.getName(), delta, reason, operation, now(), createdBy, getServerName()));
             entries.add(inserted);
+            notifyClanPointChange(clan, period, delta, balanceAfter, reason);
             if (plugin.getProxyManager() != null) {
                 plugin.getProxyManager().sendLeaguePointsUpdate(period.getSlug(), clan.getTag());
             }
         }
         return entries;
+    }
+
+    private void notifyClanPointChange(Clan clan, LeaguePeriod period, int delta,
+                                       int balanceAfter, String reason) {
+        String deltaSigned = (delta >= 0 ? "+" : "") + delta;
+        String message = lang("league.notify.points.changed", deltaSigned, period.getDisplayName(),
+                balanceAfter, reason);
+        String announcer = lang("league.notify.announcer");
+        if (clan.isVerified()) {
+            clan.addBb(announcer, message);
+        } else {
+            clan.clanAnnounce(announcer, message);
+            clan.addBb(message);
+        }
     }
 
     private List<LeaguePeriod> resolvePeriods(LeagueScope scope) throws LeagueException {
@@ -264,9 +282,12 @@ public final class LeagueManager {
         if (scope == LeagueScope.TEMPORADA || scope == LeagueScope.AMBOS) {
             LeaguePeriod season = storage.findActiveSeason(now());
             if (season == null) {
-                throw new LeagueException("league.season.not.found");
+                if (scope == LeagueScope.TEMPORADA) {
+                    throw new LeagueException("league.season.not.found");
+                }
+            } else {
+                periods.add(season);
             }
-            periods.add(season);
         }
         return periods;
     }

@@ -7,6 +7,8 @@ import org.bukkit.entity.Player;
 
 public interface ProxyManager {
 
+    String TARGET_ALL = "ALL";
+
     String getServerName();
 
     boolean isOnline(String playerName);
@@ -39,6 +41,18 @@ public interface ProxyManager {
     }
 
     default void sendLeagueRewardRunUpdate(String periodSlug) {
+    }
+
+    default void sendClanThreadSync(String clanTag) {
+    }
+
+    default void sendClanThreadRename(String previousClanTag, String clanTag) {
+    }
+
+    default void sendClanThreadArchive(String clanTag) {
+    }
+
+    default void sendClanThreadChat(String clanTag, String playerUuid, String playerName, String message) {
     }
 
     default String getStatus() {

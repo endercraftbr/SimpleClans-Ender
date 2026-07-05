@@ -13,7 +13,6 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.SkullMeta;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -248,18 +247,7 @@ public class Components {
         });
     }
 
-    @SuppressWarnings("deprecation")
     public static void setOwningPlayer(@NotNull ItemStack item, @NotNull OfflinePlayer player) {
-        SkullMeta itemMeta = (SkullMeta) item.getItemMeta();
-        if (itemMeta == null || player.getName() == null) {
-            return;
-        }
-        try {
-            itemMeta.setOwningPlayer(player);
-        } catch (NoSuchMethodError e) {
-            itemMeta.setOwner(player.getName());
-        }
-
-        item.setItemMeta(itemMeta);
+        PlayerHeadUtils.applyOwner(item, player);
     }
 }

@@ -14,6 +14,7 @@ import co.aikar.commands.annotation.Subcommand;
 import net.sacredlabyrinth.phaed.simpleclans.ChatBlock;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.commands.ClanInput;
+import net.sacredlabyrinth.phaed.simpleclans.league.LeagueDateFormat;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueException;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriod;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePointEntry;
@@ -169,6 +170,6 @@ public class LeagueAdminCommands extends BaseCommand {
     }
 
     private LocalDateTime parseDate(String value) {
-        return LocalDateTime.parse(value);
+        return LeagueDateFormat.parse(value);
     }
 }

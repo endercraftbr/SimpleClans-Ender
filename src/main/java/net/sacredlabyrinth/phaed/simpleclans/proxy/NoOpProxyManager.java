@@ -31,7 +31,7 @@ public final class NoOpProxyManager implements ProxyManager {
 
     @Override
     public void sendMessage(String target, String message) {
-        if ("ALL".equals(target)) {
+        if (ProxyManager.TARGET_ALL.equals(target)) {
             Bukkit.getOnlinePlayers().forEach(player -> player.sendMessage(message));
             return;
         }

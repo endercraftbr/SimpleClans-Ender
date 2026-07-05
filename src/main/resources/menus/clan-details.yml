@@ -4,9 +4,9 @@ items:
   resign:
     slot: 11
     material: IRON_DOOR
-    display-name: '&fAbandonar'
+    display-name: '&fSair'
     lore:
-      - '&7Clique com o botão esquerdo para abandonar o seu clã'
+      - '&7Clique com o botão esquerdo para sair do seu clã'
     permission: simpleclans.member.resign
     confirmation: true
     click: LEFT

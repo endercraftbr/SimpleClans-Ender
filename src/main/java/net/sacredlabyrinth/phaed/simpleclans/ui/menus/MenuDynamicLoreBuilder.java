@@ -4,16 +4,20 @@ import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriodType;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueReward;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
+import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.GLOBAL_FRIENDLY_FIRE;
 
 public final class MenuDynamicLoreBuilder {
+
+    private static final String REWARD_PLACEHOLDER = "{league_rewards}";
 
     private final SimpleClans plugin = SimpleClans.getInstance();
     private final MenuManager menuManager;
@@ -27,11 +31,9 @@ public final class MenuDynamicLoreBuilder {
                               @NotNull List<String> baseLore) {
         switch (type.toLowerCase()) {
             case "league-rewards-monthly":
-                return appendLeagueRewards(baseLore, viewer, LeaguePeriodType.MONTHLY);
+                return expandLeagueRewards(baseLore, LeaguePeriodType.MONTHLY);
             case "league-rewards-season":
-                return appendLeagueRewards(baseLore, viewer, LeaguePeriodType.SEASON);
-            case "league-history":
-                return appendLeagueHistory(baseLore, viewer);
+                return expandLeagueRewards(baseLore, LeaguePeriodType.SEASON);
             case "global-ff-status":
                 return appendGlobalFfStatus(baseLore, viewer);
             default:
@@ -40,24 +42,59 @@ public final class MenuDynamicLoreBuilder {
     }
 
     @NotNull
-    private List<String> appendLeagueRewards(@NotNull List<String> baseLore, @NotNull Player viewer,
-                                             @NotNull LeaguePeriodType type) {
-        List<String> lore = new ArrayList<>(baseLore);
-        lore.add("");
-        lore.add(menuManager.getCommon("league.menu.status"));
-        addRewards(lore, type);
-        lore.add("");
-        lore.add(menuManager.getCommon("league.menu.click.ranking"));
-        return lore;
+    public List<String> buildRewardLines(@NotNull LeaguePeriodType type) {
+        return buildRewardLines(plugin.getLeagueManager().getRewards(type), getRewardLoreTemplates());
     }
 
     @NotNull
-    private List<String> appendLeagueHistory(@NotNull List<String> baseLore, @NotNull Player viewer) {
-        List<String> lore = new ArrayList<>(baseLore);
-        lore.add("");
-        lore.add(menuManager.getCommon("league.menu.history.summary"));
-        lore.add(menuManager.getCommon("league.menu.click.history"));
-        return lore;
+    static List<String> buildRewardLines(@NotNull List<LeagueReward> rewards, @NotNull Map<String, String> templates) {
+        if (rewards.isEmpty()) {
+            String empty = templates.get("empty");
+            return empty == null || empty.isEmpty()
+                    ? Collections.emptyList()
+                    : Collections.singletonList(ChatUtils.parseColors(empty));
+        }
+        List<String> lines = new ArrayList<>();
+        String header = templates.get("header");
+        if (header != null && !header.isEmpty()) {
+            lines.add(ChatUtils.parseColors(header));
+        }
+        String lineTemplate = templates.get("line");
+        String defaultReward = templates.getOrDefault("default", "");
+        if (lineTemplate == null || lineTemplate.isEmpty()) {
+            return lines;
+        }
+        for (LeagueReward reward : rewards) {
+            String rewardText = reward.getDescription().isEmpty()
+                    ? defaultReward
+                    : reward.getDescription().get(0);
+            lines.add(ChatUtils.parseColors(lineTemplate
+                    .replace("{position}", String.valueOf(reward.getPosition()))
+                    .replace("{reward}", rewardText)));
+        }
+        return lines;
+    }
+
+    @NotNull
+    private List<String> expandLeagueRewards(@NotNull List<String> baseLore, @NotNull LeaguePeriodType type) {
+        List<String> rewardLines = buildRewardLines(type);
+        return expandPlaceholder(baseLore, rewardLines);
+    }
+
+    @NotNull
+    static List<String> expandPlaceholder(@NotNull List<String> lore, @NotNull List<String> replacement) {
+        List<String> expanded = new ArrayList<>();
+        for (String line : lore) {
+            if (line.contains(REWARD_PLACEHOLDER)) {
+                if (replacement.isEmpty()) {
+                    continue;
+                }
+                expanded.addAll(replacement);
+            } else {
+                expanded.add(line);
+            }
+        }
+        return expanded;
     }
 
     @NotNull
@@ -72,20 +109,12 @@ public final class MenuDynamicLoreBuilder {
         return lore;
     }
 
-    private void addRewards(@NotNull List<String> lore, @NotNull LeaguePeriodType type) {
-        List<LeagueReward> rewards = plugin.getLeagueManager().getRewards(type);
-        if (rewards.isEmpty()) {
-            lore.add(menuManager.getCommon("league.menu.rewards.empty"));
-            return;
+    @NotNull
+    private Map<String, String> getRewardLoreTemplates() {
+        MenuDefinition leagueMenu = menuManager.getMenu("league");
+        if (leagueMenu == null) {
+            return Collections.emptyMap();
         }
-        lore.add(menuManager.getCommon("league.menu.rewards.header"));
-        for (LeagueReward reward : rewards) {
-            String line = menuManager.getCommon("league.menu.reward.line")
-                    .replace("{position}", String.valueOf(reward.getPosition()))
-                    .replace("{reward}", reward.getDescription().isEmpty()
-                            ? menuManager.getCommon("league.menu.reward.default")
-                            : reward.getDescription().get(0));
-            lore.add(line);
-        }
+        return leagueMenu.getRewardLore();
     }
 }

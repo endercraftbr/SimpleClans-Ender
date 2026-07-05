@@ -8,13 +8,13 @@ class SimpleClansHelpFormatterTest {
 
     @Test
     void formatsCompactCommandLineWithoutParameters() {
-        assertEquals("\u00a77- \u00a7b/clan ajuda \u00a78- \u00a7fMostra os comandos de cl\u00e3",
+        assertEquals("\u00a77- \u00a7b/clan ajuda \u00a78- \u00a77Mostra os comandos de cl\u00e3",
                 SimpleClansHelpFormatter.formatCommandLine("/clan ajuda", "", "Mostra os comandos de cl\u00e3"));
     }
 
     @Test
     void formatsCompactCommandLineWithParameters() {
-        assertEquals("\u00a77- \u00a7b/clan criar \u00a7f<tag> <nome> \u00a78- \u00a7fCria um cl\u00e3",
+        assertEquals("\u00a77- \u00a7b/clan criar \u00a7f<tag> <nome> \u00a78- \u00a77Cria um cl\u00e3",
                 SimpleClansHelpFormatter.formatCommandLine("/clan criar", "<tag> <nome>", "Cria um cl\u00e3"));
     }
 

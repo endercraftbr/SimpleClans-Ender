@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.logging.Level;
 
 import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.MYSQL_ENABLE;
+import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.DISCORDCHAT_ENABLE;
 
 public final class SyncSettingsManager {
 
@@ -111,7 +112,11 @@ public final class SyncSettingsManager {
 
     public List<String> validate(SettingsManager settings) {
         boolean mysqlEnabled = settings != null && settings.is(MYSQL_ENABLE);
-        return validate(mysqlEnabled);
+        List<String> warnings = validate(mysqlEnabled);
+        if (getMethod() == SyncMethod.REDIS && settings != null && !settings.is(DISCORDCHAT_ENABLE)) {
+            warnings.add("sync.method=redis but discordchat.enable=false; clan thread chat bridge is disabled");
+        }
+        return warnings;
     }
 
     List<String> validate(boolean mysqlEnabled) {

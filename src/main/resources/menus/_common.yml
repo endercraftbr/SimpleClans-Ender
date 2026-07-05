@@ -24,11 +24,3 @@ leave: sair
 chat-joined: no chat
 chat-not-joined: fora do chat
 click-to-help-translating: '&bClique neste link para ajudar a traduzir:\n&r{url}'
-league.menu.status: '&fPontue com seu clã e brigue pelas primeiras posições.'
-league.menu.rewards.header: '&aPREMIAÇÕES'
-league.menu.reward.line: '&6#{position} &7| &a{reward}'
-league.menu.reward.default: '&7Premiação configurada'
-league.menu.rewards.empty: '&cNenhuma premiação configurada'
-league.menu.history.summary: '&7Períodos encerrados continuam disponíveis para consulta.'
-league.menu.click.ranking: '&aCLIQUE ESQUERDO &fpara ver o ranking'
-league.menu.click.history: '&aCLIQUE ESQUERDO &fpara ver o histórico'

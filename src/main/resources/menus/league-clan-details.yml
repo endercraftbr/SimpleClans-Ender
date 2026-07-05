@@ -17,6 +17,8 @@ templates:
     display-name: '&f{delta} pontos'
     lore:
       - '&fVariação: &a{delta_signed}'
+      - '&fSaldo anterior: &b{balance_before}'
+      - '&fNovo saldo: &b{balance_after}'
       - '&fData: &b{date}'
       - '&fMotivo: &b{reason}'
       - '&fAutor: &b{author}'

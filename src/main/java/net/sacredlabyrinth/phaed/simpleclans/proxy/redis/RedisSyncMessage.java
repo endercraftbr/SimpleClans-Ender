@@ -14,6 +14,7 @@ public final class RedisSyncMessage {
     private String eventId;
     private long createdAt;
     private String clanTag;
+    private String previousClanTag;
     private String playerUuid;
     private String playerName;
     private String periodSlug;
@@ -64,6 +65,15 @@ public final class RedisSyncMessage {
 
     public RedisSyncMessage setClanTag(String clanTag) {
         this.clanTag = clanTag;
+        return this;
+    }
+
+    public @Nullable String getPreviousClanTag() {
+        return previousClanTag;
+    }
+
+    public RedisSyncMessage setPreviousClanTag(String previousClanTag) {
+        this.previousClanTag = previousClanTag;
         return this;
     }
 

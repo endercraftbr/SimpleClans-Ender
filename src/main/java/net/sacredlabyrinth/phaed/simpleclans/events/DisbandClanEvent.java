@@ -15,13 +15,15 @@ public class DisbandClanEvent extends Event {
     private static final HandlerList handlers = new HandlerList();
     private final CommandSender sender;
     private final Clan clan;
+    private final boolean serverWideAnnounce;
 
-    public DisbandClanEvent(CommandSender sender, Clan clan) {
+    public DisbandClanEvent(CommandSender sender, Clan clan, boolean serverWideAnnounce) {
         if (sender == null) {
             sender = Bukkit.getConsoleSender();
         }
         this.sender = sender;
         this.clan = clan;
+        this.serverWideAnnounce = serverWideAnnounce;
     }
 
     public Clan getClan() {
@@ -30,6 +32,10 @@ public class DisbandClanEvent extends Event {
 
     public CommandSender getSender() {
         return sender;
+    }
+
+    public boolean isServerWideAnnounce() {
+        return serverWideAnnounce;
     }
 
     @Override

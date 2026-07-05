@@ -11,6 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 public class SyncSettingsManagerTest {
 
     @Test
@@ -76,6 +78,17 @@ public class SyncSettingsManagerTest {
                 + "economy:\n  master: true\n");
 
         assertFalse(manager.validate(false).isEmpty());
+    }
+
+    @Test
+    public void redisWithoutDiscordChatWarns() throws IOException {
+        SettingsManager settings = org.mockito.Mockito.mock(SettingsManager.class);
+        org.mockito.Mockito.when(settings.is(SettingsManager.ConfigField.DISCORDCHAT_ENABLE)).thenReturn(false);
+
+        SyncSettingsManager manager = manager("sync:\n  method: redis\n  redis:\n    uri: redis://localhost\n");
+        List<String> warnings = manager.validate(settings);
+
+        assertTrue(warnings.stream().anyMatch(w -> w.contains("discordchat.enable=false")));
     }
 
     private SyncSettingsManager manager(String yaml) throws IOException {

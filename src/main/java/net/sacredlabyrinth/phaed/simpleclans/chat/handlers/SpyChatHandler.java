@@ -40,7 +40,7 @@ public class SpyChatHandler implements ChatHandler {
     @Override
     public boolean canHandle(SCMessage.Source source) {
         return source == SPIGOT || (source == PROXY && settingsManager.is(PERFORMANCE_USE_BUNGEECORD))
-                || (source == DISCORD && chatManager.isDiscordHookEnabled());
+                || (source == DISCORD && settingsManager.is(ConfigField.DISCORDCHAT_ENABLE));
     }
 
     private List<ClanPlayer> getOnlineSpies() {
