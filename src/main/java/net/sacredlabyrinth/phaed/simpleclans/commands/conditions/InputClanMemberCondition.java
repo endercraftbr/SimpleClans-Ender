@@ -23,7 +23,7 @@ public class InputClanMemberCondition extends AbstractParameterCondition<ClanPla
                                   BukkitCommandExecutionContext execContext, ClanPlayerInput value)
             throws InvalidCommandArgument {
         if (value.getClanPlayer().getClan() == null) {
-            throw new ConditionFailedException(RED + lang("player.not.a.member.of.any.clan",
+            throw new ConditionFailedException(lang("player.not.a.member.of.any.clan",
                     execContext.getSender()));
         }
     }

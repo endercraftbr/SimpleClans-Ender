@@ -84,7 +84,7 @@ public class GeneralCommands extends BaseCommand {
         ClanPlayer cp = cm.getAnyClanPlayer(player.getUniqueId());
 
         if (cp != null && cp.getClan() != null) {
-            ChatBlock.sendMessage(player, RED + lang("you.must.first.resign", player,
+            ChatBlock.sendMessage(player, lang("you.must.first.resign", player,
                     cp.getClan().getName()));
             return;
         }
@@ -92,7 +92,7 @@ public class GeneralCommands extends BaseCommand {
         initialData.put(TAG_KEY, tag);
         initialData.put(NAME_KEY, name);
         SCConversation conversation = new SCConversation(plugin, player, new CreateClanTagPrompt(), initialData);
-        conversation.addConversationCanceller(new RequestCanceller(player, RED + lang("clan.create.request.cancelled", player)));
+        conversation.addConversationCanceller(new RequestCanceller(player, lang("clan.create.request.cancelled", player)));
         conversation.begin();
     }
 
@@ -159,7 +159,7 @@ public class GeneralCommands extends BaseCommand {
     public void allowPersonalFf(Player player, ClanPlayer cp) {
         cp.setFriendlyFire(true);
         storage.updateClanPlayer(cp);
-        ChatBlock.sendMessage(player, AQUA + lang("personal.friendly.fire.is.set.to.allowed", player));
+        ChatBlock.sendMessage(player, lang("personal.friendly.fire.is.set.to.allowed", player));
     }
 
     @Subcommand("%ff %auto")
@@ -168,7 +168,7 @@ public class GeneralCommands extends BaseCommand {
     public void autoPersonalFf(Player player, ClanPlayer cp) {
         cp.setFriendlyFire(false);
         storage.updateClanPlayer(cp);
-        ChatBlock.sendMessage(player, AQUA + lang("friendy.fire.is.now.managed.by.your.clan", player));
+        ChatBlock.sendMessage(player, lang("friendy.fire.is.now.managed.by.your.clan", player));
     }
 
     @Subcommand("%resetkdr %confirm")
@@ -176,14 +176,14 @@ public class GeneralCommands extends BaseCommand {
     @Description("{@@command.description.resetkdr}")
     public void resetKdrConfirm(Player player, ClanPlayer cp) {
         if (!settings.is(ALLOW_RESET_KDR)) {
-            ChatBlock.sendMessage(player, RED + lang("disabled.command", player));
+            ChatBlock.sendMessage(player, lang("disabled.command", player));
             return;
         }
         PlayerResetKdrEvent event = new PlayerResetKdrEvent(cp);
         Bukkit.getServer().getPluginManager().callEvent(event);
         if (!event.isCancelled() && cm.purchaseResetKdr(player)) {
             cm.resetKdr(cp);
-            ChatBlock.sendMessage(player, RED + lang("you.have.reseted.your.kdr", player));
+            ChatBlock.sendMessage(player, lang("you.have.reseted.your.kdr", player));
         }
     }
 
@@ -192,7 +192,7 @@ public class GeneralCommands extends BaseCommand {
     @Description("{@@command.description.resetkdr}")
     public void resetKdr(Player player, ClanPlayer cp) {
         if (!settings.is(ALLOW_RESET_KDR)) {
-            ChatBlock.sendMessage(player, RED + lang("disabled.command", player));
+            ChatBlock.sendMessage(player, lang("disabled.command", player));
         } else {
             new SCConversation(plugin, player, new ResetKdrPrompt(cm), 60).begin();
         }
@@ -204,7 +204,7 @@ public class GeneralCommands extends BaseCommand {
     public void accept(Player player, ClanPlayer cp) {
         Clan clan = cp.getClan();
         if (clan != null) {
-            clan.leaderAnnounce(GREEN + lang("voted.to.accept", player.getName()));
+            clan.leaderAnnounce(lang("voted.to.accept", player.getName()));
         }
         requestManager.accept(cp);
     }
@@ -215,7 +215,7 @@ public class GeneralCommands extends BaseCommand {
     public void deny(Player player, ClanPlayer cp) {
         Clan clan = cp.getClan();
         if (clan != null) {
-            clan.leaderAnnounce(RED + lang("has.voted.to.deny", player.getName()));
+            clan.leaderAnnounce(lang("has.voted.to.deny", player.getName()));
         }
         requestManager.deny(cp);
     }
@@ -226,7 +226,7 @@ public class GeneralCommands extends BaseCommand {
         ChatBlock chatBlock = storage.getChatBlock(player);
 
         if (chatBlock == null || chatBlock.size() <= 0) {
-            ChatBlock.sendMessage(player, RED + lang("nothing.more.to.see", player));
+            ChatBlock.sendMessage(player, lang("nothing.more.to.see", player));
             return;
         }
 
@@ -270,7 +270,7 @@ public class GeneralCommands extends BaseCommand {
     public void listBalance(CommandSender sender) {
         List<Clan> clans = cm.getClans();
         if (clans.isEmpty()) {
-            sender.sendMessage(RED + lang("no.clans.have.been.created", sender));
+            sender.sendMessage(lang("no.clans.have.been.created", sender));
             return;
         }
         clans.sort(Comparator.comparingDouble(Clan::getBalance).reversed());

@@ -40,7 +40,7 @@ public class BbCommand extends BaseCommand {
     @Description("{@@command.description.mod.bb.clear}")
     public void clear(Player player, @Name("clan") ClanInput input) {
         input.getClan().clearBb();
-        ChatBlock.sendMessage(player, RED + lang("cleared.bb", player));
+        ChatBlock.sendMessage(player, lang("cleared.bb", player));
     }
 
     @Subcommand("%add")

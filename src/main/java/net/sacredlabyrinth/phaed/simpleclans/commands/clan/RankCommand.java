@@ -58,7 +58,7 @@ public class RankCommand extends BaseCommand {
 
         memberInput.setRank(rank.getName());
         storage.updateClanPlayer(memberInput);
-        ChatBlock.sendMessage(player, AQUA + lang("player.rank.changed", player));
+        ChatBlock.sendMessage(player, lang("player.rank.changed", player));
     }
 
     @Subcommand("%unassign")
@@ -75,7 +75,7 @@ public class RankCommand extends BaseCommand {
 
         memberInput.setRank(null);
         storage.updateClanPlayer(memberInput);
-        ChatBlock.sendMessage(player, AQUA + lang("player.unassigned.from.rank", player));
+        ChatBlock.sendMessage(player, lang("player.unassigned.from.rank", player));
     }
 
     @Subcommand("%create")
@@ -83,7 +83,7 @@ public class RankCommand extends BaseCommand {
     @Description("{@@command.description.rank.create}")
     public void create(Player player, Clan clan) {
         SCConversation conversation = new SCConversation(plugin, player, new CreateRankNamePrompt(), 60);
-        conversation.addConversationCanceller(new RequestCanceller(player, RED + lang("rank.create.request.cancelled", player)));
+        conversation.addConversationCanceller(new RequestCanceller(player, lang("rank.create.request.cancelled", player)));
         conversation.getContext().setSessionData("clan", clan);
         conversation.begin();
     }
@@ -99,7 +99,7 @@ public class RankCommand extends BaseCommand {
         if (!event.isCancelled()) {
             clan.deleteRank(rank.getName());
             storage.updateClan(clan, true);
-            ChatBlock.sendMessage(player, AQUA + lang("rank.0.deleted", player, rank.getDisplayName()));
+            ChatBlock.sendMessage(player, lang("rank.0.deleted", player, rank.getDisplayName()));
         }
     }
 
@@ -110,15 +110,15 @@ public class RankCommand extends BaseCommand {
         List<Rank> ranks = clan.getRanks();
 
         if (ranks.isEmpty()) {
-            ChatBlock.sendMessage(player, RED + lang("no.ranks", player));
+            ChatBlock.sendMessage(player, lang("no.ranks", player));
             return;
         }
 
         ranks.sort(Comparator.reverseOrder());
-        ChatBlock.sendMessage(player, AQUA + lang("clans.ranks", player));
+        ChatBlock.sendMessage(player, lang("clans.ranks", player));
         int count = 1;
         for (Rank rank : ranks) {
-            ChatBlock.sendMessage(player, AQUA + lang("ranks.list.item", player, count,
+            ChatBlock.sendMessage(player, lang("ranks.list.item", player, count,
                     ChatUtils.parseColors(rank.getDisplayName()) + AQUA, rank.getName()));
             count++;
         }
@@ -130,12 +130,12 @@ public class RankCommand extends BaseCommand {
     @Description("{@@command.description.rank.setdisplayname}")
     public void setDisplayName(Player player, Clan clan, @Name("rank") Rank rank, @Name("displayname") String displayName) {
         if (displayName.contains("&") && !permissions.has(player, "simpleclans.leader.coloredrank")) {
-            ChatBlock.sendMessage(player, RED + lang("you.cannot.set.colored.ranks", player));
+            ChatBlock.sendMessage(player, lang("you.cannot.set.colored.ranks", player));
             return;
         }
         rank.setDisplayName(displayName);
         storage.updateClan(clan, true);
-        ChatBlock.sendMessage(player, ChatColor.AQUA + lang("rank.displayname.updated", player));
+        ChatBlock.sendMessage(player, lang("rank.displayname.updated", player));
     }
 
     @Subcommand("%setdefault")
@@ -144,7 +144,7 @@ public class RankCommand extends BaseCommand {
     @Description("{@@command.description.rank.setdefault}")
     public void setDefault(Player player, Clan clan, @Name("rank") Rank rank) {
         clan.setDefaultRank(rank.getName());
-        ChatBlock.sendMessage(player, AQUA + lang("rank.setdefault", player, rank.getDisplayName()));
+        ChatBlock.sendMessage(player, lang("rank.setdefault", player, rank.getDisplayName()));
     }
 
     @Subcommand("%removedefault")
@@ -152,7 +152,7 @@ public class RankCommand extends BaseCommand {
     @Description("{@@command.description.rank.removedefault}")
     public void removeDefault(Player player, Clan clan) {
         clan.setDefaultRank(null);
-        ChatBlock.sendMessage(player, AQUA + lang("rank.removedefault", player));
+        ChatBlock.sendMessage(player, lang("rank.removedefault", player));
     }
 
     @Subcommand("%permissions")
@@ -163,7 +163,7 @@ public class RankCommand extends BaseCommand {
         @CommandPermission("simpleclans.leader.rank.permissions.available")
         @Description("{@@command.description.rank.permissions.available}")
         public void availablePermissions(Player player) {
-            ChatBlock.sendMessage(player, AQUA + lang("available.rank.permissions", player));
+            ChatBlock.sendMessage(player, lang("available.rank.permissions", player));
             ChatBlock.sendMessage(player, AQUA + validPermissionsToMessage);
         }
 
@@ -174,10 +174,10 @@ public class RankCommand extends BaseCommand {
         public void list(Player player, @Name("rank") Rank rank) {
             Set<String> permissions = rank.getPermissions();
             if (permissions.isEmpty()) {
-                ChatBlock.sendMessage(player, RED + lang("rank.no.permissions", player));
+                ChatBlock.sendMessage(player, lang("rank.no.permissions", player));
                 return;
             }
-            ChatBlock.sendMessage(player, AQUA + lang("rank.0.permissions", player, rank.getDisplayName()));
+            ChatBlock.sendMessage(player, lang("rank.0.permissions", player, rank.getDisplayName()));
             ChatBlock.sendMessage(player, AQUA + String.join(",", permissions));
         }
 
@@ -191,7 +191,7 @@ public class RankCommand extends BaseCommand {
                         @Values("@rank_permissions") @Name("permission") String permission) {
             Set<String> permissions = rank.getPermissions();
             permissions.add(permission);
-            ChatBlock.sendMessage(player, AQUA + lang("permission.0.added.to.rank.1", player, permission,
+            ChatBlock.sendMessage(player, lang("permission.0.added.to.rank.1", player, permission,
                     rank.getDisplayName()));
             storage.updateClan(clan, true);
         }
@@ -206,7 +206,7 @@ public class RankCommand extends BaseCommand {
                            @Values("@rank_permissions") @Name("permission") String permission) {
             Set<String> permissions = rank.getPermissions();
             permissions.remove(permission);
-            ChatBlock.sendMessage(player, AQUA + lang("permission.0.removed.from.rank.1", player,
+            ChatBlock.sendMessage(player, lang("permission.0.removed.from.rank.1", player,
                     permission, rank.getDisplayName()));
             storage.updateClan(clan, true);
         }

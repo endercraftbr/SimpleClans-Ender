@@ -121,7 +121,7 @@ public final class ClanManager {
      * Import a clan into the in-memory store
      */
     public void importClan(Clan clan) {
-        this.clans.put(clan.getTag(), clan);
+        this.clans.put(Helper.tagKey(clan.getTag()), clan);
     }
 
     /**
@@ -191,21 +191,21 @@ public final class ClanManager {
      * Remove a clan from memory
      */
     public void removeClan(String tag) {
-        clans.remove(tag);
+        clans.remove(Helper.tagKey(tag));
     }
 
     /**
      * Whether the tag belongs to a clan
      */
     public boolean isClan(String tag) {
-        return clans.containsKey(Helper.cleanTag(tag));
+        return clans.containsKey(Helper.tagKey(tag));
     }
 
     /**
      * Returns the clan the tag belongs to
      */
     public Clan getClan(String tag) {
-        return clans.get(Helper.cleanTag(tag));
+        return clans.get(Helper.tagKey(tag));
     }
 
     @SuppressWarnings("deprecation")
@@ -400,8 +400,9 @@ public final class ClanManager {
             return;
         }
 
-        plugin.getProxyManager().sendMessage(ProxyManager.TARGET_ALL, ChatColor.DARK_GRAY + "* " + AQUA + msg);
-        Bukkit.getConsoleSender().sendMessage(AQUA + "[" + lang("server.announce") + "] " + ChatColor.WHITE + msg);
+        String formatted = ChatUtils.parseColors(msg);
+        plugin.getProxyManager().sendMessage(ProxyManager.TARGET_ALL, formatted);
+        Bukkit.getConsoleSender().sendMessage("[" + lang("server.announce") + "] " + formatted);
     }
 
     /**
@@ -533,9 +534,9 @@ public final class ClanManager {
             if (h.getType().equals(XMaterial.CHAINMAIL_HELMET.parseMaterial())) {
                 out += ChatColor.WHITE + lang("armor.h", player);
             } else if (h.getType().equals(XMaterial.DIAMOND_HELMET.parseMaterial())) {
-                out += AQUA + lang("armor.h", player);
+                out += lang("armor.h", player);
             } else if (h.getType().equals(XMaterial.GOLDEN_HELMET.parseMaterial())) {
-                out += ChatColor.YELLOW + lang("armor.h", player);
+                out += lang("armor.h", player);
             } else if (h.getType().equals(XMaterial.IRON_HELMET.parseMaterial())) {
                 out += ChatColor.GRAY + lang("armor.h", player);
             } else if (h.getType().equals(XMaterial.LEATHER_HELMET.parseMaterial())) {
@@ -543,7 +544,7 @@ public final class ClanManager {
             } else if (h.getType().equals(XMaterial.AIR.parseMaterial())) {
                 out += ChatColor.BLACK + lang("armor.h", player);
             } else {
-                out += RED + lang("armor.h", player);
+                out += lang("armor.h", player);
             }
         }
         ItemStack c = inv.getChestplate();
@@ -552,9 +553,9 @@ public final class ClanManager {
             if (c.getType().equals(XMaterial.CHAINMAIL_CHESTPLATE.parseMaterial())) {
                 out += ChatColor.WHITE + lang("armor.c", player);
             } else if (c.getType().equals(XMaterial.DIAMOND_CHESTPLATE.parseMaterial())) {
-                out += AQUA + lang("armor.c", player);
+                out += lang("armor.c", player);
             } else if (c.getType().equals(XMaterial.GOLDEN_CHESTPLATE.parseMaterial())) {
-                out += ChatColor.YELLOW + lang("armor.c", player);
+                out += lang("armor.c", player);
             } else if (c.getType().equals(XMaterial.IRON_CHESTPLATE.parseMaterial())) {
                 out += ChatColor.GRAY + lang("armor.c", player);
             } else if (c.getType().equals(XMaterial.LEATHER_CHESTPLATE.parseMaterial())) {
@@ -562,7 +563,7 @@ public final class ClanManager {
             } else if (c.getType().equals(XMaterial.AIR.parseMaterial())) {
                 out += ChatColor.BLACK + lang("armor.c", player);
             } else {
-                out += RED + lang("armor.c", player);
+                out += lang("armor.c", player);
             }
         }
         ItemStack l = inv.getLeggings();
@@ -590,9 +591,9 @@ public final class ClanManager {
             if (b.getType().equals(XMaterial.CHAINMAIL_BOOTS.parseMaterial())) {
                 out += ChatColor.WHITE + lang("armor.B", player);
             } else if (b.getType().equals(XMaterial.DIAMOND_BOOTS.parseMaterial())) {
-                out += AQUA + lang("armor.B", player);
+                out += lang("armor.B", player);
             } else if (b.getType().equals(XMaterial.GOLDEN_BOOTS.parseMaterial())) {
-                out += ChatColor.YELLOW + lang("armor.B", player);
+                out += lang("armor.B", player);
             } else if (b.getType().equals(XMaterial.IRON_BOOTS.parseMaterial())) {
                 out += ChatColor.WHITE + lang("armor.B", player);
             } else if (b.getType().equals(XMaterial.LEATHER_BOOTS.parseMaterial())) {
@@ -600,7 +601,7 @@ public final class ClanManager {
             } else if (b.getType().equals(XMaterial.AIR.parseMaterial())) {
                 out += ChatColor.BLACK + lang("armor.B", player);
             } else {
-                out += RED + lang("armor.B", player);
+                out += lang("armor.B", player);
             }
         }
 
@@ -629,14 +630,14 @@ public final class ClanManager {
 
         if (count > 0) {
             String countString = count > 1 ? count + "" : "";
-            out += AQUA + lang("weapon.S", player) + headColor + countString;
+            out += lang("weapon.S", player) + headColor + countString;
         }
 
         count = getItemCount(inv, XMaterial.GOLDEN_SWORD);
 
         if (count > 0) {
             String countString = count > 1 ? count + "" : "";
-            out += ChatColor.YELLOW + lang("weapon.S", player) + headColor + countString;
+            out += lang("weapon.S", player) + headColor + countString;
         }
 
         count = getItemCount(inv, XMaterial.IRON_SWORD);
@@ -937,9 +938,9 @@ public final class ClanManager {
         if (plugin.getPermissionsManager().hasEconomy()) {
             if (plugin.getPermissionsManager().playerHasMoney(player, price)) {
                 plugin.getPermissionsManager().chargePlayer(player, price, Cause.MEMBER_FEE_SET);
-                player.sendMessage(RED + MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price)));
+                ChatBlock.sendMessage(player, MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price)));
             } else {
-                player.sendMessage(RED + lang("not.sufficient.money", player, CurrencyFormat.format(price)));
+                player.sendMessage(lang("not.sufficient.money", player, CurrencyFormat.format(price)));
                 return false;
             }
         }
@@ -960,9 +961,9 @@ public final class ClanManager {
         if (plugin.getPermissionsManager().hasEconomy()) {
             if (plugin.getPermissionsManager().playerHasMoney(player, price)) {
                 plugin.getPermissionsManager().chargePlayer(player, price, Cause.CLAN_CREATION);
-                player.sendMessage(RED + MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price)));
+                ChatBlock.sendMessage(player, MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price)));
             } else {
-                player.sendMessage(RED + lang("not.sufficient.money", player, CurrencyFormat.format(price)));
+                player.sendMessage(lang("not.sufficient.money", player, CurrencyFormat.format(price)));
                 return false;
             }
         }
@@ -983,9 +984,9 @@ public final class ClanManager {
         if (plugin.getPermissionsManager().hasEconomy()) {
             if (plugin.getPermissionsManager().playerHasMoney(player, price)) {
                 plugin.getPermissionsManager().chargePlayer(player, price, Cause.CLAN_INVITATION);
-                player.sendMessage(RED + MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price)));
+                ChatBlock.sendMessage(player, MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price)));
             } else {
-                player.sendMessage(RED + lang("not.sufficient.money", player, CurrencyFormat.format(price)));
+                player.sendMessage(lang("not.sufficient.money", player, CurrencyFormat.format(price)));
                 return false;
             }
         }
@@ -1006,9 +1007,9 @@ public final class ClanManager {
         if (plugin.getPermissionsManager().hasEconomy()) {
             if (plugin.getPermissionsManager().playerHasMoney(player, price)) {
                 plugin.getPermissionsManager().chargePlayer(player, price, Cause.CLAN_HOME_TELEPORT);
-                player.sendMessage(RED + MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price)));
+                ChatBlock.sendMessage(player, MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price)));
             } else {
-                player.sendMessage(RED + lang("not.sufficient.money", player, CurrencyFormat.format(price)));
+                player.sendMessage(lang("not.sufficient.money", player, CurrencyFormat.format(price)));
                 return false;
             }
         }
@@ -1029,9 +1030,9 @@ public final class ClanManager {
         if (plugin.getPermissionsManager().hasEconomy()) {
             if (plugin.getPermissionsManager().playerHasMoney(player, price)) {
                 plugin.getPermissionsManager().chargePlayer(player, price, Cause.CLAN_HOME_TELEPORT_SET);
-                player.sendMessage(RED + MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price)));
+                ChatBlock.sendMessage(player, MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price)));
             } else {
-                player.sendMessage(RED + lang("not.sufficient.money", player, CurrencyFormat.format(price)));
+                player.sendMessage(lang("not.sufficient.money", player, CurrencyFormat.format(price)));
                 return false;
             }
         }
@@ -1052,9 +1053,9 @@ public final class ClanManager {
         if (plugin.getPermissionsManager().hasEconomy()) {
             if (plugin.getPermissionsManager().playerHasMoney(player, price)) {
                 plugin.getPermissionsManager().chargePlayer(player, price, Cause.RESET_KDR);
-                player.spigot().sendMessage(new TextComponent(RED + MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price))));
+                player.spigot().sendMessage(new TextComponent(ChatUtils.parseColors(MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price)))));
             } else {
-                player.spigot().sendMessage(new TextComponent(RED + MessageFormat.format(lang("not.sufficient.money", player), CurrencyFormat.format(price))));
+                player.spigot().sendMessage(new TextComponent(ChatUtils.parseColors(MessageFormat.format(lang("not.sufficient.money", player), CurrencyFormat.format(price)))));
                 return false;
             }
         }
@@ -1084,9 +1085,9 @@ public final class ClanManager {
         if (plugin.getSettingsManager().is(ECONOMY_ISSUER_PAYS_REGROUP) && plugin.getPermissionsManager().hasEconomy()) {
             if (plugin.getPermissionsManager().playerHasMoney(player, price)) {
                 plugin.getPermissionsManager().chargePlayer(player, price, Cause.CLAN_REGROUP);
-                player.sendMessage(RED + MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price)));
+                ChatBlock.sendMessage(player, MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price)));
             } else {
-                player.sendMessage(RED + lang("not.sufficient.money", player, CurrencyFormat.format(price)));
+                player.sendMessage(lang("not.sufficient.money", player, CurrencyFormat.format(price)));
                 return false;
             }
         } else {
@@ -1094,7 +1095,7 @@ public final class ClanManager {
             switch (clan.withdraw(new BankOperator(player, money), ClanBalanceUpdateEvent.Cause.COMMAND, price)) {
                 case SUCCESS:
                     if (plugin.getPermissionsManager().grantPlayer(player, price)) {
-                        player.sendMessage(AQUA + lang("player.clan.withdraw", player, CurrencyFormat.format(price)));
+                        player.sendMessage(lang("player.clan.withdraw", player, CurrencyFormat.format(price)));
                         clan.addBb(player.getName(), lang("bb.clan.withdraw", CurrencyFormat.format(price)));
                         return true;
                     }
@@ -1119,9 +1120,9 @@ public final class ClanManager {
         if (plugin.getPermissionsManager().hasEconomy()) {
             if (plugin.getPermissionsManager().playerHasMoney(player, price)) {
                 plugin.getPermissionsManager().chargePlayer(player, price, Cause.CLAN_VERIFICATION);
-                player.sendMessage(RED + MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price)));
+                ChatBlock.sendMessage(player, MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price)));
             } else {
-                player.sendMessage(RED + lang("not.sufficient.money", player, CurrencyFormat.format(price)));
+                player.sendMessage(lang("not.sufficient.money", player, CurrencyFormat.format(price)));
                 return false;
             }
         }
@@ -1151,11 +1152,11 @@ public final class ClanManager {
         if (command.equals(lang("on", player))) {
             cp.setGlobalChat(true);
             plugin.getStorageManager().updateClanPlayer(cp);
-            ChatBlock.sendMessage(player, AQUA + "You have enabled global chat");
+            ChatBlock.sendMessage(player, lang("global.chat.enabled", player));
         } else if (command.equals(lang("off", player))) {
             cp.setGlobalChat(false);
             plugin.getStorageManager().updateClanPlayer(cp);
-            ChatBlock.sendMessage(player, AQUA + "You have disabled global chat");
+            ChatBlock.sendMessage(player, lang("global.chat.disabled", player));
         } else {
             return true;
         }

@@ -54,7 +54,7 @@ public final class TeleportManager {
         waitingPlayers.put(player.getUniqueId().toString(), new TeleportState(player, destination, clanName, secs));
 
         if (secs > 0) {
-            ChatBlock.sendMessage(player, AQUA + lang("waiting.for.teleport.stand.still.for.0.seconds", player, secs));
+            ChatBlock.sendMessage(player, lang("waiting.for.teleport.stand.still.for.0.seconds", player, secs));
         }
     }
 
@@ -82,7 +82,7 @@ public final class TeleportManager {
     public void teleportToHome(@NotNull Player player, @NotNull Location destination, @NotNull String clanName) {
         PaperLib.teleportAsync(player, getSafe(destination), PlayerTeleportEvent.TeleportCause.COMMAND).thenAccept(result -> {
             if (result) {
-                ChatBlock.sendMessage(player, AQUA + lang("now.at.homebase", player, clanName));
+                ChatBlock.sendMessage(player, lang("now.at.homebase", player, clanName));
             } else {
                 plugin.getLogger().log(Level.WARNING, "An error occurred while teleporting a player");
             }
@@ -162,7 +162,7 @@ public final class TeleportManager {
                 state.setProcessing(true);
 
                 if (!isSameBlock(player.getLocation(), state.getLocation())) {
-                    ChatBlock.sendMessage(player, RED + lang("you.moved.teleport.cancelled", player));
+                    ChatBlock.sendMessage(player, lang("you.moved.teleport.cancelled", player));
                     iter.remove();
                     continue;
                 }

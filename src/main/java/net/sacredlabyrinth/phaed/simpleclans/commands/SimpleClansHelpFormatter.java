@@ -6,7 +6,7 @@ import co.aikar.commands.CommandIssuer;
 import co.aikar.commands.CommandManager;
 import co.aikar.commands.CommandParameter;
 import co.aikar.commands.HelpEntry;
-import org.bukkit.ChatColor;
+import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -17,13 +17,15 @@ import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
 
 public class SimpleClansHelpFormatter extends CommandHelpFormatter {
 
+    private static final String ACCENT = "&#d919ff";
+
     public SimpleClansHelpFormatter(CommandManager manager) {
         super(manager);
     }
 
     @Override
     public void printHelpHeader(CommandHelp help, CommandIssuer issuer) {
-        issuer.sendMessageInternal(lang("command.help.header", getSender(issuer)));
+        sendParsed(issuer, lang("command.help.header", getSender(issuer)));
     }
 
     @Override
@@ -39,7 +41,7 @@ public class SimpleClansHelpFormatter extends CommandHelpFormatter {
     @Override
     public void printHelpCommand(CommandHelp help, CommandIssuer issuer, HelpEntry entry) {
         String description = resolveDescription(entry.getDescription(), key -> lang(key, getSender(issuer)));
-        issuer.sendMessageInternal(formatCommandLine(withSlash(entry.getCommand()),
+        sendParsed(issuer, formatCommandLine(withSlash(entry.getCommand()),
                 entry.getParameterSyntax(issuer), description));
     }
 
@@ -60,9 +62,7 @@ public class SimpleClansHelpFormatter extends CommandHelpFormatter {
         if (description == null || description.trim().isEmpty()) {
             return;
         }
-        issuer.sendMessageInternal(ChatColor.DARK_GRAY + "  " + ChatColor.WHITE
-                + parameter.getDisplayName(issuer) + ChatColor.DARK_GRAY + " - "
-                + ChatColor.GRAY + description);
+        sendParsed(issuer, "&8  &f" + parameter.getDisplayName(issuer) + "&8 - &7" + description);
     }
 
     @Override
@@ -70,7 +70,7 @@ public class SimpleClansHelpFormatter extends CommandHelpFormatter {
         if (help.isOnlyPage()) {
             return;
         }
-        issuer.sendMessageInternal(lang("command.help.page", getSender(issuer),
+        sendParsed(issuer, lang("command.help.page", getSender(issuer),
                 help.getPage(), help.getTotalPages()));
     }
 
@@ -88,21 +88,20 @@ public class SimpleClansHelpFormatter extends CommandHelpFormatter {
     static String formatCommandLine(@NotNull String command, @Nullable String parameters,
                                     @Nullable String description) {
         StringBuilder line = new StringBuilder();
-        line.append(ChatColor.GRAY).append("- ").append(ChatColor.AQUA).append(command.trim());
+        line.append("&7- ").append(ACCENT).append(command.trim());
 
         if (parameters != null && !parameters.trim().isEmpty()) {
-            line.append(' ').append(ChatColor.WHITE).append(parameters.trim());
+            line.append(' ').append("&f").append(parameters.trim());
         }
         if (description != null && !description.trim().isEmpty()) {
-            line.append(' ').append(ChatColor.DARK_GRAY).append("- ")
-                    .append(ChatColor.GRAY).append(description.trim());
+            line.append(' ').append("&8- ").append("&7").append(description.trim());
         }
-        return line.toString();
+        return ChatUtils.parseColors(line.toString());
     }
 
     @NotNull
     static String formatPageFooter(int page, int totalPages) {
-        return ChatColor.DARK_GRAY + "Página " + page + "/" + totalPages;
+        return ChatUtils.parseColors("&8Página &f" + page + "&8/&f" + totalPages);
     }
 
     @Nullable
@@ -120,6 +119,13 @@ public class SimpleClansHelpFormatter extends CommandHelpFormatter {
         }
         String translated = translator.apply(key);
         return translated != null ? translated : description;
+    }
+
+    private static void sendParsed(@NotNull CommandIssuer issuer, @Nullable String message) {
+        if (message == null) {
+            return;
+        }
+        issuer.sendMessageInternal(ChatUtils.parseColors(message));
     }
 
     @NotNull

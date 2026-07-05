@@ -28,7 +28,7 @@ public class NotBannedInputCondition extends AbstractParameterCondition<ClanPlay
             throws InvalidCommandArgument {
         UUID uniqueId = value.getClanPlayer().getUniqueId();
         if (settingsManager.isBanned(uniqueId)) {
-            throw new ConditionFailedException(RED + lang("this.player.is.banned.from.using.clan.commands",
+            throw new ConditionFailedException(lang("this.player.is.banned.from.using.clan.commands",
                     execContext.getSender()));
         }
     }

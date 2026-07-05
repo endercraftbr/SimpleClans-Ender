@@ -56,7 +56,7 @@ public class Lookup extends Sendable {
                     .replace("%kill_type_line%", getKillTypeLine());
             sender.sendMessage(lookup);
         } else {
-            ChatBlock.sendMessage(sender, RED + lang("no.player.data.found", sender));
+            ChatBlock.sendMessage(sender, lang("no.player.data.found", sender));
 
             if (isOtherPlayer() && senderClan != null) {
                 ChatBlock.sendBlank(sender);
@@ -106,7 +106,7 @@ public class Lookup extends Sendable {
                     killType = WHITE + lang("rival", sender);
                 }
                 if (senderClan.equals(targetClan) || senderClan.isAlly(targetClan.getTag())) {
-                    killType = RED + lang("ally", sender);
+                    killType = lang("ally", sender);
                 }
             }
 

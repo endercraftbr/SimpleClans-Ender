@@ -20,12 +20,12 @@ public class ResignPrompt extends ConfirmationPrompt {
             sender.addResignTime(clan.getTag());
             clan.removePlayerFromClan(sender.getUniqueId());
 
-            return new MessagePromptImpl(AQUA + lang("resign.success", sender));
+            return new MessagePromptImpl(lang("resign.success", sender));
         } else if (sender.isLeader() && clan.getLeaders().size() == 1) {
             clan.disband(sender.toPlayer(), true, false);
-            return new MessagePromptImpl(RED + lang("clan.has.been.disbanded", sender, clan.getName()));
+            return new MessagePromptImpl(lang("clan.has.been.disbanded", sender, clan.getName()));
         } else {
-            return new MessagePromptImpl(RED + lang("last.leader.cannot.resign.you.must.appoint.another.leader.or.disband.the.clan", sender));
+            return new MessagePromptImpl(lang("last.leader.cannot.resign.you.must.appoint.another.leader.or.disband.the.clan", sender));
         }
     }
 

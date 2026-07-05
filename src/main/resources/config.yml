@@ -261,6 +261,7 @@ allychat:
     member-color: '7'
 discordchat:
     enable: false
+    debug: false
     auto-creation: true
     discord-format: "%player% » %message%"
     format: "&b[&9D&b] &b[%clan%&b] &4<%nick-color%%player%&4> %rank%: &b%message%"

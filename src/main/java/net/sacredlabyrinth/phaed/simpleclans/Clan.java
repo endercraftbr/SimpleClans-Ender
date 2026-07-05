@@ -75,7 +75,7 @@ public class Clan implements Serializable, Comparable<Clan> {
     }
 
     public Clan(String tag, String name, boolean verified) {
-        this.tag = Helper.cleanTag(tag);
+        this.tag = Helper.stripTag(tag);
         this.colorTag = ChatUtils.parseColors(tag);
         this.name = name;
         this.founded = (new Date()).getTime();
@@ -119,15 +119,15 @@ public class Clan implements Serializable, Comparable<Clan> {
     public void deposit(double amount, Player player) {
         if (SimpleClans.getInstance().getPermissionsManager().playerHasMoney(player, amount)) {
             if (SimpleClans.getInstance().getPermissionsManager().chargePlayer(player, amount)) {
-                player.sendMessage(AQUA + lang("player.clan.deposit", player, CurrencyFormat.format(amount)));
+                player.sendMessage(lang("player.clan.deposit", player, CurrencyFormat.format(amount)));
                 addBb(player.getName(), lang("bb.clan.deposit", CurrencyFormat.format(amount)));
                 setBalance(getBalance() + amount);
                 SimpleClans.getInstance().getStorageManager().updateClan(this);
             } else {
-                player.sendMessage(AQUA + lang("not.sufficient.money", player, CurrencyFormat.format(amount)));
+                player.sendMessage(lang("not.sufficient.money", player, CurrencyFormat.format(amount)));
             }
         } else {
-            player.sendMessage(AQUA + lang("not.sufficient.money", player, amount));
+            player.sendMessage(lang("not.sufficient.money", player, amount));
         }
     }
 
@@ -170,12 +170,12 @@ public class Clan implements Serializable, Comparable<Clan> {
     public void withdraw(double amount, Player player) {
         if (getBalance() >= amount) {
             if (SimpleClans.getInstance().getPermissionsManager().grantPlayer(player, amount)) {
-                player.sendMessage(AQUA + lang("player.clan.withdraw", player, CurrencyFormat.format(amount)));
+                player.sendMessage(lang("player.clan.withdraw", player, CurrencyFormat.format(amount)));
                 addBb(player.getName(), lang("bb.clan.withdraw", CurrencyFormat.format(amount)));
                 setBalance(getBalance() - amount);
             }
         } else {
-            player.sendMessage(AQUA + lang("clan.bank.not.enough.money", player));
+            player.sendMessage(lang("clan.bank.not.enough.money", player));
         }
     }
 
@@ -340,7 +340,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param tag the tag to set
      */
     public void setTag(String tag) {
-        this.tag = tag;
+        this.tag = Helper.stripTag(tag);
     }
     /**
      * Returns the first color in the clan's tag
@@ -480,12 +480,7 @@ public class Clan implements Serializable, Comparable<Clan> {
     }
 
     private boolean removeAlly(String ally) {
-        if (!allies.contains(ally)) {
-            return false;
-        }
-
-        allies.remove(ally);
-        return true;
+        return allies.removeIf(a -> Helper.tagKey(a).equals(Helper.tagKey(ally)));
     }
 
     /**
@@ -531,6 +526,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      */
     public void setColorTag(String colorTag) {
         this.colorTag = ChatUtils.parseColors(colorTag);
+        this.tag = ChatUtils.stripColors(this.colorTag);
     }
 
     /**
@@ -613,21 +609,33 @@ public class Clan implements Serializable, Comparable<Clan> {
     }
 
     private boolean removeRival(String rival) {
-        return rivals.remove(rival);
+        return rivals.removeIf(r -> Helper.tagKey(r).equals(Helper.tagKey(rival)));
     }
 
     /**
      * Check if the tag is a rival
      */
     public boolean isRival(String tag) {
-        return rivals.contains(tag);
+        String key = Helper.tagKey(tag);
+        for (String rival : rivals) {
+            if (Helper.tagKey(rival).equals(key)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
      * Check if the tag is an ally
      */
     public boolean isAlly(String tag) {
-        return allies.contains(tag);
+        String key = Helper.tagKey(tag);
+        for (String ally : allies) {
+            if (Helper.tagKey(ally).equals(key)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -1295,8 +1303,13 @@ public class Clan implements Serializable, Comparable<Clan> {
     public void changeClanTag(String tag) {
         String previousTag = getTag();
         setColorTag(tag);
-        SimpleClans.getInstance().getStorageManager().updateClan(this);
-        SimpleClans.getInstance().getProxyManager().sendClanThreadRename(previousTag, getTag());
+        SimpleClans plugin = SimpleClans.getInstance();
+        for (ClanPlayer cp : getMembers()) {
+            cp.setClan(this);
+            plugin.getStorageManager().updateClanPlayer(cp);
+        }
+        plugin.getStorageManager().updateClan(this);
+        plugin.getProxyManager().sendClanThreadRename(previousTag, getTag());
     }
 
     /**
@@ -1432,13 +1445,13 @@ public class Clan implements Serializable, Comparable<Clan> {
         List<Clan> clans = SimpleClans.getInstance().getClanManager().getClans();
 
         if (isPermanent() && !force) {
-            ChatBlock.sendMessage(sender, RED + lang("cannot.disband.permanent", sender));
+            ChatBlock.sendMessage(sender, lang("cannot.disband.permanent", sender));
             return;
         }
 
         if (announce) {
             if (SimpleClans.getInstance().getSettingsManager().is(DISABLE_MESSAGES) && sender != null) {
-                clanAnnounce(sender.getName(), AQUA + lang("clan.has.been.disbanded", getName()));
+                clanAnnounce(sender.getName(), lang("clan.has.been.disbanded", getName()));
             }
         }
 

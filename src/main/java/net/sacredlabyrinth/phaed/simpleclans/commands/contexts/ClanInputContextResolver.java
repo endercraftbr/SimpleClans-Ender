@@ -21,7 +21,7 @@ public class ClanInputContextResolver extends AbstractInputOnlyContextResolver<C
         String arg = context.popFirstArg();
         Clan clan = clanManager.getClan(arg);
         if (clan == null) {
-            throw new InvalidCommandArgument(RED + lang("the.clan.does.not.exist", context.getSender()),
+            throw new InvalidCommandArgument(lang("the.clan.does.not.exist", context.getSender()),
                     false);
         }
         return new ClanInput(clan);

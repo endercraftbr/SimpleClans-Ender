@@ -1,5 +1,6 @@
 package net.sacredlabyrinth.phaed.simpleclans.commands;
 
+import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -8,19 +9,20 @@ class SimpleClansHelpFormatterTest {
 
     @Test
     void formatsCompactCommandLineWithoutParameters() {
-        assertEquals("\u00a77- \u00a7b/clan ajuda \u00a78- \u00a77Mostra os comandos de cl\u00e3",
-                SimpleClansHelpFormatter.formatCommandLine("/clan ajuda", "", "Mostra os comandos de cl\u00e3"));
+        assertEquals(ChatUtils.parseColors("&7- &#d919ff/clan ajuda &8- &7Mostra os comandos de clã"),
+                SimpleClansHelpFormatter.formatCommandLine("/clan ajuda", "", "Mostra os comandos de clã"));
     }
 
     @Test
     void formatsCompactCommandLineWithParameters() {
-        assertEquals("\u00a77- \u00a7b/clan criar \u00a7f<tag> <nome> \u00a78- \u00a77Cria um cl\u00e3",
-                SimpleClansHelpFormatter.formatCommandLine("/clan criar", "<tag> <nome>", "Cria um cl\u00e3"));
+        assertEquals(ChatUtils.parseColors("&7- &#d919ff/clan criar &f<tag> <nome> &8- &7Cria um clã"),
+                SimpleClansHelpFormatter.formatCommandLine("/clan criar", "<tag> <nome>", "Cria um clã"));
     }
 
     @Test
     void formatsShortPageFooter() {
-        assertEquals("\u00a78P\u00e1gina 2/4", SimpleClansHelpFormatter.formatPageFooter(2, 4));
+        assertEquals(ChatUtils.parseColors("&8Página &f2&8/&f4"),
+                SimpleClansHelpFormatter.formatPageFooter(2, 4));
     }
 
     @Test
@@ -31,8 +33,8 @@ class SimpleClansHelpFormatterTest {
 
     @Test
     void keepsManualDescriptionsUnchanged() {
-        assertEquals("Descri\u00e7\u00e3o manual", SimpleClansHelpFormatter.resolveDescription(
-                "Descri\u00e7\u00e3o manual", key -> "unused"));
+        assertEquals("Descrição manual", SimpleClansHelpFormatter.resolveDescription(
+                "Descrição manual", key -> "unused"));
     }
 
     @Test

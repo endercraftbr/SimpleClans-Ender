@@ -22,7 +22,7 @@ public class RankContextResolver extends AbstractInputOnlyContextResolver<Rank> 
         String rankName = context.isLastArg() ? context.joinArgs() : context.popFirstArg();
         Rank rank = clan.getRank(rankName);
         if (rank == null) {
-            throw new InvalidCommandArgument(RED + lang("rank.0.does.not.exist", context.getIssuer(), rankName),
+            throw new InvalidCommandArgument(lang("rank.0.does.not.exist", context.getIssuer(), rankName),
                     false);
         }
         return rank;

@@ -54,10 +54,10 @@ public class ClanCommands extends BaseCommand {
         if (settings.is(WAR_START_REQUEST_ENABLED)) {
             if (!onlineLeaders.isEmpty()) {
                 requestManager.addWarStartRequest(requester, targetClan, requestClan);
-                ChatBlock.sendMessage(player, AQUA + lang("leaders.have.been.asked.to.accept.the.war.request",
+                ChatBlock.sendMessage(player, lang("leaders.have.been.asked.to.accept.the.war.request",
                         player, targetClan.getName()));
             } else {
-                ChatBlock.sendMessage(player, RED + lang("at.least.one.leader.accept.the.alliance", player));
+                ChatBlock.sendMessage(player, lang("at.least.one.leader.accept.the.alliance", player));
             }
         } else {
             protectionManager.addWar(requester, requestClan, targetClan);
@@ -73,9 +73,9 @@ public class ClanCommands extends BaseCommand {
         Clan war = other.getClan();
         if (issuerClan.isWarring(war.getTag())) {
             requestManager.addWarEndRequest(cp, war, issuerClan);
-            ChatBlock.sendMessage(cp, AQUA + lang("leaders.asked.to.end.rivalry", cp, war.getName()));
+            ChatBlock.sendMessage(cp, lang("leaders.asked.to.end.rivalry", cp, war.getName()));
         } else {
-            ChatBlock.sendMessage(cp, RED + lang("clans.not.at.war", cp));
+            ChatBlock.sendMessage(cp, lang("clans.not.at.war", cp));
         }
     }
 
@@ -90,7 +90,6 @@ public class ClanCommands extends BaseCommand {
             return;
         }
         tag = event.getNewTag();
-        String cleanTag = Helper.cleanTag(tag);
 
         Optional<String> validationError = plugin.getTagValidator().validate(player, tag);
         if (validationError.isPresent()) {
@@ -98,8 +97,8 @@ public class ClanCommands extends BaseCommand {
             return;
         }
 
-        if (!cleanTag.equals(clan.getTag())) {
-            ChatBlock.sendMessage(player, RED + lang("you.can.only.modify.the.color.and.case.of.the.tag",
+        if (!Helper.tagKey(tag).equals(Helper.tagKey(clan.getTag()))) {
+            ChatBlock.sendMessage(player, lang("you.can.only.modify.the.color.and.case.of.the.tag",
                     player));
             return;
         }
@@ -134,29 +133,29 @@ public class ClanCommands extends BaseCommand {
     public void invite(Player sender, ClanPlayer cp, Clan clan,
                        @Conditions("not_banned|not_in_clan|online:ignore_vanished") @Name("player") ClanPlayerInput invited) {
         if (!invited.getClanPlayer().isInviteEnabled()) {
-            ChatBlock.sendMessage(sender, RED + lang("invitedplayer.invite.off", sender));
+            ChatBlock.sendMessage(sender, lang("invitedplayer.invite.off", sender));
             return;
         }
         Player invitedPlayer = invited.getClanPlayer().toPlayer();
         if (invitedPlayer == null) return;
         if (!permissions.has(invitedPlayer, "simpleclans.member.can-join")) {
-            ChatBlock.sendMessage(sender, RED +
+            ChatBlock.sendMessage(sender,
                     lang("the.player.doesn.t.not.have.the.permissions.to.join.clans", sender));
             return;
         }
         if (invitedPlayer.getUniqueId().equals(sender.getUniqueId())) {
-            ChatBlock.sendMessage(sender, RED + lang("you.cannot.invite.yourself", sender));
+            ChatBlock.sendMessage(sender, lang("you.cannot.invite.yourself", sender));
             return;
         }
         long minutesBeforeRejoin = cm.getMinutesBeforeRejoin(invited.getClanPlayer(), clan);
         if (minutesBeforeRejoin != 0) {
-            ChatBlock.sendMessage(sender, RED +
+            ChatBlock.sendMessage(sender,
                     lang("the.player.must.wait.0.before.joining.your.clan.again", sender, minutesBeforeRejoin));
             return;
         }
 
         if (clan.getSize() >= settings.getInt(CLAN_MAX_MEMBERS) && settings.getInt(CLAN_MAX_MEMBERS) > 0) {
-            ChatBlock.sendMessage(sender, RED + lang("the.clan.members.reached.limit", sender));
+            ChatBlock.sendMessage(sender, lang("the.clan.members.reached.limit", sender));
             return;
         }
         if (!cm.purchaseInvite(sender)) {
@@ -164,7 +163,7 @@ public class ClanCommands extends BaseCommand {
         }
 
         requestManager.addInviteRequest(cp, invitedPlayer.getName(), clan);
-        ChatBlock.sendMessage(sender, AQUA + lang("has.been.asked.to.join",
+        ChatBlock.sendMessage(sender, lang("has.been.asked.to.join",
                 sender, invitedPlayer.getName(), clan.getName()));
     }
 
@@ -195,7 +194,7 @@ public class ClanCommands extends BaseCommand {
         if (cm.purchaseMemberFeeSet(player)) {
             clan.setMemberFee(fee);
             clan.addBb(player.getName(), lang("bb.fee.set", CurrencyFormat.format(fee)));
-            ChatBlock.sendMessage(player, AQUA + lang("fee.set", player));
+            ChatBlock.sendMessage(player, lang("fee.set", player));
             storage.updateClan(clan);
         }
     }
@@ -225,17 +224,17 @@ public class ClanCommands extends BaseCommand {
     @Description("{@@command.description.description}")
     public void setDescription(Player player, Clan clan, @Name("description") String description) {
         if (description.length() < settings.getInt(CLAN_MIN_DESCRIPTION_LENGTH)) {
-            ChatBlock.sendMessage(player, RED + lang("your.clan.description.must.be.longer.than",
+            ChatBlock.sendMessage(player, lang("your.clan.description.must.be.longer.than",
                     player, settings.getInt(CLAN_MIN_DESCRIPTION_LENGTH)));
             return;
         }
         if (description.length() > settings.getInt(CLAN_MAX_DESCRIPTION_LENGTH)) {
-            ChatBlock.sendMessage(player, RED + lang("your.clan.description.cannot.be.longer.than",
+            ChatBlock.sendMessage(player, lang("your.clan.description.cannot.be.longer.than",
                     player, settings.getInt(CLAN_MAX_DESCRIPTION_LENGTH)));
             return;
         }
         clan.setDescription(description);
-        ChatBlock.sendMessage(player, AQUA + lang("description.changed", player));
+        ChatBlock.sendMessage(player, lang("description.changed", player));
         storage.updateClan(clan);
     }
 
@@ -247,7 +246,7 @@ public class ClanCommands extends BaseCommand {
     public void addRival(Player player, Clan issuerClan, @Conditions("verified|different") @Name("clan") ClanInput rival) {
         Clan rivalInput = rival.getClan();
         if (settings.isUnrivable(rivalInput.getTag())) {
-            ChatBlock.sendMessage(player, RED + lang("the.clan.cannot.be.rivaled", player));
+            ChatBlock.sendMessage(player, lang("the.clan.cannot.be.rivaled", player));
             return;
         }
         if (!issuerClan.reachedRivalLimit()) {
@@ -258,10 +257,10 @@ public class ClanCommands extends BaseCommand {
                 issuerClan.addBb(player.getName(), lang("has.initiated.a.rivalry", player.getName(),
                         rivalInput.getName()));
             } else {
-                ChatBlock.sendMessage(player, RED + lang("your.clans.are.already.rivals", player));
+                ChatBlock.sendMessage(player, lang("your.clans.are.already.rivals", player));
             }
         } else {
-            ChatBlock.sendMessage(player, RED + lang("rival.limit.reached", player));
+            ChatBlock.sendMessage(player, lang("rival.limit.reached", player));
         }
     }
 
@@ -277,10 +276,10 @@ public class ClanCommands extends BaseCommand {
         Clan rivalInput = rival.getClan();
         if (issuerClan.isRival(rivalInput.getTag())) {
             requestManager.addRivalryBreakRequest(cp, rivalInput, issuerClan);
-            ChatBlock.sendMessage(player, AQUA + lang("leaders.asked.to.end.rivalry", player,
+            ChatBlock.sendMessage(player, lang("leaders.asked.to.end.rivalry", player,
                     rivalInput.getName()));
         } else {
-            ChatBlock.sendMessage(player, RED + lang("your.clans.are.not.rivals", player));
+            ChatBlock.sendMessage(player, lang("your.clans.are.not.rivals", player));
         }
     }
 
@@ -295,7 +294,7 @@ public class ClanCommands extends BaseCommand {
                         @Conditions("verified|different") @Name("clan") ClanInput other) {
         Clan input = other.getClan();
         if (issuerClan.isAlly(input.getTag())) {
-            ChatBlock.sendMessage(player, RED + lang("your.clans.are.already.allies", player));
+            ChatBlock.sendMessage(player, lang("your.clans.are.already.allies", player));
             return;
         }
         int maxAlliances = settings.getInt(CLAN_MAX_ALLIANCES);
@@ -312,13 +311,13 @@ public class ClanCommands extends BaseCommand {
 
         List<ClanPlayer> onlineLeaders = Helper.stripOffLinePlayers(issuerClan.getLeaders());
         if (onlineLeaders.isEmpty()) {
-            ChatBlock.sendMessage(player, RED + lang("at.least.one.leader.accept.the.alliance",
+            ChatBlock.sendMessage(player, lang("at.least.one.leader.accept.the.alliance",
                     player));
             return;
         }
 
         requestManager.addAllyRequest(cp, input, issuerClan);
-        ChatBlock.sendMessage(player, AQUA + lang("leaders.have.been.asked.for.an.alliance",
+        ChatBlock.sendMessage(player, lang("leaders.have.been.asked.for.an.alliance",
                 player, input.getName()));
     }
 
@@ -345,13 +344,13 @@ public class ClanCommands extends BaseCommand {
                      @Conditions("same_clan") @Name("member") ClanPlayerInput other) {
         ClanPlayer clanPlayer = other.getClanPlayer();
         if (sender.getUniqueId().equals(clanPlayer.getUniqueId())) {
-            ChatBlock.sendMessage(sender, RED + lang("you.cannot.kick.yourself", sender));
+            ChatBlock.sendMessage(sender, lang("you.cannot.kick.yourself", sender));
             return;
         }
 
         Clan clan = cm.getClanByPlayerUniqueId(sender.getUniqueId());
         if (Objects.requireNonNull(clan).isLeader(clanPlayer.getUniqueId())) {
-            ChatBlock.sendMessage(sender, RED + lang("you.cannot.kick.another.leader", sender));
+            ChatBlock.sendMessage(sender, lang("you.cannot.kick.another.leader", sender));
             return;
         }
 
@@ -370,12 +369,12 @@ public class ClanCommands extends BaseCommand {
             cp.addResignTime(clan.getTag());
             clan.removePlayerFromClan(player.getUniqueId());
 
-            ChatBlock.sendMessage(cp, AQUA + lang("resign.success", player));
+            ChatBlock.sendMessage(cp, lang("resign.success", player));
         } else if (clan.isLeader(player) && clan.getLeaders().size() == 1) {
             clan.disband(player, true, false);
-            ChatBlock.sendMessage(cp, RED + lang("clan.has.been.disbanded", player, clan.getName()));
+            ChatBlock.sendMessage(cp, lang("clan.has.been.disbanded", player, clan.getName()));
         } else {
-            ChatBlock.sendMessage(cp, RED +
+            ChatBlock.sendMessage(cp,
                     lang("last.leader.cannot.resign.you.must.appoint.another.leader.or.disband.the.clan", player));
         }
     }

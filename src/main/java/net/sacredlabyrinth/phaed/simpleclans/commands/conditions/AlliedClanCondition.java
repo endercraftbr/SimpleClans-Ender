@@ -27,7 +27,7 @@ public class AlliedClanCondition extends AbstractParameterCondition<ClanInput> {
         BukkitCommandIssuer issuer = context.getIssuer();
         Clan clan = Conditions.assertClanMember(clanManager, issuer);
         if (!clan.isAlly(value.getClan().getTag())) {
-            throw new ConditionFailedException(RED + lang("your.clans.are.not.allies", issuer));
+            throw new ConditionFailedException(lang("your.clans.are.not.allies", issuer));
         }
     }
 

@@ -18,6 +18,7 @@ import net.sacredlabyrinth.phaed.simpleclans.proxy.redis.RedisSubscriber;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.redis.RedisSyncCodec;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.redis.RedisSyncMessage;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.redis.RedisSyncMessageType;
+import net.sacredlabyrinth.phaed.simpleclans.utils.DiscordSyncLogger;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ObjectUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -215,11 +216,13 @@ public final class RedisManager implements ProxyManager {
 
     @Override
     public void sendClanThreadSync(String clanTag) {
+        DiscordSyncLogger.debug(plugin, "publish CLAN_THREAD_SYNC clan=" + clanTag);
         publish(newMessage(RedisSyncMessageType.CLAN_THREAD_SYNC).setClanTag(clanTag));
     }
 
     @Override
     public void sendClanThreadRename(String previousClanTag, String clanTag) {
+        DiscordSyncLogger.debug(plugin, "publish CLAN_THREAD_SYNC clan=" + clanTag + " previous=" + previousClanTag);
         publish(newMessage(RedisSyncMessageType.CLAN_THREAD_SYNC)
                 .setPreviousClanTag(previousClanTag)
                 .setClanTag(clanTag));
@@ -227,11 +230,13 @@ public final class RedisManager implements ProxyManager {
 
     @Override
     public void sendClanThreadArchive(String clanTag) {
+        DiscordSyncLogger.debug(plugin, "publish CLAN_THREAD_ARCHIVE clan=" + clanTag);
         publish(newMessage(RedisSyncMessageType.CLAN_THREAD_ARCHIVE).setClanTag(clanTag));
     }
 
     @Override
     public void sendClanThreadChat(String clanTag, String playerUuid, String playerName, String message) {
+        DiscordSyncLogger.debug(plugin, "publish CLAN_THREAD_CHAT clan=" + clanTag + " player=" + playerName);
         ClanThreadChatPayload payload = new ClanThreadChatPayload(
                 ClanThreadChatPayload.Direction.MINECRAFT_TO_DISCORD,
                 clanTag,
@@ -250,6 +255,7 @@ public final class RedisManager implements ProxyManager {
 
     public void handleMessage(RedisSyncMessage message) {
         if (message.isSelfEvent(serverId)) {
+            DiscordSyncLogger.debug(plugin, "ignored self-event from " + message.getSourceServerId());
             return;
         }
         primaryThreadExecutor.accept(() -> handleMessageOnPrimaryThread(message));
@@ -299,11 +305,16 @@ public final class RedisManager implements ProxyManager {
 
     private void handleClanThreadChat(RedisSyncMessage message) {
         ClanThreadChatPayload payload = gson.fromJson(message.getPayload(), ClanThreadChatPayload.class);
-        if (payload == null
-                || payload.getDirection() != ClanThreadChatPayload.Direction.DISCORD_TO_MINECRAFT
-                || payload.getPlayerUuid() == null
-                || payload.getClanTag() == null
-                || payload.getMessage() == null) {
+        if (payload == null) {
+            DiscordSyncLogger.warn(plugin, "CLAN_THREAD_CHAT invalid payload");
+            return;
+        }
+        if (payload.getDirection() != ClanThreadChatPayload.Direction.DISCORD_TO_MINECRAFT) {
+            DiscordSyncLogger.warn(plugin, "CLAN_THREAD_CHAT wrong direction: " + payload.getDirection());
+            return;
+        }
+        if (payload.getPlayerUuid() == null || payload.getClanTag() == null || payload.getMessage() == null) {
+            DiscordSyncLogger.warn(plugin, "CLAN_THREAD_CHAT invalid payload (missing uuid, clan tag, or message)");
             return;
         }
 
@@ -311,6 +322,7 @@ public final class RedisManager implements ProxyManager {
         try {
             uuid = UUID.fromString(payload.getPlayerUuid());
         } catch (IllegalArgumentException ignored) {
+            DiscordSyncLogger.warn(plugin, "CLAN_THREAD_CHAT invalid player uuid: " + payload.getPlayerUuid());
             return;
         }
 
@@ -319,12 +331,17 @@ public final class RedisManager implements ProxyManager {
             clanPlayer = plugin.getStorageManager().retrieveOneClanPlayer(uuid);
         }
         if (clanPlayer == null || clanPlayer.getClan() == null) {
+            DiscordSyncLogger.warn(plugin, "CLAN_THREAD_CHAT player not in clan: uuid=" + payload.getPlayerUuid());
             return;
         }
-        if (!Helper.cleanTag(payload.getClanTag()).equals(Helper.cleanTag(clanPlayer.getTag()))) {
+        if (!Helper.tagKey(payload.getClanTag()).equals(Helper.tagKey(clanPlayer.getTag()))) {
+            DiscordSyncLogger.warn(plugin, "CLAN_THREAD_CHAT tag mismatch expected=" + clanPlayer.getTag()
+                    + " got=" + payload.getClanTag());
             return;
         }
 
+        DiscordSyncLogger.debug(plugin, "Discord->MC chat clan=" + payload.getClanTag()
+                + " player=" + payload.getPlayerName() + " msg=" + payload.getMessage());
         plugin.getChatManager().processChat(SCMessage.Source.DISCORD, ClanPlayer.Channel.CLAN,
                 clanPlayer, payload.getMessage());
     }
@@ -400,6 +417,11 @@ public final class RedisManager implements ProxyManager {
         runRedisOperation(() -> {
             try (Jedis jedis = pool.getResource()) {
                 jedis.publish(channel, codec.encode(message));
+                if (message.getType() == RedisSyncMessageType.CLAN_THREAD_CHAT
+                        || message.getType() == RedisSyncMessageType.CLAN_THREAD_SYNC
+                        || message.getType() == RedisSyncMessageType.CLAN_THREAD_ARCHIVE) {
+                    DiscordSyncLogger.debug(plugin, "published " + message.getType() + " to channel " + channel);
+                }
             }
         });
     }
@@ -414,7 +436,7 @@ public final class RedisManager implements ProxyManager {
             return;
         }
         lastThreadPublishWarningAt = now;
-        plugin.getLogger().warning("Redis thread event dropped (" + message.getType() + ", clan="
+        DiscordSyncLogger.warn(plugin, "Redis thread event dropped (" + message.getType() + ", clan="
                 + message.getClanTag() + "): proxy status=" + status);
     }
 

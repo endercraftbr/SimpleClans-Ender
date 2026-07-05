@@ -31,7 +31,7 @@ public class Kills extends Sendable {
             @Override
             public void run() {
                 if (data.isEmpty()) {
-                    ChatBlock.sendMessage(player, ChatColor.RED + lang("nokillsfound", player));
+                    ChatBlock.sendMessage(player, lang("nokillsfound", player));
                     return;
                 }
                 configureAndSendHeader();

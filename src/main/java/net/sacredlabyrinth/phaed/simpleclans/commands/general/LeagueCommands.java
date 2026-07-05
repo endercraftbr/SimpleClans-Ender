@@ -38,9 +38,9 @@ public class LeagueCommands extends BaseCommand {
     @Description("{@@command.description.league}")
     public void summary(CommandSender sender) {
         ChatBlock.sendMessage(sender, ChatColor.GOLD + lang("league.summary.header", sender));
-        ChatBlock.sendMessage(sender, ChatColor.YELLOW + lang("league.summary.monthly", sender));
-        ChatBlock.sendMessage(sender, ChatColor.YELLOW + lang("league.summary.season", sender));
-        ChatBlock.sendMessage(sender, ChatColor.YELLOW + lang("league.summary.history", sender));
+        ChatBlock.sendMessage(sender, lang("league.summary.monthly", sender));
+        ChatBlock.sendMessage(sender, lang("league.summary.season", sender));
+        ChatBlock.sendMessage(sender, lang("league.summary.history", sender));
     }
 
     @Subcommand("%liga %ranking %mensal")
@@ -73,7 +73,7 @@ public class LeagueCommands extends BaseCommand {
             ChatBlock.sendMessage(sender, ChatColor.GOLD + lang("league.history.header", sender,
                     clanInput.getClan().getTag(), period.getDisplayName()));
             if (entries.isEmpty()) {
-                ChatBlock.sendMessage(sender, ChatColor.YELLOW + lang("league.no.entries", sender));
+                ChatBlock.sendMessage(sender, lang("league.no.entries", sender));
                 return;
             }
             List<LeaguePointBalance.Snapshot> balances = LeaguePointBalance.computeRunningBalances(entries);
@@ -82,7 +82,7 @@ public class LeagueCommands extends BaseCommand {
                 LeaguePointBalance.Snapshot balance = balances.get(i);
                 int delta = entry.getPointsDelta();
                 String deltaSigned = (delta >= 0 ? "+" : "") + delta;
-                ChatBlock.sendMessage(sender, ChatColor.YELLOW + lang("league.history.line", sender,
+                ChatBlock.sendMessage(sender, lang("league.history.line", sender,
                         deltaSigned, balance.getBalanceBefore(), balance.getBalanceAfter(),
                         entry.getReason(), entry.getCreatedBy()));
             }
@@ -98,13 +98,13 @@ public class LeagueCommands extends BaseCommand {
             ChatBlock.sendMessage(sender, ChatColor.GOLD + lang("league.ranking.header", sender,
                     period.getDisplayName()));
             if (standings.isEmpty()) {
-                ChatBlock.sendMessage(sender, ChatColor.YELLOW + lang("league.ranking.empty", sender));
+                ChatBlock.sendMessage(sender, lang("league.ranking.empty", sender));
                 return;
             }
             int limit = Math.min(10, standings.size());
             for (int i = 0; i < limit; i++) {
                 LeagueStanding standing = standings.get(i);
-                ChatBlock.sendMessage(sender, ChatColor.YELLOW + lang("league.ranking.line", sender,
+                ChatBlock.sendMessage(sender, lang("league.ranking.line", sender,
                         standing.getPosition(), standing.getClanTag(), standing.getPoints()));
             }
         } catch (LeagueException ex) {

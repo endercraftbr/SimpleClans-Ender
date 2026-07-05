@@ -36,7 +36,7 @@ public class ClanList extends Sendable {
     public void send() {
         List<Clan> clans = getListableClans();
         if (clans.isEmpty()) {
-            ChatBlock.sendMessage(sender, RED + lang("no.clans.have.been.created", sender));
+            ChatBlock.sendMessage(sender, lang("no.clans.have.been.created", sender));
             return;
         }
         RankingNumberResolver<Clan, ? extends Comparable<?>> ranking = getRankingResolver(clans, type, order);

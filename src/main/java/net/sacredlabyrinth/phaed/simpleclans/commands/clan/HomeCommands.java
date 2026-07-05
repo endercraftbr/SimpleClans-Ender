@@ -39,7 +39,7 @@ public class HomeCommands extends BaseCommand {
     @Description("{@@command.description.regroup.me}")
     public void regroupMe(Player player, ClanPlayer cp, Clan clan) {
         if (!settings.is(ALLOW_REGROUP)) {
-            ChatBlock.sendMessage(player, RED + lang("insufficient.permissions", player));
+            ChatBlock.sendMessage(player, lang("insufficient.permissions", player));
             return;
         }
 
@@ -63,7 +63,7 @@ public class HomeCommands extends BaseCommand {
     @Description("{@@command.description.regroup.home}")
     public void regroupHome(Player player, ClanPlayer cp, @Conditions("can_teleport") Clan clan) {
         if (!settings.is(ALLOW_REGROUP)) {
-            ChatBlock.sendMessage(player, RED + lang("insufficient.permissions", player));
+            ChatBlock.sendMessage(player, lang("insufficient.permissions", player));
             return;
         }
         Location location = clan.getHomeLocation();
@@ -89,7 +89,7 @@ public class HomeCommands extends BaseCommand {
     public void clear(Player player, ClanPlayer cp, Clan clan) {
         if (settings.is(CLAN_HOMEBASE_CAN_BE_SET_ONLY_ONCE) && clan.getHomeLocation() != null &&
                 !permissions.has(player, "simpleclans.mod.home")) {
-            ChatBlock.sendMessage(player, RED + lang("home.base.only.once", player));
+            ChatBlock.sendMessage(player, lang("home.base.only.once", player));
             return;
         }
 
@@ -100,7 +100,7 @@ public class HomeCommands extends BaseCommand {
         }
 
         clan.setHomeLocation(null);
-        ChatBlock.sendMessage(player, AQUA + lang("hombase.cleared", player));
+        ChatBlock.sendMessage(player, lang("hombase.cleared", player));
     }
 
     @Subcommand("%home %set")
@@ -110,7 +110,7 @@ public class HomeCommands extends BaseCommand {
     public void set(Player player, ClanPlayer cp, Clan clan) {
         if (settings.is(CLAN_HOMEBASE_CAN_BE_SET_ONLY_ONCE) && clan.getHomeLocation() != null &&
                 !permissions.has(player, "simpleclans.mod.home")) {
-            ChatBlock.sendMessage(player, RED + lang("home.base.only.once", player));
+            ChatBlock.sendMessage(player, lang("home.base.only.once", player));
             return;
         }
         if (settings.is(LAND_SET_BASE_ONLY_IN_LAND)) {
@@ -127,7 +127,7 @@ public class HomeCommands extends BaseCommand {
         }
 
         clan.setHomeLocation(player.getLocation());
-        ChatBlock.sendMessage(player, AQUA + lang("hombase.set", player, YELLOW +
+        ChatBlock.sendMessage(player, lang("hombase.set", player, YELLOW +
                 Helper.toLocationString(player.getLocation())));
     }
 }

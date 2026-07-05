@@ -19,7 +19,7 @@ public class MemberFeeEnabledCondition extends AbstractCommandCondition {
     @Override
     public void validateCondition(ConditionContext<BukkitCommandIssuer> context) throws InvalidCommandArgument {
         if (!settingsManager.is(ECONOMY_MEMBER_FEE_ENABLED)) {
-            throw new ConditionFailedException(ChatColor.RED + lang("disabled.command",
+            throw new ConditionFailedException(lang("disabled.command",
                     context.getIssuer().getIssuer()));
         }
     }

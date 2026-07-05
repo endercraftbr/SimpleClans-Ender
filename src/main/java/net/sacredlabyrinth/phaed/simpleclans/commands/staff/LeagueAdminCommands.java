@@ -49,7 +49,7 @@ public class LeagueAdminCommands extends BaseCommand {
         try {
             LeaguePeriod period = leagueManager.createSeason(slug, parseDate(start), parseDate(end),
                     displayName, sender.getName());
-            ChatBlock.sendMessage(sender, ChatColor.AQUA + lang("league.season.created", sender, period.getSlug()));
+            ChatBlock.sendMessage(sender, lang("league.season.created", sender, period.getSlug()));
         } catch (DateTimeParseException ex) {
             ChatBlock.sendMessageKey(sender, "league.date.invalid");
         } catch (LeagueException ex) {
@@ -64,7 +64,7 @@ public class LeagueAdminCommands extends BaseCommand {
     public void closeSeason(CommandSender sender, @Name("slug") String slug) {
         try {
             leagueManager.closeSeason(slug, sender.getName());
-            ChatBlock.sendMessage(sender, ChatColor.AQUA + lang("league.season.closed", sender, slug));
+            ChatBlock.sendMessage(sender, lang("league.season.closed", sender, slug));
         } catch (LeagueException ex) {
             ChatBlock.sendMessageKey(sender, ex.getMessageKey());
         }
@@ -99,13 +99,13 @@ public class LeagueAdminCommands extends BaseCommand {
         List<LeaguePointEntry> entries = leagueManager.getAuditEntries(
                 clanInput == null ? null : clanInput.getClan().getTag(), periodSlug);
         if (entries.isEmpty()) {
-            ChatBlock.sendMessage(sender, ChatColor.YELLOW + lang("league.no.entries", sender));
+            ChatBlock.sendMessage(sender, lang("league.no.entries", sender));
             return;
         }
         int limit = Math.min(10, entries.size());
         for (int i = 0; i < limit; i++) {
             LeaguePointEntry entry = entries.get(i);
-            ChatBlock.sendMessage(sender, ChatColor.YELLOW + lang("league.admin.entry.line", sender,
+            ChatBlock.sendMessage(sender, lang("league.admin.entry.line", sender,
                     entry.getClanTag(), entry.getPointsDelta(), entry.getReason(), entry.getCreatedBy()));
         }
     }
@@ -116,7 +116,7 @@ public class LeagueAdminCommands extends BaseCommand {
     public void reload(CommandSender sender) {
         plugin.getSyncSettingsManager().reload();
         leagueManager.reload();
-        ChatBlock.sendMessage(sender, ChatColor.AQUA + lang("league.admin.reload",
+        ChatBlock.sendMessage(sender, lang("league.admin.reload",
                 sender, plugin.getProxyManager().getStatus()));
     }
 
@@ -129,7 +129,7 @@ public class LeagueAdminCommands extends BaseCommand {
             LeaguePeriod period = leagueManager.resolvePeriod(periodSlug);
             List<LeagueRewardRun> runs = leagueManager.runRewards(period);
             long failures = runs.stream().filter(run -> run.getStatus() == LeagueRewardRunStatus.FAILED).count();
-            ChatBlock.sendMessage(sender, ChatColor.AQUA + lang("league.rewards.executed", sender,
+            ChatBlock.sendMessage(sender, lang("league.rewards.executed", sender,
                     runs.size(), failures));
         } catch (LeagueException ex) {
             ChatBlock.sendMessageKey(sender, ex.getMessageKey());
@@ -146,7 +146,7 @@ public class LeagueAdminCommands extends BaseCommand {
             List<LeagueRewardRun> runs = leagueManager.getRewardRuns(period);
             long failures = runs.stream().filter(run -> run.getStatus() == LeagueRewardRunStatus.FAILED).count();
             long successes = runs.size() - failures;
-            ChatBlock.sendMessage(sender, ChatColor.AQUA + lang("league.rewards.status", sender,
+            ChatBlock.sendMessage(sender, lang("league.rewards.status", sender,
                     period.getSlug(), successes, failures, plugin.getProxyManager().getStatus()));
         } catch (LeagueException ex) {
             ChatBlock.sendMessageKey(sender, ex.getMessageKey());
@@ -162,7 +162,7 @@ public class LeagueAdminCommands extends BaseCommand {
             List<LeaguePointEntry> entries = add
                     ? leagueManager.addPoints(clanInput.getClan(), points, scope, reason, sender.getName())
                     : leagueManager.removePoints(clanInput.getClan(), points, scope, reason, sender.getName());
-            ChatBlock.sendMessage(sender, ChatColor.AQUA + lang("league.points.changed", sender,
+            ChatBlock.sendMessage(sender, lang("league.points.changed", sender,
                     entries.size(), clanInput.getClan().getTag()));
         } catch (LeagueException ex) {
             ChatBlock.sendMessageKey(sender, ex.getMessageKey());

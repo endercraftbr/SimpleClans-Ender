@@ -243,7 +243,7 @@ public final class RequestManager {
             }
         } else {
             ChatBlock.sendMessageKey(invited, "denied.invitation", clan.getName());
-            clan.leaderAnnounce(RED + lang("membership.invitation", invited.getName()));
+            clan.leaderAnnounce(lang("membership.invitation", invited.getName()));
         }
     }
 
@@ -318,7 +318,7 @@ public final class RequestManager {
             request.getClan().setName(request.getTarget());
         } else {
             String deniers = String.join(", ", request.getDenies());
-            request.getClan().leaderAnnounce(RED + lang("rename.refused", deniers));
+            request.getClan().leaderAnnounce(lang("rename.refused", deniers));
         }
     }
 
@@ -327,7 +327,7 @@ public final class RequestManager {
             requestClan.disband(requester.toPlayer(), true, false);
         } else {
             String deniers = String.join(", ", denies);
-            requestClan.leaderAnnounce(RED + lang("clan.deletion", deniers));
+            requestClan.leaderAnnounce(lang("clan.deletion", deniers));
         }
     }
 
@@ -338,7 +338,7 @@ public final class RequestManager {
             requestClan.promote(targetPlayer);
         } else {
             String deniers = String.join(", ", denies);
-            requestClan.leaderAnnounce(RED + lang("denied.the.promotion", deniers, promotedName));
+            requestClan.leaderAnnounce(lang("denied.the.promotion", deniers, promotedName));
         }
     }
 
@@ -350,7 +350,7 @@ public final class RequestManager {
         } else {
             String deniers = String.join(", ", denies);
             requestClan.leaderAnnounce(
-                    RED + lang("denied.demotion", deniers, demotedName));
+                    lang("denied.demotion", deniers, demotedName));
         }
     }
 
@@ -424,7 +424,7 @@ public final class RequestManager {
         for (Request req : new LinkedList<>(requests.values())) {
             for (ClanPlayer cp : req.getAcceptors()) {
                 if (cp.getName().equalsIgnoreCase(playerName)) {
-                    req.getClan().leaderAnnounce(lang("signed.off.request.cancelled", RED + playerName, req.getType()));
+                    req.getClan().leaderAnnounce(lang("signed.off.request.cancelled", playerName, req.getType()));
                     requests.remove(req.getClan().getTag());
                     break;
                 }

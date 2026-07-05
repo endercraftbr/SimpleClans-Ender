@@ -21,7 +21,7 @@ public class RivableCondition extends AbstractCommandCondition{
     public void validateCondition(ConditionContext<BukkitCommandIssuer> context) throws InvalidCommandArgument {
         Clan clan = Conditions.assertClanMember(clanManager, context.getIssuer());
         if (clan.isUnrivable()) {
-            throw new ConditionFailedException(RED + lang("your.clan.cannot.create.rivals", context.getIssuer()));
+            throw new ConditionFailedException(lang("your.clan.cannot.create.rivals", context.getIssuer()));
         }
     }
 

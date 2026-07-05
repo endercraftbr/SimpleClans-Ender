@@ -11,19 +11,16 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Arrays;
-import java.util.List;
 import java.util.Objects;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
-import static org.bukkit.ChatColor.RED;
 
 abstract public class ConfirmationPrompt extends StringPrompt {
 
     protected abstract Prompt confirm(ClanPlayer sender, Clan clan);
 
     protected Prompt decline(ClanPlayer sender) {
-        return new MessagePromptImpl(RED + lang(getDeclineTextKey(), sender));
+        return new MessagePromptImpl(lang(getDeclineTextKey(), sender));
     }
 
     protected abstract String getPromptTextKey();
@@ -34,9 +31,10 @@ abstract public class ConfirmationPrompt extends StringPrompt {
     @Override
     public String getPromptText(@NotNull ConversationContext context) {
         Player player = (Player) context.getForWhom();
-        List<String> options = Arrays.asList(lang("yes", player), lang("cancel", player));
+        String yes = lang("yes", player);
+        String cancel = lang("cancel", player);
 
-        return RED + lang(getPromptTextKey(), player, options);
+        return lang(getPromptTextKey(), player, yes, cancel);
     }
 
     @Override

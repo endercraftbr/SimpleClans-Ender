@@ -12,11 +12,11 @@ public class DisbandPrompt extends ConfirmationPrompt {
     @Override
     protected Prompt confirm(ClanPlayer sender, Clan clan) {
         if (clan.isPermanent()) {
-            return new MessagePromptImpl(RED + lang("cannot.disband.permanent", sender));
+            return new MessagePromptImpl(lang("cannot.disband.permanent", sender));
         }
 
         clan.disband(sender.toPlayer(), true, false);
-        return new MessagePromptImpl(RED + lang("clan.has.been.disbanded", sender, clan.getName()));
+        return new MessagePromptImpl(lang("clan.has.been.disbanded", sender, clan.getName()));
     }
 
     @Override

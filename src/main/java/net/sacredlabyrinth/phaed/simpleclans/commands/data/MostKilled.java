@@ -29,7 +29,7 @@ public class MostKilled extends Sendable {
             @Override
             public void run() {
                 if (data.isEmpty()) {
-                    ChatBlock.sendMessage(player, RED + lang("nokillsfound", player));
+                    ChatBlock.sendMessage(player, lang("nokillsfound", player));
                     return;
                 }
 

@@ -165,7 +165,7 @@ public class SCPlayerListener extends SCListener {
             String clanChatMessage = getClanChatShortcutMessage(event.getMessage());
             if (clanChatMessage != null) {
                 if (!pm.has(player, "simpleclans.member.chat")) {
-                    ChatBlock.sendMessage(player, ChatColor.RED + lang("insufficient.permissions", player));
+                    ChatBlock.sendMessage(player, lang("insufficient.permissions", player));
                     event.setCancelled(true);
                     return;
                 }
@@ -178,7 +178,7 @@ public class SCPlayerListener extends SCListener {
             if (channel != NONE) {
                 if ((channel == Channel.ALLY && !pm.has(player, "simpleclans.member.ally")) ||
                         (channel == CLAN && !pm.has(player, "simpleclans.member.chat"))) {
-                    ChatBlock.sendMessage(player, ChatColor.RED + lang("insufficient.permissions", player));
+                    ChatBlock.sendMessage(player, lang("insufficient.permissions", player));
                     return;
                 }
                 plugin.getChatManager().processChat(SPIGOT, channel, cp, event.getMessage());

@@ -16,6 +16,7 @@ import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.StorageManager;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryController;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
+import net.sacredlabyrinth.phaed.simpleclans.utils.DiscordSyncLogger;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -64,7 +65,7 @@ public class StaffCommands extends BaseCommand {
                 return;
             }
             if (!oldClan.isPermanent() && oldClan.isLeader(uuid) && oldClan.getLeaders().size() <= 1) {
-                ChatBlock.sendMessage(sender, RED + lang("you.cannot.move.the.last.leader", sender));
+                ChatBlock.sendMessage(sender, lang("you.cannot.move.the.last.leader", sender));
                 return;
             } else {
                 oldClan.addBb(oldCp.getName(), lang("0.has.resigned", oldCp.getName()));
@@ -89,7 +90,6 @@ public class StaffCommands extends BaseCommand {
             return;
         }
         tag = event.getNewTag();
-        String cleanTag = Helper.cleanTag(tag);
 
         Optional<String> validationError = plugin.getTagValidator().validate(player, tag);
         if (validationError.isPresent()) {
@@ -97,8 +97,8 @@ public class StaffCommands extends BaseCommand {
             return;
         }
 
-        if (!cleanTag.equals(clan.getTag())) {
-            ChatBlock.sendMessage(player, RED + lang("you.can.only.modify.the.color.and.case.of.the.tag",
+        if (!Helper.tagKey(tag).equals(Helper.tagKey(clan.getTag()))) {
+            ChatBlock.sendMessage(player, lang("you.can.only.modify.the.color.and.case.of.the.tag",
                     player));
             return;
         }
@@ -126,7 +126,7 @@ public class StaffCommands extends BaseCommand {
         }
         Bukkit.getPluginManager().callEvent(new ReloadEvent(sender));
 
-        ChatBlock.sendMessage(sender, AQUA + lang("configuration.reloaded", sender));
+        ChatBlock.sendMessage(sender, lang("configuration.reloaded", sender));
     }
 
     @Subcommand("%mod %home %set")
@@ -144,7 +144,7 @@ public class StaffCommands extends BaseCommand {
         }
 
         clan.setHomeLocation(loc);
-        ChatBlock.sendMessage(player, AQUA + lang("hombase.mod.set", player, clan.getName()) + " " +
+        ChatBlock.sendMessage(player, lang("hombase.mod.set", player, clan.getName()) + " " +
                 ChatColor.YELLOW + Helper.toLocationString(loc));
     }
 
@@ -163,16 +163,16 @@ public class StaffCommands extends BaseCommand {
     public void ban(CommandSender sender, @Name("player") ClanPlayerInput player) {
         UUID uuid = player.getClanPlayer().getUniqueId();
         if (settings.isBanned(uuid)) {
-            ChatBlock.sendMessage(sender, RED + lang("this.player.is.already.banned", sender));
+            ChatBlock.sendMessage(sender, lang("this.player.is.already.banned", sender));
             return;
         }
 
         cm.ban(uuid);
-        ChatBlock.sendMessage(sender, AQUA + lang("player.added.to.banned.list", sender));
+        ChatBlock.sendMessage(sender, lang("player.added.to.banned.list", sender));
 
         Player pl = sender.getServer().getPlayer(uuid);
         if (pl != null) {
-            ChatBlock.sendMessage(pl, AQUA + lang("you.banned", sender));
+            ChatBlock.sendMessage(pl, lang("you.banned", sender));
         }
     }
 
@@ -183,17 +183,17 @@ public class StaffCommands extends BaseCommand {
     public void unban(CommandSender sender, @Name("player") ClanPlayerInput player) {
         UUID uuid = player.getClanPlayer().getUniqueId();
         if (!settings.isBanned(uuid)) {
-            ChatBlock.sendMessage(sender, RED + lang("this.player.is.not.banned", sender));
+            ChatBlock.sendMessage(sender, lang("this.player.is.not.banned", sender));
             return;
         }
 
         Player pl = Bukkit.getPlayer(uuid);
         if (pl != null) {
-            ChatBlock.sendMessage(pl, AQUA + lang("you.have.been.unbanned.from.clan.commands", sender));
+            ChatBlock.sendMessage(pl, lang("you.have.been.unbanned.from.clan.commands", sender));
         }
 
         settings.removeBanned(uuid);
-        ChatBlock.sendMessage(sender, AQUA + lang("player.removed.from.the.banned.list", sender));
+        ChatBlock.sendMessage(sender, lang("player.removed.from.the.banned.list", sender));
     }
 
     @Subcommand("%mod %globalff %allow")
@@ -201,10 +201,10 @@ public class StaffCommands extends BaseCommand {
     @Description("{@@command.description.globalff.allow}")
     public void allowGlobalFf(CommandSender sender) {
         if (settings.is(GLOBAL_FRIENDLY_FIRE)) {
-            ChatBlock.sendMessage(sender, AQUA + lang("global.friendly.fire.is.already.being.allowed", sender));
+            ChatBlock.sendMessage(sender, lang("global.friendly.fire.is.already.being.allowed", sender));
         } else {
             settings.set(GLOBAL_FRIENDLY_FIRE, true);
-            ChatBlock.sendMessage(sender, AQUA + lang("global.friendly.fire.is.set.to.allowed", sender));
+            ChatBlock.sendMessage(sender, lang("global.friendly.fire.is.set.to.allowed", sender));
         }
     }
 
@@ -217,7 +217,7 @@ public class StaffCommands extends BaseCommand {
                     lang("global.friendy.fire.is.already.being.managed.by.each.clan", sender));
         } else {
             settings.set(GLOBAL_FRIENDLY_FIRE, false);
-            ChatBlock.sendMessage(sender, AQUA + lang("global.friendy.fire.is.now.managed.by.each.clan",
+            ChatBlock.sendMessage(sender, lang("global.friendy.fire.is.now.managed.by.each.clan",
                     sender));
         }
     }
@@ -232,9 +232,9 @@ public class StaffCommands extends BaseCommand {
         if (!clanInput.isVerified()) {
             clanInput.verifyClan();
             clanInput.addBb(sender.getName(), lang("clan.0.has.been.verified", clanInput.getName()));
-            ChatBlock.sendMessage(sender, AQUA + lang("the.clan.has.been.verified", sender));
+            ChatBlock.sendMessage(sender, lang("the.clan.has.been.verified", sender));
         } else {
-            ChatBlock.sendMessage(sender, RED + lang("the.clan.is.already.verified", sender));
+            ChatBlock.sendMessage(sender, lang("the.clan.is.already.verified", sender));
         }
     }
 
@@ -253,7 +253,7 @@ public class StaffCommands extends BaseCommand {
             clan.disband(sender, false, false);
         }
         cm.deleteClanPlayer(player.getClanPlayer());
-        ChatBlock.sendMessage(sender, AQUA + lang("player.purged", sender));
+        ChatBlock.sendMessage(sender, lang("player.purged", sender));
     }
 
     @Subcommand("%mod %kick")
@@ -289,19 +289,19 @@ public class StaffCommands extends BaseCommand {
         ClanPlayer clanPlayer = promote.getClanPlayer();
         Player promotePl = Objects.requireNonNull(clanPlayer.toPlayer());
         if (!permissions.has(promotePl, "simpleclans.leader.promotable")) {
-            ChatBlock.sendMessage(sender, RED + lang("the.player.does.not.have.the.permissions.to.lead.a.clan",
+            ChatBlock.sendMessage(sender, lang("the.player.does.not.have.the.permissions.to.lead.a.clan",
                     sender));
             return;
         }
         Clan clan = Objects.requireNonNull(clanPlayer.getClan());
         if (clan.isLeader(promotePl)) {
-            ChatBlock.sendMessage(sender, RED + lang("the.player.is.already.a.leader", sender));
+            ChatBlock.sendMessage(sender, lang("the.player.is.already.a.leader", sender));
             return;
         }
 
         clan.addBb(sender.getName(), lang("promoted.to.leader", promotePl.getName()));
         clan.promote(promotePl.getUniqueId());
-        ChatBlock.sendMessage(sender, AQUA + lang("player.successfully.promoted", sender));
+        ChatBlock.sendMessage(sender, lang("player.successfully.promoted", sender));
     }
 
     @Subcommand("%admin %demote")
@@ -313,17 +313,17 @@ public class StaffCommands extends BaseCommand {
         Clan clan = Objects.requireNonNull(otherCp.getClan());
 
         if (!otherCp.isLeader()) {
-            ChatBlock.sendMessage(sender, RED + lang("player.is.not.a.leader", sender));
+            ChatBlock.sendMessage(sender, lang("player.is.not.a.leader", sender));
             return;
         }
 
         if (clan.getLeaders().size() == 1 && !clan.isPermanent()) {
-            ChatBlock.sendMessage(sender, RED + lang("you.cannot.demote.the.last.leader", sender));
+            ChatBlock.sendMessage(sender, lang("you.cannot.demote.the.last.leader", sender));
             return;
         }
         clan.demote(otherCp.getUniqueId());
         clan.addBb(sender.getName(), lang("demoted.back.to.member", otherCp.getName()));
-        ChatBlock.sendMessage(sender, AQUA + lang("player.successfully.demoted", sender));
+        ChatBlock.sendMessage(sender, lang("player.successfully.demoted", sender));
     }
 
     @Subcommand("%admin %resetkdr %everyone")
@@ -337,7 +337,7 @@ public class StaffCommands extends BaseCommand {
                 cm.resetKdr(cp);
             }
         }
-        ChatBlock.sendMessage(sender, RED + lang("you.have.reseted.kdr.of.all.players", sender));
+        ChatBlock.sendMessage(sender, lang("you.have.reseted.kdr.of.all.players", sender));
     }
 
     @Subcommand("%admin %resetkdr")
@@ -350,7 +350,7 @@ public class StaffCommands extends BaseCommand {
         Bukkit.getServer().getPluginManager().callEvent(event);
         if (!event.isCancelled()) {
             cm.resetKdr(cp);
-            ChatBlock.sendMessage(sender, RED + lang("you.have.reseted.0.kdr", sender, cp.getName()));
+            ChatBlock.sendMessage(sender, lang("you.have.reseted.0.kdr", sender, cp.getName()));
         }
     }
 
@@ -363,7 +363,7 @@ public class StaffCommands extends BaseCommand {
         boolean permanent = !clan.isPermanent();
         clan.setPermanent(permanent);
         clan.addBb(sender.getName(), lang((permanent) ? "permanent.status.enabled" : "permanent.status.disabled", sender.getName()));
-        ChatBlock.sendMessage(sender, AQUA + lang("you.have.toggled.permanent.status", sender, clan.getName()));
+        ChatBlock.sendMessage(sender, lang("you.have.toggled.permanent.status", sender, clan.getName()));
     }
 
     @Subcommand("%mod %rename")
@@ -397,10 +397,12 @@ public class StaffCommands extends BaseCommand {
     public void discordSync(CommandSender sender, @Name("clan") ClanInput clanInput) {
         Clan clan = clanInput.getClan();
         String status = plugin.getProxyManager().getStatus();
+        DiscordSyncLogger.debug(plugin, "manual admin sync requested clan=" + clan.getTag()
+                + " proxy status=" + status);
         plugin.getProxyManager().sendClanThreadSync(clan.getTag());
         if (!"ok".equals(status)) {
-            ChatBlock.sendMessage(sender, RED + lang("discord.thread.sync.redis.unavailable", sender, status));
+            ChatBlock.sendMessage(sender, lang("discord.thread.sync.redis.unavailable", sender, status));
         }
-        ChatBlock.sendMessage(sender, AQUA + lang("discord.thread.sync.admin.requested", sender, clan.getTag(), status));
+        ChatBlock.sendMessage(sender, lang("discord.thread.sync.admin.requested", sender, clan.getTag(), status));
     }
 }

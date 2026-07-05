@@ -277,13 +277,27 @@ public final class Helper {
     }
 
     /**
-     * Cleans up the tag from color codes and makes it lowercase
-     *
-     * @param tag
-     * @return
+     * Strips color codes from a tag while preserving letter casing.
      */
-    public static String cleanTag(String tag) {
-        return stripColors(tag).toLowerCase();
+    @NotNull
+    public static String stripTag(@NotNull String tag) {
+        return stripColors(tag);
+    }
+
+    /**
+     * Returns a case-insensitive lookup key for clan tags.
+     */
+    @NotNull
+    public static String tagKey(@NotNull String tag) {
+        return stripTag(tag).toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Cleans up the tag from color codes, preserving letter casing.
+     */
+    @NotNull
+    public static String cleanTag(@NotNull String tag) {
+        return stripTag(tag);
     }
 
     /**

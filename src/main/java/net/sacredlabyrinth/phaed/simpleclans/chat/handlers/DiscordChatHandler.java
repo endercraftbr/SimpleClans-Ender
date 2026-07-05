@@ -4,6 +4,7 @@ import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.chat.ChatHandler;
 import net.sacredlabyrinth.phaed.simpleclans.chat.SCMessage;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
+import net.sacredlabyrinth.phaed.simpleclans.utils.DiscordSyncLogger;
 import org.jetbrains.annotations.NotNull;
 
 import static net.sacredlabyrinth.phaed.simpleclans.ClanPlayer.Channel.CLAN;
@@ -27,6 +28,8 @@ public class DiscordChatHandler implements ChatHandler {
 
         String format = settingsManager.getString(DISCORDCHAT_FORMAT_TO);
         String formattedMessage = ChatUtils.stripColors(chatManager.parseChatFormat(format, message));
+        DiscordSyncLogger.debug(plugin, "MC->Redis CLAN_THREAD_CHAT clan=" + clan.getTag()
+                + " player=" + message.getSender().getName() + " msg=" + formattedMessage);
         plugin.getProxyManager().sendClanThreadChat(
                 clan.getTag(),
                 message.getSender().getUniqueId().toString(),

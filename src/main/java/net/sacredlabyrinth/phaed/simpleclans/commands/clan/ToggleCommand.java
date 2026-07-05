@@ -82,8 +82,8 @@ public class ToggleCommand extends BaseCommand {
 
     private void toggle(CommandSender sender, String onMessageKey, String offMessageKey, boolean status,
                         Consumer<Boolean> consumer) {
-        String messageOn = AQUA + lang(onMessageKey, sender);
-        String messageOff = AQUA + lang(offMessageKey, sender);
+        String messageOn = lang(onMessageKey, sender);
+        String messageOff = lang(offMessageKey, sender);
 
         ChatBlock.sendMessage(sender, status ? messageOff : messageOn);
         consumer.accept(!status);

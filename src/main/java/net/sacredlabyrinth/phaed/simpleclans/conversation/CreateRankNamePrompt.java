@@ -41,12 +41,12 @@ public class CreateRankNamePrompt extends StringPrompt {
         }
 
         if (clan.hasRank(rank)) {
-            return new MessagePromptImpl(RED + lang("rank.already.exists", player), this);
+            return new MessagePromptImpl(lang("rank.already.exists", player), this);
         }
 
         clan.createRank(rank);
         Bukkit.getServer().getPluginManager().callEvent(new CreateRankEvent(player, clan, clan.getRank(rank)));
         plugin.getStorageManager().updateClan(clan, true);
-        return new MessagePromptImpl(AQUA + lang("rank.created", player));
+        return new MessagePromptImpl(lang("rank.created", player));
     }
 }

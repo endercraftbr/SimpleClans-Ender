@@ -23,7 +23,7 @@ public class LeaderCondition extends AbstractCommandCondition {
         Player player = Conditions.assertPlayer(context.getIssuer());
         Clan clan = Conditions.assertClanMember(clanManager, context.getIssuer());
         if (!clan.isLeader(player)) {
-            throw new ConditionFailedException(ChatColor.RED + lang("no.leader.permissions", player));
+            throw new ConditionFailedException(lang("no.leader.permissions", player));
         }
     }
 

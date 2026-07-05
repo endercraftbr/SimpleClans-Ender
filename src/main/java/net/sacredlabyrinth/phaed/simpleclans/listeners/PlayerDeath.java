@@ -98,7 +98,7 @@ public class PlayerDeath extends SCListener {
                 if (player == null) {
                     continue;
                 }
-                player.sendMessage(ChatColor.AQUA + lang("player.got.money", player, money,
+                player.sendMessage(lang("player.got.money", player, money,
                         victim.getName(), attacker.getKDR()));
                 plugin.getPermissionsManager().grantPlayer(player, money, PLAYER_KILLED);
             }

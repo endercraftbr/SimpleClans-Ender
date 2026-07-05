@@ -25,6 +25,6 @@ public class InactivityCanceller extends InactivityConversationCanceller {
     @Override
     protected void cancelling(@NotNull Conversation conversation) {
         Player forWhom = (Player) conversation.getForWhom();
-        forWhom.spigot().sendMessage(new TextComponent(RED + lang("you.did.not.answer.in.time", forWhom)));
+        forWhom.spigot().sendMessage(new TextComponent(lang("you.did.not.answer.in.time", forWhom)));
     }
 }

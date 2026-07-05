@@ -152,6 +152,7 @@ public class SimpleClans extends JavaPlugin {
         getLogger().info("Sync method: " + syncSettingsManager.getMethod());
         getLogger().info("Proxy status: " + proxyManager.getStatus());
         getLogger().info("Discord chat bridge: " + settingsManager.is(DISCORDCHAT_ENABLE));
+        getLogger().info("Discord chat debug: " + settingsManager.is(DISCORDCHAT_DEBUG));
         if (syncSettingsManager.getMethod() == SyncMethod.REDIS) {
             getLogger().info("Redis channel: " + syncSettingsManager.getRedisChannel());
         }

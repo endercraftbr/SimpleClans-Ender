@@ -92,18 +92,18 @@ public class CreateClanNamePrompt extends StringPrompt {
         boolean bypass = plugin.getPermissionsManager().has(player, "simpleclans.mod.bypass");
         if (!bypass) {
             if (ChatUtils.stripColors(input).length() > plugin.getSettingsManager().getInt(CLAN_MAX_LENGTH)) {
-                return new MessagePromptImpl(RED +
+                return new MessagePromptImpl(
                         lang("your.clan.name.cannot.be.longer.than.characters", player,
                                 plugin.getSettingsManager().getInt(CLAN_MAX_LENGTH)), this);
             }
             if (ChatUtils.stripColors(input).length() <= plugin.getSettingsManager().getInt(CLAN_MIN_LENGTH)) {
-                return new MessagePromptImpl(RED +
+                return new MessagePromptImpl(
                         lang("your.clan.name.must.be.longer.than.characters", player,
                                 plugin.getSettingsManager().getInt(CLAN_MIN_LENGTH)), this);
             }
         }
         if (input.contains("&")) {
-            return new MessagePromptImpl(RED +
+            return new MessagePromptImpl(
                     lang("your.clan.name.cannot.contain.color.codes", player), this);
         }
 

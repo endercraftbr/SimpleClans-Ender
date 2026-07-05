@@ -60,7 +60,7 @@ public class DataCommands extends BaseCommand {
     @Description("{@@command.description.coords}")
     public void coords(Player player, Clan clan) {
         if (VanishUtils.getNonVanished(player, clan).size() == 1) {
-            ChatBlock.sendMessage(player, RED + lang("you.are.the.only.member.online", player));
+            ChatBlock.sendMessage(player, lang("you.are.the.only.member.online", player));
             return;
         }
         ClanCoords c = new ClanCoords(plugin, player, clan);

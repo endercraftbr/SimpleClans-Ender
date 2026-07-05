@@ -23,7 +23,7 @@ public class MinimumToRivalCondition extends AbstractCommandCondition {
         BukkitCommandIssuer issuer = context.getIssuer();
         Clan clan = Conditions.assertClanMember(clanManager, issuer);
         if (clan.getSize() < settingsManager.getInt(CLAN_MIN_SIZE_TO_SET_RIVAL)) {
-            throw new ConditionFailedException(RED + lang("min.players.rivalries", issuer,
+            throw new ConditionFailedException(lang("min.players.rivalries", issuer,
                     settingsManager.getInt(CLAN_MIN_SIZE_TO_SET_RIVAL)));
         }
     }

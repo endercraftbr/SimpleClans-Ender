@@ -49,7 +49,7 @@ public class CreateClanTagPrompt extends StringPrompt {
     private Prompt validateTag(SimpleClans plugin, Player player, @NotNull String clanTag) {
         String cleanTag = ChatUtils.stripColors(clanTag);
         if (plugin.getClanManager().isClan(cleanTag)) {
-            return new MessagePromptImpl(ChatColor.RED +
+            return new MessagePromptImpl(
                     lang("clan.with.this.tag.already.exists", player), this);
         }
 

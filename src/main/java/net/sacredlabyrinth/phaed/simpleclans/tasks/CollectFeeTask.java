@@ -68,7 +68,7 @@ public class CollectFeeTask extends BukkitRunnable {
                 OfflinePlayer player = Bukkit.getOfflinePlayer(cp.getUniqueId());
                 boolean success = pm.chargePlayer(player, memberFee);
                 if (success) {
-                    ChatBlock.sendMessage(cp, AQUA + lang("fee.collected", cp, CurrencyFormat.format(memberFee)));
+                    ChatBlock.sendMessage(cp, lang("fee.collected", cp, CurrencyFormat.format(memberFee)));
 
                     clan.deposit(new BankOperator(cp, pm.playerGetMoney(player)), Cause.MEMBER_FEE, memberFee);
                 } else {

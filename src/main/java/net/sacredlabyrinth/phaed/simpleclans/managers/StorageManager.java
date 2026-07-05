@@ -159,7 +159,7 @@ public final class StorageManager {
                 new LeagueStorage(this).createTables();
                 initEconomyStorage();
             } else {
-                plugin.getServer().getConsoleSender().sendMessage("[SimpleClans] " + ChatColor.RED + lang("mysql.connection.failed"));
+                plugin.getServer().getConsoleSender().sendMessage("[SimpleClans] " + lang("mysql.connection.failed"));
             }
         } else {
             core = new SQLiteCore(plugin.getDataFolder().getPath());
@@ -239,7 +239,7 @@ public final class StorageManager {
                 new LeagueStorage(this).createTables();
                 initEconomyStorage();
             } else {
-                plugin.getServer().getConsoleSender().sendMessage("[SimpleClans] " + ChatColor.RED + lang("sqlite.connection.failed"));
+                plugin.getServer().getConsoleSender().sendMessage("[SimpleClans] " + lang("sqlite.connection.failed"));
             }
         }
     }
@@ -852,7 +852,7 @@ public final class StorageManager {
     private PreparedStatement prepareUpdateClanStatement(Connection connection) throws SQLException {
         String sql = "UPDATE `" + getPrefixedTable("clans") + "` SET ranks = ?, banner = ?, description = ?, fee_enabled = ?, fee_value = ?, " +
                 "verified = ?, tag = ?, color_tag = ?, `name` = ?, friendly_fire = ?, founded = ?, last_used = ?, " +
-                "packed_allies = ?, packed_rivals = ?, packed_bb = ?, flags = ? WHERE tag = ?;";
+                "packed_allies = ?, packed_rivals = ?, packed_bb = ?, flags = ? WHERE LOWER(tag) = ?;";
         return connection.prepareStatement(sql);
     }
 
@@ -873,14 +873,15 @@ public final class StorageManager {
         statement.setString(14, clan.getPackedRivals());
         statement.setString(15, clan.getPackedBb());
         statement.setString(16, clan.getFlags());
-        statement.setString(17, clan.getTag());
+        statement.setString(17, Helper.tagKey(clan.getTag()));
     }
 
     /**
      * Delete a clan from the database
      */
     public void deleteClan(Clan clan) {
-        String query = "DELETE FROM `" + getPrefixedTable("clans") + "` WHERE tag = '" + clan.getTag() + "';";
+        String query = "DELETE FROM `" + getPrefixedTable("clans") + "` WHERE LOWER(tag) = '"
+                + Helper.escapeQuotes(Helper.tagKey(clan.getTag())) + "';";
         core.executeUpdate(query);
         plugin.getProxyManager().sendDelete(clan);
     }

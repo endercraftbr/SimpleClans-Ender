@@ -30,10 +30,10 @@ public class CanVoteCondition extends AbstractCommandCondition {
                 throw new ConditionFailedException(lang("nothing.to.vote", player));
             }
             if (!clan.isLeader(player)) {
-                throw new ConditionFailedException(RED + lang("no.leader.permissions", player));
+                throw new ConditionFailedException(lang("no.leader.permissions", player));
             }
             if (cp.getVote() != null) {
-                throw new ConditionFailedException(RED + lang("you.have.already.voted", player));
+                throw new ConditionFailedException(lang("you.have.already.voted", player));
             }
         } else {
             if (!requestManager.hasRequest(player.getName().toLowerCase())) {

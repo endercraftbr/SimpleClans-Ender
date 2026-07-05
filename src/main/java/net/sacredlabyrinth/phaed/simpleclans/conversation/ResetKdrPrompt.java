@@ -24,7 +24,7 @@ public class ResetKdrPrompt extends ConfirmationPrompt {
         Bukkit.getPluginManager().callEvent(event);
         if (!event.isCancelled() && cm.purchaseResetKdr(sender.toPlayer())) {
             cm.resetKdr(sender);
-            return new MessagePromptImpl(RED + lang("you.have.reseted.your.kdr", sender));
+            return new MessagePromptImpl(lang("you.have.reseted.your.kdr", sender));
         } else {
             return END_OF_CONVERSATION;
         }

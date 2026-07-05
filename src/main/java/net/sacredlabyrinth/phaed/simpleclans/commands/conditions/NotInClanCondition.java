@@ -29,7 +29,7 @@ public class NotInClanCondition extends AbstractParameterCondition<ClanPlayerInp
         ClanPlayer clanPlayer = value.getClanPlayer();
         debug(String.format("NotInClanCondition -> %s %s", clanPlayer.getName(), clanPlayer.getUniqueId()));
         if (clanPlayer.getClan() != null) {
-            throw new ConditionFailedException(RED + lang("the.player.is.already.member.of.another.clan",
+            throw new ConditionFailedException(lang("the.player.is.already.member.of.another.clan",
                     execContext.getSender()));
         }
     }
