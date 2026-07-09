@@ -363,6 +363,7 @@ public final class RedisManager implements ProxyManager {
         }
         try {
             ObjectUtils.updateFields(reloaded, current);
+            plugin.getStorageManager().applyClanBankStateToClan(current);
         } catch (IllegalAccessException ex) {
             plugin.getLogger().log(Level.SEVERE, "Unable to update clan from Redis event: " + tag, ex);
         }

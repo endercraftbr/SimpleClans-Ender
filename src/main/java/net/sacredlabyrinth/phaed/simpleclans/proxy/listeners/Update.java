@@ -21,17 +21,32 @@ public abstract class Update<T> extends MessageListener {
 
     protected abstract void insert(T t);
 
+    protected @Nullable T read(ByteArrayDataInput data) {
+        return getGson().fromJson(data.readUTF(), getType());
+    }
+
+    protected void afterInsert(T t) {
+    }
+
+    protected void afterUpdate(T current) {
+    }
+
     @Override
     public final void accept(ByteArrayDataInput data) {
-        T t = getGson().fromJson(data.readUTF(), getType());
+        T t = read(data);
+        if (t == null) {
+            return;
+        }
         T current = getCurrent(t);
         if (current == null) {
             insert(t);
+            afterInsert(t);
             debug(String.format("Inserted %s", t));
             return;
         }
         try {
             ObjectUtils.updateFields(t, current);
+            afterUpdate(current);
         } catch (IllegalAccessException e) {
             bungee.getPlugin().getLogger().log(Level.SEVERE, String.format("An error happened while updating %s", t), e);
         }

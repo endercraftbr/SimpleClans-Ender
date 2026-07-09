@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 
 class MenuActionExecutorTest {
 
-    private final MenuPlaceholderResolver placeholderResolver = new MenuPlaceholderResolver(null, null);
+    private final MenuPlaceholderResolver placeholderResolver = new MenuPlaceholderResolver(null, null, null);
     private final MenuActionExecutor executor = new MenuActionExecutor(null, new MenuFrameRegistry(), placeholderResolver);
     private final Player viewer = mock(Player.class);
 

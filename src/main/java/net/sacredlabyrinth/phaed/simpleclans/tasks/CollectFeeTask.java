@@ -1,7 +1,9 @@
 package net.sacredlabyrinth.phaed.simpleclans.tasks;
 
 import net.sacredlabyrinth.phaed.simpleclans.*;
+import net.sacredlabyrinth.phaed.simpleclans.economy.BankServiceResult;
 import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyClaimResult;
+import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyStorage;
 import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyTaskType;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankOperator;
 import net.sacredlabyrinth.phaed.simpleclans.managers.PermissionsManager;
@@ -59,21 +61,30 @@ public class CollectFeeTask extends BukkitRunnable {
 
             for (ClanPlayer cp : clan.getFeePayers()) {
                 String subjectKey = clan.getTag() + ":" + cp.getUniqueId();
-                if (plugin.getStorageManager().getEconomyStorage()
-                        .tryClaim(economyGroup, EconomyTaskType.MEMBER_FEE, claimDate, subjectKey)
-                        != EconomyClaimResult.CLAIMED) {
+                String operationId = "member-fee:" + economyGroup + ":" + claimDate + ":" + subjectKey;
+                EconomyStorage economyStorage = plugin.getStorageManager().getEconomyStorage();
+                if (economyStorage.hasClaim(economyGroup, EconomyTaskType.MEMBER_FEE, claimDate, subjectKey)) {
                     continue;
                 }
 
                 OfflinePlayer player = Bukkit.getOfflinePlayer(cp.getUniqueId());
-                boolean success = pm.chargePlayer(player, memberFee);
-                if (success) {
-                    ChatBlock.sendMessage(cp, lang("fee.collected", cp, CurrencyFormat.format(memberFee)));
+                BankServiceResult result = plugin.getClanBankService().depositFromPlayer(operationId, player, clan,
+                        new BankOperator(cp, pm.playerGetMoney(player)), Cause.MEMBER_FEE, memberFee);
 
-                    clan.deposit(new BankOperator(cp, pm.playerGetMoney(player)), Cause.MEMBER_FEE, memberFee);
-                } else {
+                if (economyStorage.tryClaim(economyGroup, EconomyTaskType.MEMBER_FEE, claimDate, subjectKey)
+                        != EconomyClaimResult.CLAIMED) {
+                    continue;
+                }
+
+                if (result.getResponse() == EconomyResponse.SUCCESS) {
+                    ChatBlock.sendMessage(cp, lang("fee.collected", cp, CurrencyFormat.format(memberFee)));
+                } else if (result.getResponse() == EconomyResponse.NOT_ENOUGH_MONEY) {
                     clan.removePlayerFromClan(cp.getUniqueId());
                     clan.addBb(lang("bb.fee.player.kicked", cp.getName()));
+                } else {
+                    plugin.getLogger().warning("Member fee was not collected: operation_id=" + operationId
+                            + " clan=" + clan.getTag() + " player=" + cp.getName()
+                            + " response=" + result.getResponse());
                 }
             }
         } 

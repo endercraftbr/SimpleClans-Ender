@@ -47,7 +47,7 @@ public class ToggleCommand extends BaseCommand {
             toggle(player, "depositon", "depositoff", clan.isAllowDeposit(),
                     clan::setAllowDeposit);
 
-            storage.updateClan(clan);
+            storage.saveClanBankSettings(clan);
         }
 
         @Subcommand("%fee")
@@ -58,7 +58,7 @@ public class ToggleCommand extends BaseCommand {
             toggle(player, "feeon", "feeoff", clan.isMemberFeeEnabled(),
                     clan::setMemberFeeEnabled);
 
-            storage.updateClan(clan);
+            storage.saveClanBankSettings(clan);
         }
 
         @Subcommand("%withdraw")
@@ -69,7 +69,7 @@ public class ToggleCommand extends BaseCommand {
             toggle(player, "withdrawon", "withdrawoff", clan.isAllowWithdraw(),
                     clan::setAllowWithdraw);
 
-            storage.updateClan(clan);
+            storage.saveClanBankSettings(clan);
         }
     }
 

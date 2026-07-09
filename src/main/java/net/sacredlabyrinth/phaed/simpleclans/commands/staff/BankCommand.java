@@ -5,18 +5,17 @@ import co.aikar.commands.annotation.*;
 import net.sacredlabyrinth.phaed.simpleclans.ChatBlock;
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.EconomyResponse;
+import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.commands.ClanInput;
+import net.sacredlabyrinth.phaed.simpleclans.economy.ClanBankService;
 import net.sacredlabyrinth.phaed.simpleclans.events.ClanBalanceUpdateEvent;
-import net.sacredlabyrinth.phaed.simpleclans.loggers.BankLogger;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankOperator;
 import net.sacredlabyrinth.phaed.simpleclans.managers.PermissionsManager;
 import net.sacredlabyrinth.phaed.simpleclans.utils.CurrencyFormat;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import static net.md_5.bungee.api.ChatColor.RED;
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
-import static org.bukkit.ChatColor.AQUA;
 
 @CommandAlias("%clan")
 @Conditions("%basic_conditions")
@@ -32,7 +31,8 @@ public class BankCommand extends BaseCommand {
     @Description("{@@command.description.bank.admin.status}")
     public void status(CommandSender sender, @Name("clan") ClanInput clanInput) {
         Clan clan = clanInput.getClan();
-        ChatBlock.sendMessage(sender, lang("clan.admin.balance", sender, clan.getName(), clan.getBalanceFormatted()));
+        double balance = SimpleClans.getInstance().getStorageManager().getLiveClanBalance(clan);
+        ChatBlock.sendMessage(sender, lang("clan.admin.balance", sender, clan.getName(), CurrencyFormat.format(balance)));
     }
 
     @Subcommand("%take")
@@ -44,7 +44,9 @@ public class BankCommand extends BaseCommand {
         amount = Math.abs(amount);
         BankOperator operator = new BankOperator(sender, sender instanceof Player ? permissions.playerGetMoney((Player) sender) : 0);
 
-        EconomyResponse economyResponse = clan.withdraw(operator, ClanBalanceUpdateEvent.Cause.COMMAND, amount);
+        ClanBankService bankService = SimpleClans.getInstance().getClanBankService();
+        EconomyResponse economyResponse = bankService.withdrawFromClan(bankService.newOperationId(), clan, operator,
+                ClanBalanceUpdateEvent.Cause.COMMAND, amount).getResponse();
         switch (economyResponse) {
             case SUCCESS:
                 ChatBlock.sendMessage(sender, lang("clan.admin.take", sender, CurrencyFormat.format(amount), clan.getName()));
@@ -65,7 +67,9 @@ public class BankCommand extends BaseCommand {
         amount = Math.abs(amount);
         BankOperator operator = new BankOperator(sender, sender instanceof Player ? permissions.playerGetMoney((Player) sender) : 0);
 
-        EconomyResponse economyResponse = clan.deposit(operator, ClanBalanceUpdateEvent.Cause.COMMAND, amount);
+        ClanBankService bankService = SimpleClans.getInstance().getClanBankService();
+        EconomyResponse economyResponse = bankService.depositToClan(bankService.newOperationId(), clan, operator,
+                ClanBalanceUpdateEvent.Cause.COMMAND, amount, false).getResponse();
         if (economyResponse == EconomyResponse.SUCCESS) {
             ChatBlock.sendMessage(sender, lang("clan.admin.give", sender, CurrencyFormat.format(amount), clan.getName()));
             clan.addBb(sender.getName(), lang("bb.clan.give", sender, CurrencyFormat.format(amount), sender.getName()));
@@ -81,7 +85,9 @@ public class BankCommand extends BaseCommand {
         amount = Math.abs(amount);
         BankOperator operator = new BankOperator(sender, sender instanceof Player ? permissions.playerGetMoney((Player) sender) : 0);
 
-        EconomyResponse response = clan.setBalance(operator, ClanBalanceUpdateEvent.Cause.COMMAND, BankLogger.Operation.SET, amount);
+        ClanBankService bankService = SimpleClans.getInstance().getClanBankService();
+        EconomyResponse response = bankService.setClanBalance(bankService.newOperationId(), clan, operator,
+                ClanBalanceUpdateEvent.Cause.COMMAND, amount).getResponse();
         if (response == EconomyResponse.SUCCESS) {
             ChatBlock.sendMessage(sender, lang("clan.admin.set", sender, clan.getName(), CurrencyFormat.format(amount)));
             clan.addBb(sender.getName(), lang("bb.clan.set", sender, CurrencyFormat.format(amount), sender.getName()));

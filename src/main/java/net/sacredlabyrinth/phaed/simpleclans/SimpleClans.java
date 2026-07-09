@@ -7,6 +7,8 @@ import net.sacredlabyrinth.phaed.simpleclans.language.LanguageResource;
 import net.sacredlabyrinth.phaed.simpleclans.listeners.*;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankLogger;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.CSVBankLogger;
+import net.sacredlabyrinth.phaed.simpleclans.loggers.CompositeBankLogger;
+import net.sacredlabyrinth.phaed.simpleclans.loggers.DatabaseBankLogger;
 import net.sacredlabyrinth.phaed.simpleclans.managers.*;
 import net.sacredlabyrinth.phaed.simpleclans.managers.broadcast.GlobalBroadcastService;
 import net.sacredlabyrinth.phaed.simpleclans.migrations.BbMigration;
@@ -17,6 +19,7 @@ import net.sacredlabyrinth.phaed.simpleclans.proxy.NoOpProxyManager;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.ProxyManager;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.RedisManager;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.SyncMethod;
+import net.sacredlabyrinth.phaed.simpleclans.economy.ClanBankService;
 import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyTaskGate;
 import net.sacredlabyrinth.phaed.simpleclans.tasks.*;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryController;
@@ -74,6 +77,7 @@ public class SimpleClans extends JavaPlugin {
     private static final Pattern ACF_PLACEHOLDER_PATTERN = Pattern.compile("\\{(?<key>[a-zA-Z]+?)}");
 
     private BankLogger bankLogger;
+    private ClanBankService clanBankService;
     private TagValidator tagValidator;
 
     /**
@@ -135,7 +139,9 @@ public class SimpleClans extends JavaPlugin {
         registerEvents();
         permissionsManager.loadPermissions();
         commandManager = new SCCommandManager(this);
-        bankLogger = new CSVBankLogger(this);
+        bankLogger = new CompositeBankLogger(new CSVBankLogger(this), new DatabaseBankLogger(this));
+        clanBankService = new ClanBankService(this);
+        clanBankService.recoverPendingOperations();
 
         tagValidator = new TagValidator(settingsManager, permissionsManager);
 
@@ -227,6 +233,9 @@ public class SimpleClans extends JavaPlugin {
         }
         if (getLeagueManager().isEnabled()) {
             new LeagueTask().start();
+        }
+        if (getSettingsManager().is(ECONOMY_BANK_HISTORY_ENABLED)) {
+            new BankHistoryCleanupTask().start();
         }
     }
 
@@ -328,6 +337,10 @@ public class SimpleClans extends JavaPlugin {
 
     public BankLogger getBankLogger() {
         return bankLogger;
+    }
+
+    public ClanBankService getClanBankService() {
+        return clanBankService;
     }
 
     /**

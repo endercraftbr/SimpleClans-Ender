@@ -81,6 +81,10 @@ public class Flags {
         flags.add(key, gson.toJsonTree(object));
     }
 
+    public void remove(@NotNull String key) {
+        flags.remove(key);
+    }
+
     public String toJSONString() {
         return flags.toString();
     }

@@ -204,7 +204,7 @@ public final class BungeeManager implements ProxyManager, PluginMessageListener 
 
     @Override
     public void sendUpdate(Clan clan) {
-        forwardToAllServers(UPDATE_CLAN_CHANNEL, gson.toJson(clan));
+        forwardToAllServers(UPDATE_CLAN_CHANNEL, clan.getTag());
     }
 
     @Override

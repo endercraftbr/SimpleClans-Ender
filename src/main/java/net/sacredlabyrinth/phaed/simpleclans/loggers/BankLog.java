@@ -7,6 +7,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
@@ -27,15 +28,22 @@ public class BankLog {
     private final BankLogger.Operation operation;
     private final ClanBalanceUpdateEvent.Cause cause;
     private final double amount;
+    private final double balanceBefore;
+    private final double balanceAfter;
+    private final Instant createdAt;
 
     public BankLog(@NotNull BankOperator operator, @NotNull Clan clan, @NotNull EconomyResponse economyResponse,
-                   @NotNull BankLogger.Operation operation, ClanBalanceUpdateEvent.Cause cause, double amount) {
+                   @NotNull BankLogger.Operation operation, ClanBalanceUpdateEvent.Cause cause, double amount,
+                   double balanceBefore) {
         this.operator = operator;
         this.clan = clan;
         this.economyResponse = economyResponse;
         this.operation = operation;
         this.cause = cause;
         this.amount = amount;
+        this.balanceBefore = balanceBefore;
+        this.balanceAfter = clan.getBalance();
+        this.createdAt = Instant.now();
     }
 
     public static List<String> getHeader() {
@@ -45,7 +53,7 @@ public class BankLog {
 
     public List<String> getValues() {
         List<String> values = new ArrayList<>();
-        values.add(dateFormat.format(new Date()));
+        values.add(dateFormat.format(Date.from(createdAt)));
         values.add(operator.getName());
         values.add(clan.getName());
         values.add(economyResponse.name());
@@ -53,7 +61,7 @@ public class BankLog {
         values.add(cause.name());
         values.add(decimalFormat.format(operator.getBalance()));
         values.add(decimalFormat.format(amount));
-        values.add(decimalFormat.format(clan.getBalance()));
+        values.add(decimalFormat.format(balanceAfter));
 
         return values;
     }
@@ -80,5 +88,18 @@ public class BankLog {
 
     public double getAmount() {
         return amount;
+    }
+
+    public double getBalanceBefore() {
+        return balanceBefore;
+    }
+
+    public double getBalanceAfter() {
+        return balanceAfter;
+    }
+
+    @NotNull
+    public Instant getCreatedAt() {
+        return createdAt;
     }
 }

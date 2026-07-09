@@ -195,7 +195,7 @@ public class ClanCommands extends BaseCommand {
             clan.setMemberFee(fee);
             clan.addBb(player.getName(), lang("bb.fee.set", CurrencyFormat.format(fee)));
             ChatBlock.sendMessage(player, lang("fee.set", player));
-            storage.updateClan(clan);
+            storage.saveClanBankSettings(clan);
         }
     }
 

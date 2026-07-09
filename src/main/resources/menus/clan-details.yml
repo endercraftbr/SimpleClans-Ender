@@ -142,13 +142,20 @@ items:
     material: GOLD_INGOT
     display-name: '&fBanco'
     lore:
+      - '&7Grupo: &b{economy_group}'
       - '&7Saldo: &b{balance}'
       - '&7Saque: &b{withdraw_status}'
       - '&7Depósito: &b{deposit_status}'
+      - '&7Clique esquerdo para ver histórico'
       - '&7Solte o item para alternar o status de saque'
       - '&7Clique com o botão direito para alternar o estado do depósito'
     lore-permission: bank.balance
     clicks:
+      LEFT:
+        permission: simpleclans.member.bank
+        lore-permission: bank.balance
+        actions:
+          - '[OPEN_FRAME] bank-history'
       DROP:
         permission: simpleclans.leader.withdraw-toggle
         verified-only: true

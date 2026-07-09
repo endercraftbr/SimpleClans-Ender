@@ -1,0 +1,42 @@
+title: '&7[{tag}] Histórico do Banco'
+size: 45
+list-controls: true
+templates:
+  history_entry_deposit:
+    material: EMERALD
+    display-name: '&a{tx_operation} &7- &b{tx_amount}'
+    lore:
+      - ''
+      - '&7Data: &b{tx_date}'
+      - '&7Operador: &b{tx_operator}'
+      - '&7Motivo: &b{tx_cause}'
+      - '&7Saldo anterior: &b{tx_balance_before}'
+      - '&7Novo saldo: &b{tx_balance}'
+      - ''
+  history_entry_withdraw:
+    material: REDSTONE
+    display-name: '&a{tx_operation} &7- &b{tx_amount}'
+    lore:
+      - ''
+      - '&7Data: &b{tx_date}'
+      - '&7Operador: &b{tx_operator}'
+      - '&7Motivo: &b{tx_cause}'
+      - '&7Saldo anterior: &b{tx_balance_before}'
+      - '&7Novo saldo: &b{tx_balance}'
+      - ''
+  history_entry_set:
+    material: ANVIL
+    display-name: '&a{tx_operation} &7- &b{tx_amount}'
+    lore:
+      - ''
+      - '&7Data: &b{tx_date}'
+      - '&7Operador: &b{tx_operator}'
+      - '&7Motivo: &b{tx_cause}'
+      - '&7Saldo anterior: &b{tx_balance_before}'
+      - '&7Novo saldo: &b{tx_balance}'
+      - ''
+  empty:
+    material: BARRIER
+    display-name: '&fSem transações'
+    lore:
+      - '&7Nenhuma transação registrada ainda.'

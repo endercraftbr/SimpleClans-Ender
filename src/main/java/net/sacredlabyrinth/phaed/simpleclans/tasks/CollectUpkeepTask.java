@@ -4,6 +4,7 @@ import net.sacredlabyrinth.phaed.simpleclans.EconomyResponse;
 import net.sacredlabyrinth.phaed.simpleclans.Helper;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyClaimResult;
+import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyStorage;
 import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyTaskType;
 import net.sacredlabyrinth.phaed.simpleclans.events.ClanBalanceUpdateEvent;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankOperator;
@@ -59,13 +60,21 @@ public class CollectUpkeepTask extends BukkitRunnable {
             }
 
             String economyGroup = plugin.getSyncSettingsManager().getEconomyGroupId();
-            if (plugin.getStorageManager().getEconomyStorage()
-                    .tryClaim(economyGroup, EconomyTaskType.UPKEEP, LocalDate.now(), clan.getTag())
+            LocalDate claimDate = LocalDate.now();
+            String operationId = "upkeep:" + economyGroup + ":" + claimDate + ":" + clan.getTag();
+            EconomyStorage economyStorage = plugin.getStorageManager().getEconomyStorage();
+            if (economyStorage.hasClaim(economyGroup, EconomyTaskType.UPKEEP, claimDate, clan.getTag())) {
+                return;
+            }
+
+            EconomyResponse response = plugin.getClanBankService().withdrawFromClan(operationId, clan,
+                    BankOperator.INTERNAL, ClanBalanceUpdateEvent.Cause.UPKEEP, upkeep).getResponse();
+
+            if (economyStorage.tryClaim(economyGroup, EconomyTaskType.UPKEEP, claimDate, clan.getTag())
                     != EconomyClaimResult.CLAIMED) {
                 return;
             }
 
-            EconomyResponse response = clan.withdraw(BankOperator.INTERNAL, ClanBalanceUpdateEvent.Cause.UPKEEP, upkeep);
             if (response == EconomyResponse.NOT_ENOUGH_BALANCE) {
                 clan.disband(null, true, false);
             }

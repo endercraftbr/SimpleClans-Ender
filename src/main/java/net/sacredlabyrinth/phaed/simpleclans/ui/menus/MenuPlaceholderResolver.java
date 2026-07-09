@@ -5,6 +5,7 @@ import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.managers.ClanManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
+import net.sacredlabyrinth.phaed.simpleclans.managers.SyncSettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -24,18 +25,22 @@ public final class MenuPlaceholderResolver {
     private static final String PAPI_CLASS = "me.clip.placeholderapi.PlaceholderAPI";
     private final SettingsManager settingsManager;
     private final ClanManager clanManager;
+    private final SyncSettingsManager syncSettingsManager;
     private @Nullable Method setPlaceholders;
 
     public MenuPlaceholderResolver() {
         SimpleClans plugin = SimpleClans.getInstance();
         this.settingsManager = plugin.getSettingsManager();
         this.clanManager = plugin.getClanManager();
+        this.syncSettingsManager = plugin.getSyncSettingsManager();
         this.setPlaceholders = loadPlaceholderApiMethod();
     }
 
-    MenuPlaceholderResolver(@Nullable SettingsManager settingsManager, @Nullable ClanManager clanManager) {
+    MenuPlaceholderResolver(@Nullable SettingsManager settingsManager, @Nullable ClanManager clanManager,
+                            @Nullable SyncSettingsManager syncSettingsManager) {
         this.settingsManager = settingsManager;
         this.clanManager = clanManager;
+        this.syncSettingsManager = syncSettingsManager;
         this.setPlaceholders = loadPlaceholderApiMethod();
     }
 
@@ -69,6 +74,9 @@ public final class MenuPlaceholderResolver {
         String result = text;
         if (result.contains("{server_name}") && settingsManager != null) {
             result = result.replace("{server_name}", settingsManager.getColored(SERVER_NAME));
+        }
+        if (result.contains("{economy_group}") && syncSettingsManager != null) {
+            result = result.replace("{economy_group}", syncSettingsManager.getEconomyGroupId());
         }
         result = result.replace("{player}", player.getName() != null ? player.getName() : "");
         result = result.replace("%player%", player.getName() != null ? player.getName() : "");

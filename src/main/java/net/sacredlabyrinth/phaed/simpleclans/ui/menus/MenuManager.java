@@ -195,7 +195,7 @@ public final class MenuManager {
                 "confirmation.yml", "warning.yml", "clan-details.yml", "clan-profile.yml", "player-details.yml",
                 "clan-list.yml", "roster.yml", "profile-roster.yml", "invite.yml", "leaderboard.yml", "coords.yml",
                 "allies.yml", "profile-allies.yml", "add-ally.yml", "rivals.yml", "profile-rivals.yml", "add-rival.yml", "ranks.yml",
-                "permissions.yml", "add-permission.yml", "league-ranking.yml", "league-history.yml",
+                "permissions.yml", "add-permission.yml", "league-ranking.yml", "league-history.yml", "bank-history.yml",
                 "league-clan-details.yml", "language-selector.yml", "staff-clan-list.yml",
                 "staff-clan-details.yml", "staff-player-list.yml", "staff-player-details.yml"
         };

@@ -77,6 +77,10 @@ public final class MenuFrameRegistry {
         register("clan-list", req -> new ClanListFrame(req.parent, req.viewer));
         register("leaderboard", req -> new LeaderboardFrame(req.viewer, req.parent));
         register("league-history", req -> new LeagueHistoryFrame(req.parent, req.viewer));
+        register("bank-history", req -> {
+            Clan clan = resolveClan(req);
+            return clan == null ? null : new BankHistoryFrame(req.parent, req.viewer, clan);
+        });
         register("league-ranking-monthly", req -> new LeagueRankingFrame(req.parent, req.viewer, LeaguePeriodType.MONTHLY));
         register("league-ranking-season", req -> new LeagueRankingFrame(req.parent, req.viewer, LeaguePeriodType.SEASON));
         register("league-ranking-history", req -> {

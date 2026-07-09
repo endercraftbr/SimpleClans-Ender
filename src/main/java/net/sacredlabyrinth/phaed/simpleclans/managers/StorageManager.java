@@ -2,6 +2,7 @@ package net.sacredlabyrinth.phaed.simpleclans.managers;
 
 import net.sacredlabyrinth.phaed.simpleclans.*;
 import net.sacredlabyrinth.phaed.simpleclans.economy.BalanceMutation;
+import net.sacredlabyrinth.phaed.simpleclans.economy.ClanBankState;
 import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyBalanceResult;
 import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyStorage;
 import net.sacredlabyrinth.phaed.simpleclans.events.ClanBalanceUpdateEvent;
@@ -248,6 +249,7 @@ public final class StorageManager {
         economyStorage = new EconomyStorage(this);
         economyStorage.createTables();
         economyStorage.migrateLegacyBalancesIfEmpty(plugin.getSyncSettingsManager().getEconomyGroupId());
+        economyStorage.migrateLegacyBankSettingsFromClans();
     }
 
     /**
@@ -267,6 +269,14 @@ public final class StorageManager {
 
     public boolean isUsingMysql() {
         return plugin.getSettingsManager().is(MYSQL_ENABLE);
+    }
+
+    public boolean existsColumn(String table, String column) {
+        return core.existsColumn(table, column);
+    }
+
+    public void executeSql(String sql) {
+        core.execute(sql);
     }
 
     public EconomyStorage getEconomyStorage() {
@@ -298,15 +308,41 @@ public final class StorageManager {
                 throw new IllegalArgumentException("Unknown balance mutation: " + mutation);
         }
 
-        if (result.isSuccess()) {
-            plugin.getProxyManager().sendUpdate(clan);
-        }
         return result;
     }
 
     private double loadClanBalance(String tag) {
         String economyGroup = plugin.getSyncSettingsManager().getEconomyGroupId();
         return economyStorage.getBalance(tag, economyGroup).orElse(0.0);
+    }
+
+    public double getLiveClanBalance(Clan clan) {
+        String economyGroup = plugin.getSyncSettingsManager().getEconomyGroupId();
+        economyStorage.ensureBankRow(clan.getTag(), economyGroup);
+        double balance = economyStorage.getBalance(clan.getTag(), economyGroup).orElse(0.0);
+        clan.setBalance(BankOperator.INTERNAL, ClanBalanceUpdateEvent.Cause.LOADING, BankLogger.Operation.SET, balance);
+        return balance;
+    }
+
+    public void applyClanBankStateToClan(Clan clan) {
+        String economyGroup = plugin.getSyncSettingsManager().getEconomyGroupId();
+        economyStorage.ensureBankRow(clan.getTag(), economyGroup);
+        ClanBankState state = economyStorage.getBankState(clan.getTag(), economyGroup)
+                .orElse(ClanBankState.defaults());
+        clan.setBalance(BankOperator.INTERNAL, ClanBalanceUpdateEvent.Cause.LOADING, BankLogger.Operation.SET,
+                state.getBalance());
+        clan.setAllowWithdraw(state.isAllowWithdraw());
+        clan.setAllowDeposit(state.isAllowDeposit());
+        clan.setMemberFee(state.getFeeValue());
+        clan.setMemberFeeEnabled(state.isFeeEnabled());
+    }
+
+    public void saveClanBankSettings(Clan clan) {
+        String economyGroup = plugin.getSyncSettingsManager().getEconomyGroupId();
+        economyStorage.updateBankSettings(clan.getTag(), economyGroup,
+                clan.isAllowWithdraw(), clan.isAllowDeposit(),
+                clan.isMemberFeeEnabled(), clan.getMemberFee());
+        plugin.getProxyManager().sendUpdate(clan);
     }
 
     /**
@@ -451,9 +487,6 @@ public final class StorageManager {
                         String ranksJson = res.getString("ranks");
                         long founded = res.getLong("founded");
                         long last_used = res.getLong("last_used");
-                        double balance = loadClanBalance(tag);
-                        double feeValue = res.getDouble("fee_value");
-                        boolean feeEnabled = res.getBoolean("fee_enabled");
                         ItemStack banner = YAMLSerializer.deserialize(res.getString("banner"), ItemStack.class);
 
                         if (founded == 0) {
@@ -477,12 +510,10 @@ public final class StorageManager {
                         clan.setPackedBb(packed_bb);
                         clan.setFounded(founded);
                         clan.setLastUsed(last_used);
-                        clan.setBalance(BankOperator.INTERNAL, ClanBalanceUpdateEvent.Cause.LOADING, BankLogger.Operation.SET, balance);
-                        clan.setMemberFee(feeValue);
-                        clan.setMemberFeeEnabled(feeEnabled);
                         clan.setRanks(Helper.ranksFromJson(ranksJson));
                         clan.setDefaultRank(Helper.defaultRankFromJson(ranksJson));
                         clan.setBanner(banner);
+                        applyClanBankStateToClan(clan);
 
                         out.add(clan);
                     } catch (Exception ex) {
@@ -525,9 +556,6 @@ public final class StorageManager {
                         String ranksJson = res.getString("ranks");
                         long founded = res.getLong("founded");
                         long last_used = res.getLong("last_used");
-                        double balance = loadClanBalance(tag);
-                        double feeValue = res.getDouble("fee_value");
-                        boolean feeEnabled = res.getBoolean("fee_enabled");
                         ItemStack banner = YAMLSerializer.deserialize(res.getString("banner"), ItemStack.class);
 
                         if (founded == 0) {
@@ -551,12 +579,10 @@ public final class StorageManager {
                         clan.setPackedBb(packed_bb);
                         clan.setFounded(founded);
                         clan.setLastUsed(last_used);
-                        clan.setBalance(BankOperator.INTERNAL, ClanBalanceUpdateEvent.Cause.LOADING, BankLogger.Operation.SET, balance);
-                        clan.setMemberFee(feeValue);
-                        clan.setMemberFeeEnabled(feeEnabled);
                         clan.setRanks(Helper.ranksFromJson(ranksJson));
                         clan.setDefaultRank(Helper.defaultRankFromJson(ranksJson));
                         clan.setBanner(banner);
+                        applyClanBankStateToClan(clan);
 
                         out = clan;
                     } catch (Exception ex) {
@@ -723,7 +749,7 @@ public final class StorageManager {
                                 clanReSync.setPackedBb(clanDB.getPackedBb());
                                 clanReSync.setFounded(clanDB.getFounded());
                                 clanReSync.setLastUsed(clanDB.getLastUsed());
-                                clanReSync.setBalance(BankOperator.INTERNAL, ClanBalanceUpdateEvent.Cause.LOADING, BankLogger.Operation.SET, clanDB.getBalance());
+                                applyClanBankStateToClan(clanReSync);
                                 cp.setClan(clanReSync);
                             } else {
                                 plugin.getClanManager().importClan(clanDB);
@@ -759,8 +785,7 @@ public final class StorageManager {
                                     + Helper.escapeQuotes(YAMLSerializer.serialize(clan.getBanner())) + "','"
         							+ Helper.escapeQuotes(Helper.ranksToJson(clan.getRanks(), clan.getDefaultRank())) + "','"
         							+ Helper.escapeQuotes(clan.getDescription())+ "',"
-        							+ (clan.isMemberFeeEnabled() ? 1 : 0) +","
-        							+ Helper.escapeQuotes(String.valueOf(clan.getMemberFee())) + ","
+        							+ "0,0,"
         							+ (clan.isVerified() ? 1 : 0) + ",'"
         							+ Helper.escapeQuotes(clan.getTag()) + "','"
         							+ Helper.escapeQuotes(clan.getColorTag()) + "','"
@@ -772,11 +797,11 @@ public final class StorageManager {
         							+ Helper.escapeQuotes(clan.getPackedRivals()) + "','"
         							+ Helper.escapeQuotes(clan.getPackedBb()) + "','"
         							+ Helper.escapeQuotes(clan.getCapeUrl()) + "','"
-        							+ Helper.escapeQuotes(clan.getFlags()) + "','"
+        							+ Helper.escapeQuotes(clan.getFlagsWithoutBankSettings()) + "','"
         							+ Helper.escapeQuotes(String.valueOf(clan.getBalance())) + "');";
         core.executeUpdate(query + values);
         economyStorage.ensureBankRow(clan.getTag(), plugin.getSyncSettingsManager().getEconomyGroupId());
-        plugin.getProxyManager().sendUpdate(clan);
+        saveClanBankSettings(clan);
     }
 
     /**
@@ -860,8 +885,8 @@ public final class StorageManager {
         statement.setString(1, Helper.ranksToJson(clan.getRanks(), clan.getDefaultRank()));
         statement.setString(2, YAMLSerializer.serialize(clan.getBanner()));
         statement.setString(3, clan.getDescription());
-        statement.setInt(4, clan.isMemberFeeEnabled() ? 1 : 0);
-        statement.setDouble(5, clan.getMemberFee());
+        statement.setInt(4, 0);
+        statement.setDouble(5, 0);
         statement.setInt(6, clan.isVerified() ? 1 : 0);
         statement.setString(7, clan.getTag());
         statement.setString(8, clan.getColorTag());
@@ -872,7 +897,7 @@ public final class StorageManager {
         statement.setString(13, clan.getPackedAllies());
         statement.setString(14, clan.getPackedRivals());
         statement.setString(15, clan.getPackedBb());
-        statement.setString(16, clan.getFlags());
+        statement.setString(16, clan.getFlagsWithoutBankSettings());
         statement.setString(17, Helper.tagKey(clan.getTag()));
     }
 

@@ -1,6 +1,7 @@
 package net.sacredlabyrinth.phaed.simpleclans.ui.menus;
 
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
+import net.sacredlabyrinth.phaed.simpleclans.managers.SyncSettingsManager;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.Test;
 
@@ -16,7 +17,7 @@ class MenuPlaceholderResolverTest {
 
     @Test
     void resolvesCustomContextPlaceholdersWithoutManagers() {
-        MenuPlaceholderResolver resolver = new MenuPlaceholderResolver(null, null);
+        MenuPlaceholderResolver resolver = new MenuPlaceholderResolver(null, null, null);
         Player player = mock(Player.class);
         MenuContext context = new MenuContext(player);
         context.putPlaceholder("position", "3");
@@ -28,8 +29,20 @@ class MenuPlaceholderResolverTest {
     }
 
     @Test
+    void resolvesEconomyGroupFromSyncSettings() {
+        SyncSettingsManager syncSettings = mock(SyncSettingsManager.class);
+        when(syncSettings.getEconomyGroupId()).thenReturn("oneblock");
+
+        MenuPlaceholderResolver resolver = new MenuPlaceholderResolver(null, null, syncSettings);
+        Player player = mock(Player.class);
+        MenuContext context = new MenuContext(player);
+
+        assertEquals("Grupo: oneblock", resolver.resolve("Grupo: {economy_group}", player, context));
+    }
+
+    @Test
     void resolvesClanStatsFromContextClanNotViewer() {
-        MenuPlaceholderResolver resolver = new MenuPlaceholderResolver(null, null);
+        MenuPlaceholderResolver resolver = new MenuPlaceholderResolver(null, null, null);
         Player player = mock(Player.class);
         Clan viewedClan = mock(Clan.class);
         when(viewedClan.getTag()).thenReturn("ABC");

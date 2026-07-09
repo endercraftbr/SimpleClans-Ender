@@ -169,12 +169,18 @@ economy:
     member-fee-enabled: false
     member-fee-last-minute-change-interval: 8
     max-member-fee: 200.0
+    # Maximum balance a clan bank can hold. Use -1 for unlimited.
+    max-bank-balance: -1
     upkeep: 200.0
     upkeep-enabled: false
     multiply-upkeep-by-clan-size: false
     charge-upkeep-only-if-member-fee-enabled: true
     bank-log:
         enable: true
+    bank-history:
+        enable: true
+        retention-days: 90
+        page-size: 21
 kill-weights:
     rival: 2.0
     civilian: 0.0
