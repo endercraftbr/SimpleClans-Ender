@@ -20,10 +20,13 @@ class MenuManagerTest {
             MenuDefinition main = MenuYamlParser.parse("main",
                     YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)));
 
-            assertEquals(27, main.getSize());
+            assertEquals(36, main.getSize());
             assertEquals("Clã", main.getTitle());
             assertTrue(main.getItems().containsKey("roster"));
             assertEquals(11, main.getItems().get("roster").getSlot());
+            assertTrue(main.getItems().containsKey("monthly"));
+            assertTrue(main.getItems().containsKey("season"));
+            assertTrue(main.getItems().containsKey("history"));
         } catch (Exception ex) {
             throw new AssertionError(ex);
         }
@@ -35,6 +38,21 @@ class MenuManagerTest {
             assertNotNull(in, "menus/_common.yml must be packaged for runtime copyDefaults");
             assertEquals("&7Carregando...", MenuYamlParser.parseCommon(
                     YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8))).get("loading"));
+        } catch (Exception ex) {
+            throw new AssertionError(ex);
+        }
+    }
+
+    @Test
+    void parsesBundledClanListOpensProfile() {
+        try (InputStream in = getClass().getClassLoader().getResourceAsStream("menus/clan-list.yml")) {
+            assertNotNull(in, "menus/clan-list.yml must be packaged");
+            MenuDefinition clanList = MenuYamlParser.parse("clan-list",
+                    YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)));
+            String action = clanList.getTemplate("clan_entry").clickBindings().values().iterator().next()
+                    .actions().get(0);
+
+            assertEquals("[OPEN_FRAME] clan-profile", action);
         } catch (Exception ex) {
             throw new AssertionError(ex);
         }

@@ -2,6 +2,7 @@ package net.sacredlabyrinth.phaed.simpleclans.ui.frames;
 
 import com.cryptomorin.xseries.XMaterial;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
+import net.sacredlabyrinth.phaed.simpleclans.league.LeagueDateFormat;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriod;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriodType;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePointBalance;
@@ -67,7 +68,7 @@ public class LeagueClanDetailsFrame extends HybridMenuFrame {
             entryContext.putPlaceholder("delta_signed", (delta >= 0 ? "+" : "") + delta);
             entryContext.putPlaceholder("balance_before", String.valueOf(balance.getBalanceBefore()));
             entryContext.putPlaceholder("balance_after", String.valueOf(balance.getBalanceAfter()));
-            entryContext.putPlaceholder("date", String.valueOf(entry.getCreatedAt()));
+            entryContext.putPlaceholder("date", LeagueDateFormat.formatDisplay(entry.getCreatedAt()));
             entryContext.putPlaceholder("reason", entry.getReason());
             entryContext.putPlaceholder("author", entry.getCreatedBy());
             entryContext.putPlaceholder("server", entry.getServerName());

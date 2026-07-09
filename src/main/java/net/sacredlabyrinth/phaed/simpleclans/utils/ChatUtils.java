@@ -1,5 +1,6 @@
 package net.sacredlabyrinth.phaed.simpleclans.utils;
 
+import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.*;
 import net.md_5.bungee.api.chat.ComponentBuilder.FormatRetention;
@@ -12,7 +13,13 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.PAGE_CLAN_NAME_COLOR;
+import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.TAG_BRACKET_COLOR;
+import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.TAG_BRACKET_LEFT;
+import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.TAG_BRACKET_RIGHT;
+import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.TAG_DEFAULT_COLOR;
 import static net.md_5.bungee.api.ChatColor.COLOR_CHAR;
+import static net.md_5.bungee.api.ChatColor.GRAY;
 import static net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND;
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
 
@@ -54,6 +61,25 @@ public class ChatUtils {
             text = matcher.appendTail(buffer).toString();
         }
         return ChatColor.translateAlternateColorCodes('&', text);
+    }
+
+    @NotNull
+    public static String formatClanLine(@NotNull net.sacredlabyrinth.phaed.simpleclans.Clan clan,
+                                        @NotNull SettingsManager settings) {
+        String bracketColor = settings.getColored(TAG_BRACKET_COLOR);
+        String bracketLeft = settings.getString(TAG_BRACKET_LEFT);
+        if (bracketLeft.isEmpty()) {
+            bracketLeft = "[";
+        }
+        String bracketRight = settings.getString(TAG_BRACKET_RIGHT);
+        if (bracketRight.isEmpty()) {
+            bracketRight = "]";
+        }
+        String nameColor = clan.isVerified() ? settings.getColored(PAGE_CLAN_NAME_COLOR) : GRAY.toString();
+        return bracketColor + bracketLeft
+                + settings.getColored(TAG_DEFAULT_COLOR) + clan.getColorTag()
+                + ChatColor.RESET + bracketColor + bracketRight
+                + " " + nameColor + clan.getName();
     }
 
     public static String stripColors(String text) {

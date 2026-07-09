@@ -83,6 +83,10 @@ public final class MenuPlaceholderResolver {
             result = result.replace("{clan_name}", clan.getName());
             result = result.replace("{tag}", clan.getTag());
             result = result.replace("{name}", clan.getName());
+            result = result.replace("{members}", String.valueOf(clan.getSize()));
+            result = result.replace("{allies_count}", String.valueOf(clan.getAllies().size()));
+            result = result.replace("{rivals_count}", String.valueOf(clan.getRivals().size()));
+            result = applyContextClanPapiPlaceholders(result, clan);
         }
 
         for (Map.Entry<String, String> entry : context.placeholders().entrySet()) {
@@ -92,6 +96,15 @@ public final class MenuPlaceholderResolver {
             }
         }
         return ChatUtils.parseColors(result);
+    }
+
+    @NotNull
+    private String applyContextClanPapiPlaceholders(@NotNull String text, @NotNull Clan clan) {
+        String result = text;
+        result = result.replace("%simpleclans_clan_size%", String.valueOf(clan.getSize()));
+        result = result.replace("%simpleclans_clan_allies_count%", String.valueOf(clan.getAllies().size()));
+        result = result.replace("%simpleclans_clan_rivals_count%", String.valueOf(clan.getRivals().size()));
+        return result;
     }
 
     @NotNull

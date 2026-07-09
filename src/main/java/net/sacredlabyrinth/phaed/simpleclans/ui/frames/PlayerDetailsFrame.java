@@ -48,6 +48,6 @@ public class PlayerDetailsFrame extends HybridMenuFrame {
     }
 
     private boolean isSameClan() {
-        return clan != null && clan.isMember(subject.getUniqueId());
+        return clan != null && clan.isMember(getViewer().getUniqueId());
     }
 }

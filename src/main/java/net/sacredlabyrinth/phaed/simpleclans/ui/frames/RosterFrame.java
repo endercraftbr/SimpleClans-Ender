@@ -21,17 +21,24 @@ public class RosterFrame extends HybridMenuFrame {
 
     private final Clan subject;
     private final boolean staff;
+    private final boolean includeManagementItems;
     private final List<ClanPlayer> allMembers;
     private final Paginator paginator;
 
     public RosterFrame(Player viewer, SCFrame parent, Clan subject) {
-        this(viewer, parent, subject, false);
+        this(viewer, parent, subject, "roster", true, false);
     }
 
     public RosterFrame(Player viewer, SCFrame parent, Clan subject, boolean staff) {
-        super(parent, viewer, "roster", SimpleClans.getInstance().getMenuManager().createViewerContext(viewer));
+        this(viewer, parent, subject, "roster", !staff, staff);
+    }
+
+    public RosterFrame(Player viewer, SCFrame parent, Clan subject, @NotNull String menuId,
+                       boolean includeManagementItems, boolean staff) {
+        super(parent, viewer, menuId, SimpleClans.getInstance().getMenuManager().createViewerContext(viewer));
         this.subject = subject;
         this.staff = staff;
+        this.includeManagementItems = includeManagementItems;
         context.setClan(subject);
         context.putPlaceholder("clan_name", ChatUtils.stripColors(subject.getColorTag()));
 
@@ -43,7 +50,7 @@ public class RosterFrame extends HybridMenuFrame {
     @Override
     public void createComponents() {
         Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
-        if (!staff) {
+        if (includeManagementItems && !staff) {
             addConfiguredItems();
         }
 

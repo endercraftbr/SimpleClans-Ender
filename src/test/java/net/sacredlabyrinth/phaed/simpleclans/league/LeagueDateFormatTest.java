@@ -27,6 +27,18 @@ class LeagueDateFormatTest {
     }
 
     @Test
+    void formatsDisplayDateTime() {
+        String formatted = LeagueDateFormat.formatDisplay(LocalDateTime.of(2026, 7, 3, 23, 48));
+
+        assertEquals("03/07/2026 23:48", formatted);
+    }
+
+    @Test
+    void formatsDisplayNullAsDash() {
+        assertEquals("-", LeagueDateFormat.formatDisplay(null));
+    }
+
+    @Test
     void rejectsIsoFormat() {
         assertThrows(DateTimeParseException.class, () -> LeagueDateFormat.parse("2026-07-03T19:10"));
     }

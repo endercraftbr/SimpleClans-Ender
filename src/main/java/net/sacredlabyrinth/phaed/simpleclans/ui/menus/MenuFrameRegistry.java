@@ -52,9 +52,17 @@ public final class MenuFrameRegistry {
             Clan clan = resolveClan(req);
             return clan == null ? null : new RosterFrame(req.viewer, req.parent, clan);
         });
+        register("profile-roster", req -> {
+            Clan clan = resolveClan(req);
+            return clan == null ? null : new RosterFrame(req.viewer, req.parent, clan, "profile-roster", false, false);
+        });
         register("clan-details", req -> {
             Clan clan = resolveClan(req);
-            return clan == null ? null : new ClanDetailsFrame(req.parent, req.viewer, clan);
+            return clan == null ? null : ClanFrameFactory.createClanDetailsFrame(req.parent, req.viewer, clan);
+        });
+        register("clan-profile", req -> {
+            Clan clan = resolveClan(req);
+            return clan == null ? null : ClanFrameFactory.createClanProfileFrame(req.parent, req.viewer, clan);
         });
         register("staff-clan-details", req -> {
             Clan clan = req.context.getClan();
@@ -68,7 +76,6 @@ public final class MenuFrameRegistry {
                 req.viewer, req.parent, req.context.getTargetPlayer()));
         register("clan-list", req -> new ClanListFrame(req.parent, req.viewer));
         register("leaderboard", req -> new LeaderboardFrame(req.viewer, req.parent));
-        register("league", req -> new LeagueFrame(req.parent, req.viewer));
         register("league-history", req -> new LeagueHistoryFrame(req.parent, req.viewer));
         register("league-ranking-monthly", req -> new LeagueRankingFrame(req.parent, req.viewer, LeaguePeriodType.MONTHLY));
         register("league-ranking-season", req -> new LeagueRankingFrame(req.parent, req.viewer, LeaguePeriodType.SEASON));
@@ -102,30 +109,46 @@ public final class MenuFrameRegistry {
         register("language-selector", req -> new LanguageSelectorFrame(req.parent, req.viewer));
         register("pending-invites", req -> new PendingInvitesFrame(req.parent, req.viewer));
         register("staff", req -> new net.sacredlabyrinth.phaed.simpleclans.ui.frames.staff.StaffFrame(req.parent, req.viewer));
-        register("invite", req -> new InviteFrame(req.parent, req.viewer));
+        register("invite", req -> {
+            Clan clan = resolveClan(req);
+            return clan == null || !ClanFrameFactory.isClanMember(clan, req.viewer)
+                    ? null : new InviteFrame(req.parent, req.viewer);
+        });
         register("coords", req -> {
             Clan clan = resolveClan(req);
-            return clan == null ? null : new CoordsFrame(req.viewer, req.parent, clan);
+            return clan == null || !ClanFrameFactory.isClanMember(clan, req.viewer)
+                    ? null : new CoordsFrame(req.viewer, req.parent, clan);
         });
         register("allies", req -> {
             Clan clan = resolveClan(req);
             return clan == null ? null : new AlliesFrame(req.viewer, req.parent, clan);
         });
+        register("profile-allies", req -> {
+            Clan clan = resolveClan(req);
+            return clan == null ? null : new AlliesFrame(req.viewer, req.parent, clan, "profile-allies", false);
+        });
         register("rivals", req -> {
             Clan clan = resolveClan(req);
             return clan == null ? null : new RivalsFrame(req.viewer, req.parent, clan);
         });
+        register("profile-rivals", req -> {
+            Clan clan = resolveClan(req);
+            return clan == null ? null : new RivalsFrame(req.viewer, req.parent, clan, "profile-rivals", false);
+        });
         register("add-ally", req -> {
             Clan clan = resolveClan(req);
-            return clan == null ? null : new AddAllyFrame(req.parent, req.viewer, clan);
+            return clan == null || !ClanFrameFactory.isClanMember(clan, req.viewer)
+                    ? null : new AddAllyFrame(req.parent, req.viewer, clan);
         });
         register("add-rival", req -> {
             Clan clan = resolveClan(req);
-            return clan == null ? null : new AddRivalFrame(req.parent, req.viewer, clan);
+            return clan == null || !ClanFrameFactory.isClanMember(clan, req.viewer)
+                    ? null : new AddRivalFrame(req.parent, req.viewer, clan);
         });
         register("ranks", req -> {
             Clan clan = resolveClan(req);
-            return clan == null ? null : new RanksFrame(req.parent, req.viewer, clan, req.context.getTargetPlayer());
+            return clan == null || !ClanFrameFactory.isClanMember(clan, req.viewer)
+                    ? null : new RanksFrame(req.parent, req.viewer, clan, req.context.getTargetPlayer());
         });
         register("staff-clan-list-all", req -> new net.sacredlabyrinth.phaed.simpleclans.ui.frames.staff.ClanListFrame(
                 req.parent, req.viewer, Type.ALL, null));

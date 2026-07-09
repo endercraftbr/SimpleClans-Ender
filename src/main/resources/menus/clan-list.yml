@@ -11,4 +11,4 @@ templates:
       - '&7Membros: &b{members}'
     click: LEFT
     actions:
-      - '[OPEN_FRAME] clan-details'
+      - '[OPEN_FRAME] clan-profile'

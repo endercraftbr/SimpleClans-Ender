@@ -110,6 +110,7 @@ public class InventoryDrawer {
                 ArrayList<String> newLore = new ArrayList<>();
                 for (String line : oldLore) {
                     if (line.isEmpty()) {
+                        newLore.add(" ");
                         continue;
                     }
                     WordWrapper wrapper = new WordWrapper(line, plugin.getSettingsManager().getInt(LORE_LENGTH));

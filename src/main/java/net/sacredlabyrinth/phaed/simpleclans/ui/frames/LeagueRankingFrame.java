@@ -2,6 +2,7 @@ package net.sacredlabyrinth.phaed.simpleclans.ui.frames;
 
 import com.cryptomorin.xseries.XMaterial;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
+import net.sacredlabyrinth.phaed.simpleclans.league.LeagueDateFormat;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueException;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriod;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriodType;
@@ -83,8 +84,7 @@ public class LeagueRankingFrame extends HybridMenuFrame {
             entryContext.putPlaceholder("clan_name", standing.getClanNameSnapshot());
             entryContext.putPlaceholder("points", String.valueOf(standing.getPoints()));
             entryContext.putPlaceholder("entries", String.valueOf(standing.getEntryCount()));
-            entryContext.putPlaceholder("tiebreaker", standing.getTieBreakerAt() == null
-                    ? "-" : standing.getTieBreakerAt().toString());
+            entryContext.putPlaceholder("tiebreaker", LeagueDateFormat.formatDisplay(standing.getTieBreakerAt()));
             entryContext.setLeagueClanTag(standing.getClanTag());
             SCComponent component = menuManager.getComponentFactory()
                     .buildTemplate(menu(), "clan_entry", slot, this, getViewer(), entryContext);

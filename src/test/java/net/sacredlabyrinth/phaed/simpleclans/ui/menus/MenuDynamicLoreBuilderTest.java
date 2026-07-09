@@ -66,14 +66,14 @@ class MenuDynamicLoreBuilderTest {
     }
 
     @Test
-    void parsesBundledLeagueMenuRewardLore() throws Exception {
-        try (java.io.InputStream in = getClass().getClassLoader().getResourceAsStream("menus/league.yml")) {
-            assertTrue(in != null, "menus/league.yml must be packaged");
-            MenuDefinition menu = MenuYamlParser.parse("league",
+    void parsesBundledMainMenuRewardLore() throws Exception {
+        try (java.io.InputStream in = getClass().getClassLoader().getResourceAsStream("menus/main.yml")) {
+            assertTrue(in != null, "menus/main.yml must be packaged");
+            MenuDefinition menu = MenuYamlParser.parse("main",
                     org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
                             new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)));
 
-            assertEquals("&aPREMIAÇÕES", menu.getRewardLore().get("header"));
+            assertEquals("&a&lPREMIAÇÕES", menu.getRewardLore().get("header"));
             assertTrue(menu.getItems().get("monthly").lore().contains("{league_rewards}"));
             assertTrue(menu.getItems().get("history").getDynamicLore() == null);
         }

@@ -1,0 +1,15 @@
+title: '&7Membros de {clan_name}'
+size: 45
+list-controls: true
+templates:
+  member_entry:
+    material: PLAYER_HEAD
+    display-name: '&e{player_name}'
+    lore:
+      - '&8ᴍᴇᴍʙʀᴏ'
+      - ''
+      - '&7Integrante deste clã.'
+    lore-permission: simpleclans.anyone.lookup
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] player-details'

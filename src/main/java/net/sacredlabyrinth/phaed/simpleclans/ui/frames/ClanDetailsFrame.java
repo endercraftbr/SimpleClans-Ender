@@ -43,7 +43,7 @@ public class ClanDetailsFrame extends HybridMenuFrame {
             add(Components.getPanelComponent(slot));
         }
         add(Components.getBackComponent(getParent(), 49, getViewer()));
-        add(Components.getClanComponent(this, getViewer(), clan, 13, false));
+        add(Components.getClanComponent(this, getViewer(), clan, 13, false, "clan-details"));
         populatePlaceholders();
         addConfiguredItems();
         adjustVerifyItem();

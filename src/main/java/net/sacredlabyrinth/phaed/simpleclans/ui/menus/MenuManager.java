@@ -102,6 +102,7 @@ public final class MenuManager {
     public MenuContext createViewerContext(@NotNull Player viewer) {
         MenuContext context = new MenuContext(viewer);
         context.setClan(plugin.getClanManager().getCreateClanPlayer(viewer.getUniqueId()).getClan());
+        MenuLeaguePlaceholderSupplier.populate(context, plugin.getLeagueManager(), context.getClan(), getCommon("none"));
         return context;
     }
 
@@ -190,10 +191,10 @@ public final class MenuManager {
 
     private void copyBundledMenusFromResources() {
         String[] knownMenus = {
-                "_common.yml", "main.yml", "staff.yml", "league.yml", "pending-invites.yml",
-                "confirmation.yml", "warning.yml", "clan-details.yml", "player-details.yml",
-                "clan-list.yml", "roster.yml", "invite.yml", "leaderboard.yml", "coords.yml",
-                "allies.yml", "add-ally.yml", "rivals.yml", "add-rival.yml", "ranks.yml",
+                "_common.yml", "main.yml", "staff.yml", "pending-invites.yml",
+                "confirmation.yml", "warning.yml", "clan-details.yml", "clan-profile.yml", "player-details.yml",
+                "clan-list.yml", "roster.yml", "profile-roster.yml", "invite.yml", "leaderboard.yml", "coords.yml",
+                "allies.yml", "profile-allies.yml", "add-ally.yml", "rivals.yml", "profile-rivals.yml", "add-rival.yml", "ranks.yml",
                 "permissions.yml", "add-permission.yml", "league-ranking.yml", "league-history.yml",
                 "league-clan-details.yml", "language-selector.yml", "staff-clan-list.yml",
                 "staff-clan-details.yml", "staff-player-list.yml", "staff-player-details.yml"

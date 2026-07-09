@@ -111,10 +111,10 @@ public final class MenuDynamicLoreBuilder {
 
     @NotNull
     private Map<String, String> getRewardLoreTemplates() {
-        MenuDefinition leagueMenu = menuManager.getMenu("league");
-        if (leagueMenu == null) {
+        MenuDefinition mainMenu = menuManager.getMenu("main");
+        if (mainMenu == null) {
             return Collections.emptyMap();
         }
-        return leagueMenu.getRewardLore();
+        return mainMenu.getRewardLore();
     }
 }

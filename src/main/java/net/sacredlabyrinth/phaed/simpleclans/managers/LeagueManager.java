@@ -18,6 +18,7 @@ import net.sacredlabyrinth.phaed.simpleclans.league.LeagueRewardRunner;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueScope;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueStanding;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueStorage;
+import org.jetbrains.annotations.Nullable;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -144,6 +145,17 @@ public final class LeagueManager {
         }
         storage.updatePeriodStatus(period.getId(), LeaguePeriodStatus.CLOSED, now(), closedBy);
         publishPeriod(period);
+    }
+
+    @Nullable
+    public LeaguePeriod findOpenPeriod(LeaguePeriodType type) {
+        if (!enabled) {
+            return null;
+        }
+        if (type == LeaguePeriodType.MONTHLY) {
+            return ensureCurrentMonthlyPeriod();
+        }
+        return storage.findActiveSeason(now());
     }
 
     public LeaguePeriod resolvePeriod(LeaguePeriodType type, String slug) throws LeagueException {

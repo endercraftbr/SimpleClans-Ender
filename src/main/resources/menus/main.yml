@@ -1,5 +1,10 @@
 title: Clã
-size: 27
+size: 36
+reward-lore:
+  empty: '&cNenhuma premiação disponível'
+  header: '&a&lPREMIAÇÕES'
+  line: '&6{position}º lugar &f| &a{reward}'
+  default: '&7Prêmio'
 items:
   language_selector:
     slot: 7
@@ -10,8 +15,12 @@ items:
     hide-attributes: false
     display-name: '&bIdioma'
     lore:
+      - '&8ɪᴅɪᴏᴍᴀ'
+      - ''
       - '&7Clique para selecionar seu idioma.'
       - '&7Clique com o botão direito para ajudar a traduzir.'
+      - ''
+      - '&a&lCLIQUE &apara selecionar'
     conditions:
       - setting:language-selector
     clicks:
@@ -25,9 +34,14 @@ items:
   my_clan:
     slot: 10
     material: CLAN_BANNER
-    display-name: '&bMeu clã'
+    display-name: '&aMeu Clã'
     lore:
-      - '&7Clique para abrir o menu do seu clã.'
+      - '&8ᴍᴇᴜ ᴄʟã'
+      - ''
+      - '&7Gerencie as configurações e'
+      - '&7recursos do seu clã.'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
     conditions:
       - has_clan
     permission: simpleclans.member.profile
@@ -37,9 +51,15 @@ items:
   roster:
     slot: 11
     material: PLAYER_HEAD
-    display-name: '&bMembros'
+    display-name: '&aMembros do Clan'
     lore:
-      - '&7Clique para ver os membros do seu clã.'
+      - '&8ᴍᴇᴍʙʀᴏꜱ'
+      - ''
+      - '&fVeja os integrantes do clan.'
+      - ''
+      - '&fMembros: &b%simpleclans_clan_size%'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
     conditions:
       - has_clan
     permission: simpleclans.member.roster
@@ -49,21 +69,53 @@ items:
   create_clan:
     slot: 12
     material: BOOK
-    display-name: '&bCriar um clã'
+    display-name: '&aCriar um Clã'
     lore:
-      - '&7Clique para criar o seu clã.'
+      - '&8ᴄʀɪᴀʀ ᴄʟã'
+      - ''
+      - '&7Crie um novo clã e convide'
+      - '&7seus amigos para jogar juntos.'
+      - ''
+      - '&a&lCLIQUE &apara criar'
     conditions:
       - no_clan
     permission: simpleclans.leader.create
     click: LEFT
     actions:
       - '[SUBCOMMAND] create'
-  leaderboard:
+  monthly:
     slot: 12
-    material: PAINTING
-    display-name: '&bRanking'
+    material: DIAMOND_SWORD
+    glow: true
+    display-name: '&d&lLiga Mensal'
     lore:
-      - '&7Clique para ver o ranking.'
+      - '&eTemporada Atual: &c{league_monthly_period_name}'
+      - '&fDispute eventos de clãs e suba no ranking mensal.'
+      - ''
+      - '&f| Clans participando: &c{league_monthly_participants}'
+      - '&f| Melhor clan: &c{league_monthly_leader_name}'
+      - ''
+      - '{league_rewards}'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
+    dynamic-lore: league-rewards-monthly
+    conditions:
+      - has_clan
+    permission: simpleclans.anyone.league
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] league-ranking-monthly'
+  leaderboard:
+    slot: 15
+    material: PAINTING
+    display-name: '&eRanking'
+    lore:
+      - '&8ʀᴀɴᴋɪɴɢ'
+      - ''
+      - '&7Veja os melhores jogadores'
+      - '&7e clãs do servidor.'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
     conditions:
       - has_clan
     permission: simpleclans.anyone.leaderboard
@@ -73,55 +125,101 @@ items:
   pending_invites:
     slot: 14
     material: PAPER
-    display-name: '&bConvites'
+    display-name: '&eConvites'
     lore:
-      - '&7Clique para ver seus convites.'
+      - '&8ᴄᴏɴᴠɪᴛᴇꜱ'
+      - ''
+      - '&7Veja os convites pendentes'
+      - '&7para entrar em um clã.'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
     conditions:
       - no_clan
     click: LEFT
     actions:
       - '[OPEN_FRAME] pending-invites'
-  clan_list:
+  season:
     slot: 14
-    material: PURPLE_BANNER
-    display-name: '&bLista de clãs'
+    material: NETHERITE_SWORD
+    glow: true
+    display-name: '&d&lEnder Liga'
     lore:
-      - '&7Clique para ver a lista de clãs.'
+      - '&eTemporada Atual: &c{league_season_period_name}'
+      - '&fGanhe eventos de clans e suba o seu nível na liga.'
+      - ''
+      - '&f| Clans participando: &c{league_season_participants}'
+      - '&f| Melhor clan: &c{league_season_leader_name}'
+      - ''
+      - '{league_rewards}'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
+    dynamic-lore: league-rewards-season
+    conditions:
+      - has_clan
+    permission: simpleclans.anyone.league
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] league-ranking-season'
+  clan_list:
+    slot: 13
+    material: PURPLE_BANNER
+    display-name: '&dLista de Clãs'
+    lore:
+      - '&8ʟɪꜱᴛᴀ'
+      - ''
+      - '&7Explore todos os clãs'
+      - '&7registrados no servidor.'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
     conditions:
       - has_clan
     permission: simpleclans.anyone.list
     click: LEFT
     actions:
       - '[OPEN_FRAME] clan-list'
-  league:
-    slot: 15
-    material: EMERALD
-    display-name: '&bLiga de clãs'
-    lore:
-      - '&7Clique para ver os rankings da liga.'
-    conditions:
-      - has_clan
-    permission: simpleclans.anyone.league
-    click: LEFT
-    actions:
-      - '[OPEN_FRAME] league'
   other_commands:
     slot: 16
     material: BOOK
-    display-name: '&bComandos'
+    display-name: '&eComandos'
     lore:
-      - '&7Clique para ver os comandos de clã.'
+      - '&8ᴄᴏᴍᴀɴᴅᴏꜱ'
+      - ''
+      - '&7Veja a lista de comandos'
+      - '&7disponíveis para clãs.'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
     conditions:
       - has_clan
     click: LEFT
     actions:
       - '[SUBCOMMAND] help'
+  history:
+    slot: 33
+    material: CLOCK
+    display-name: '&eHistórico da Liga'
+    lore:
+      - '&8ʜɪꜱᴛóʀɪᴄᴏ'
+      - ''
+      - '&7Veja o histórico de ligas passadas.'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
+    conditions:
+      - has_clan
+    permission: simpleclans.anyone.league
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] league-history'
   staff:
     slot: 26
     material: COMMAND_BLOCK
-    display-name: '&bEquipe'
+    display-name: '&cEquipe'
     lore:
-      - '&7Clique para abrir o menu da equipe.'
+      - '&8ꜱᴛᴀꜰꜰ'
+      - ''
+      - '&7Ferramentas de moderação'
+      - '&7para a equipe do servidor.'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
     conditions:
       - staff_gui
     permission: simpleclans.mod.staffgui

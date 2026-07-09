@@ -78,7 +78,7 @@ public class Components {
         context.setTargetClanPlayer(cp);
         context.putPlaceholder("player_name", cp.getName());
         context.putPlaceholder("clan_line", cp.getClan() == null ? common("none")
-                : "[" + cp.getClan().getColorTag() + "] " + cp.getClan().getName());
+                : ChatUtils.formatClanLine(cp.getClan(), pl.getSettingsManager()));
         context.putPlaceholder("rank", ChatUtils.parseColors(cp.getRankDisplayName()));
         context.putPlaceholder("status", getPlayerStatus(viewer, cp));
         context.putPlaceholder("kdr", new DecimalFormat("#.#").format(cp.getKDR()));
@@ -139,6 +139,12 @@ public class Components {
 
     public static SCComponent getClanComponent(@NotNull SCFrame frame, @NotNull Player viewer,
                                                @Nullable Clan clan, int slot, boolean openDetails) {
+        return getClanComponent(frame, viewer, clan, slot, openDetails, "clan-details");
+    }
+
+    public static SCComponent getClanComponent(@NotNull SCFrame frame, @NotNull Player viewer,
+                                               @Nullable Clan clan, int slot, boolean openDetails,
+                                               @NotNull String menuId) {
         SimpleClans pl = SimpleClans.getInstance();
         MenuManager menuManager = menus();
         if (menuManager == null) {
@@ -148,7 +154,6 @@ public class Components {
 
         net.sacredlabyrinth.phaed.simpleclans.ui.menus.MenuContext context = menuManager.createViewerContext(viewer);
         context.setClan(clan);
-        String menuId = "clan-details";
         String templateId = clan == null ? "free_agent" : "clan_center";
         if (clan != null) {
             context.putPlaceholder("tag", clan.getColorTag());
@@ -187,7 +192,13 @@ public class Components {
         }
 
         if (openDetails && clan != null) {
-            c.setListener(ClickType.LEFT, () -> InventoryDrawer.open(new ClanDetailsFrame(frame, viewer, clan)));
+            c.setListener(ClickType.LEFT, () -> {
+                if (clan.isMember(viewer)) {
+                    InventoryDrawer.open(new ClanDetailsFrame(frame, viewer, clan));
+                } else {
+                    InventoryDrawer.open(new ClanProfileFrame(frame, viewer, clan));
+                }
+            });
         }
         if (clan != null && clan.isMember(viewer)) {
             c.setLorePermission("simpleclans.member.profile");

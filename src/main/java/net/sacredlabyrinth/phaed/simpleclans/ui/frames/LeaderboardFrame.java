@@ -7,6 +7,7 @@ import net.sacredlabyrinth.phaed.simpleclans.ui.SCComponent;
 import net.sacredlabyrinth.phaed.simpleclans.ui.SCFrame;
 import net.sacredlabyrinth.phaed.simpleclans.ui.menus.HybridMenuFrame;
 import net.sacredlabyrinth.phaed.simpleclans.ui.menus.MenuContext;
+import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import net.sacredlabyrinth.phaed.simpleclans.utils.KDRFormat;
 import net.sacredlabyrinth.phaed.simpleclans.utils.Paginator;
 import net.sacredlabyrinth.phaed.simpleclans.utils.RankingNumberResolver;
@@ -83,6 +84,6 @@ public class LeaderboardFrame extends HybridMenuFrame {
         if (cp.getClan() == null) {
             return menuManager.getCommon("free-agent");
         }
-        return "[" + cp.getClan().getColorTag() + "] " + cp.getClan().getName();
+        return ChatUtils.formatClanLine(cp.getClan(), SimpleClans.getInstance().getSettingsManager());
     }
 }
