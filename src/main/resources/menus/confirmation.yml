@@ -1,0 +1,16 @@
+title: Confirmação
+size: 27
+items:
+  confirm:
+    slot: 12
+    material: LIME_WOOL
+    display-name: '&7Clique aqui para confirmar'
+    click: LEFT
+    actions: []
+  return:
+    slot: 14
+    material: RED_WOOL
+    display-name: '&7Clique aqui para voltar'
+    click: LEFT
+    actions:
+      - '[OPEN_MENU] __parent__'

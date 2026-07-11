@@ -6,7 +6,9 @@ import net.sacredlabyrinth.phaed.simpleclans.hooks.papi.SimpleClansExpansion;
 import net.sacredlabyrinth.phaed.simpleclans.language.LanguageResource;
 import net.sacredlabyrinth.phaed.simpleclans.listeners.*;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankLogger;
+import net.sacredlabyrinth.phaed.simpleclans.loggers.CompositeBankLogger;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.CSVBankLogger;
+import net.sacredlabyrinth.phaed.simpleclans.loggers.DatabaseBankLogger;
 import net.sacredlabyrinth.phaed.simpleclans.managers.*;
 import net.sacredlabyrinth.phaed.simpleclans.migrations.BbMigration;
 import net.sacredlabyrinth.phaed.simpleclans.migrations.ChatFormatMigration;
@@ -15,6 +17,7 @@ import net.sacredlabyrinth.phaed.simpleclans.proxy.RedisManager;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.ProxyManager;
 import net.sacredlabyrinth.phaed.simpleclans.tasks.*;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryController;
+import net.sacredlabyrinth.phaed.simpleclans.ui.menus.MenuManager;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import net.sacredlabyrinth.phaed.simpleclans.utils.TagValidator;
 import net.sacredlabyrinth.phaed.simpleclans.utils.UpdateChecker;
@@ -64,6 +67,7 @@ public class SimpleClans extends JavaPlugin {
     private static final Pattern ACF_PLACEHOLDER_PATTERN = Pattern.compile("\\{(?<key>[a-zA-Z]+?)}");
 
     private BankLogger bankLogger;
+    private MenuManager menuManager;
     private TagValidator tagValidator;
 
     /**
@@ -119,7 +123,9 @@ public class SimpleClans extends JavaPlugin {
         registerEvents();
         permissionsManager.loadPermissions();
         commandManager = new SCCommandManager(this);
-        bankLogger = new CSVBankLogger(this);
+        menuManager = new MenuManager(this);
+        menuManager.load();
+        bankLogger = new CompositeBankLogger(new CSVBankLogger(this), new DatabaseBankLogger(this));
 
         tagValidator = new TagValidator(settingsManager, permissionsManager);
 
@@ -194,6 +200,9 @@ public class SimpleClans extends JavaPlugin {
         if (getSettingsManager().is(PERFORMANCE_HEAD_CACHING)) {
             new PlayerHeadCacheTask(this).start();
         }
+        if (getSettingsManager().is(ECONOMY_BANK_HISTORY_ENABLED)) {
+            new BankHistoryCleanupTask().start();
+        }
     }
 
     @Override
@@ -263,6 +272,10 @@ public class SimpleClans extends JavaPlugin {
 
     public BankLogger getBankLogger() {
         return bankLogger;
+    }
+
+    public MenuManager getMenuManager() {
+        return menuManager;
     }
 
     /**

@@ -1,0 +1,245 @@
+title: '[{tag}] {name}'
+size: 54
+items:
+  resign:
+    slot: 11
+    material: IRON_DOOR
+    display-name: '&fSair'
+    lore:
+      - '&7Clique com o botão esquerdo para sair do seu clã'
+    permission: simpleclans.member.resign
+    confirmation: true
+    click: LEFT
+    actions:
+      - '[SUBCOMMAND] resign'
+  disband:
+    slot: 15
+    material: BARRIER
+    display-name: '&fDebandar'
+    lore:
+      - '&7Solte o item para desfazer seu clã'
+    permission: simpleclans.leader.disband
+    click: DROP
+    actions:
+      - '[SUBCOMMAND] disband'
+  roster:
+    slot: 19
+    material: PLAYER_HEAD
+    display-name: '&fMembros'
+    lore:
+      - '&7Clique com o botão esquerdo para ver os membros do seu clã ou convidar mais'
+    permission: simpleclans.member.roster
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] roster'
+  coords:
+    slot: 21
+    material: COMPASS
+    display-name: '&fCoordenadas'
+    lore:
+      - '&7Clique com o botão esquerdo para ver as coordenadas dos membros do seu clã'
+    permission: simpleclans.member.coords
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] coords'
+  allies:
+    slot: 23
+    material: LIME_BANNER
+    display-name: '&fAliados'
+    lore:
+      - '&7Clique com o botão esquerdo para ver seus aliados ou adicionar mais'
+    permission: simpleclans.member.ally
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] allies'
+  rivals:
+    slot: 25
+    material: RED_BANNER
+    display-name: '&fRivais'
+    lore:
+      - '&7Clique com o botão esquerdo para ver seus rivais ou adicionar mais'
+    permission: simpleclans.member.rival
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] rivals'
+  rank:
+    slot: 37
+    material: IRON_HELMET
+    display-name: '&fCargo'
+    lore:
+      - '&7Clique com o botão esquerdo para ver os cargos do clã e editá-los'
+    permission: simpleclans.leader.rank.list
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] ranks'
+  home:
+    slot: 28
+    material: MAGENTA_BED
+    display-name: '&fBase'
+    lore:
+      - '&7Preço do Teleporte: &b{home_price}'
+      - '&7Clique com o botão esquerdo para se teleportar para a base do seu clã'
+      - '&7Preço para definir: &b{set_price}'
+      - '&7Clique com o botão direito para definir a base do seu clã'
+      - '&7Solte o item para limpar a casa do seu clã'
+    rank-permission: home.tp
+    verified-only: true
+    clicks:
+      LEFT:
+        rank-permission: home.tp
+        actions:
+          - '[SUBCOMMAND] home'
+      RIGHT:
+        rank-permission: home.set
+        confirmation: true
+        actions:
+          - '[SUBCOMMAND] home set'
+      DROP:
+        rank-permission: home.set
+        confirmation: true
+        actions:
+          - '[SUBCOMMAND] home clear'
+  regroup:
+    slot: 30
+    material: BEACON
+    display-name: '&fReagrupar'
+    lore:
+      - '&7Preço: &b{regroup_price}'
+      - '&7Clique com o botão esquerdo para reagrupar os membros do seu clã na base do clã'
+      - '&7Clique com o botão direito para reagrupar os membros do seu clã na sua posição'
+    verified-only: true
+    clicks:
+      LEFT:
+        rank-permission: regroup.home
+        confirmation: true
+        actions:
+          - '[SUBCOMMAND] regroup home'
+      RIGHT:
+        rank-permission: regroup.me
+        confirmation: true
+        actions:
+          - '[SUBCOMMAND] regroup me'
+  ff:
+    slot: 32
+    material: GOLDEN_SWORD
+    display-name: '&fFogo amigo'
+    lore:
+      - '&7Pessoal: &b{personal_ff}'
+      - '&7Clã: &b{clan_ff}'
+      - '&7Clique com o botão esquerdo para alternar o seu fogo amigo'
+      - '&7Clique com o botão direito para alternar o fogo amigo do seu clã'
+    clicks:
+      LEFT:
+        permission: simpleclans.member.ff
+        actions:
+          - '[BUILTIN] toggle-personal-ff'
+      RIGHT:
+        rank-permission: friendlyfire
+        actions:
+          - '[BUILTIN] toggle-clan-ff'
+  bank:
+    slot: 34
+    material: GOLD_INGOT
+    display-name: '&fBanco'
+    lore:
+      - '&7Grupo: &b{economy_group}'
+      - '&7Saldo: &b{balance}'
+      - '&7Saque: &b{withdraw_status}'
+      - '&7Depósito: &b{deposit_status}'
+      - '&7Clique esquerdo para ver histórico'
+      - '&7Solte o item para alternar o status de saque'
+      - '&7Clique com o botão direito para alternar o estado do depósito'
+    lore-permission: bank.balance
+    clicks:
+      LEFT:
+        permission: simpleclans.member.bank
+        lore-permission: bank.balance
+        actions:
+          - '[OPEN_FRAME] bank-history'
+      DROP:
+        permission: simpleclans.leader.withdraw-toggle
+        verified-only: true
+        confirmation: true
+        actions:
+          - '[SUBCOMMAND] toggle withdraw'
+      RIGHT:
+        permission: simpleclans.leader.deposit-toggle
+        verified-only: true
+        actions:
+          - '[SUBCOMMAND] toggle deposit'
+  fee:
+    slot: 41
+    material: GOLD_NUGGET
+    display-name: '&fTaxa'
+    lore:
+      - '&7Valor: &b{fee_value}'
+      - '&7Estado: &b{fee_status}'
+      - '&7Clique com o botão esquerdo para alternar o estado da taxa'
+    verified-only: true
+    rank-permission: fee.enable
+    click: LEFT
+    actions:
+      - '[SUBCOMMAND] toggle fee'
+  verify:
+    slot: 39
+    material: LEVER
+    display-name: '&fNão verificado'
+    lore:
+      - '&7Preço: &b{verify_price}'
+      - '&7Clique com o botão esquerdo para verificar o seu clã'
+    permission: simpleclans.leader.verify
+    click: LEFT
+    actions:
+      - '[SUBCOMMAND] verify'
+  chat:
+    slot: 43
+    material: KNOWLEDGE_BOOK
+    display-name: '&fChat'
+    lore:
+      - '&7/{chat_command} [mensagem] - &bEnvia uma mensagem no chat do clã'
+      - '&7/{chat_command} {join}/{leave} - &bEntrar/Sair do chat do clã'
+      - '&7/{ally_command} [mensagem] - &bEnvia uma mensagem no chat dos aliados'
+      - '&7/{ally_command} {join}/{leave} - &bEntrar/Sair do chat dos aliados'
+      - '&7Clã: &b{clan_chat_status}'
+      - '&7Aliados: &b{ally_chat_status}'
+      - '&7Clique com o botão esquerdo para alternar o estado do chat do clã'
+      - '&7Clique com o botão direito para alternar o estado do chat dos aliados'
+    clicks:
+      LEFT:
+        permission: simpleclans.member.chat
+        actions:
+          - '[BUILTIN] toggle-clan-chat'
+      RIGHT:
+        rank-permission: ally.chat
+        actions:
+          - '[BUILTIN] toggle-ally-chat'
+templates:
+  clan_center:
+    slot: 13
+    material: CLAN_BANNER
+    display-name: '&f[{tag}&f] {name}'
+    lore:
+      - '&7Descrição: &b{description}'
+      - '&7Estado: &b{status}'
+      - '&7Líderes: &b{leaders}'
+      - '&7Membros Online: &b{online}/{members}'
+      - '&7KDR: &b{kdr}'
+      - '&7Matou: &b[Rival:{rival_kills} Neutro:{neutral_kills} Civil:{civilian_kills}]'
+      - '&7Morreu: &b{deaths}'
+      - '&7Taxa: &b{fee_status}, R$ {fee_value}'
+      - '&7Aliados: &b{allies}'
+      - '&7Rivais: &b{rivals}'
+      - '&7Fundado: &b{founded}'
+      - '&7Inativo: &b{inactive}/{max_inactive} dias'
+    lore-permission: simpleclans.member.profile
+  free_agent:
+    slot: 13
+    material: GREEN_BANNER
+    display-name: '&fAgente Livre'
+    lore:
+      - '&7Preço: &b{price}'
+      - '&7Clique com o botão esquerdo para criar um clã'
+    permission: simpleclans.leader.create
+    click: LEFT
+    actions:
+      - '[SUBCOMMAND] create'

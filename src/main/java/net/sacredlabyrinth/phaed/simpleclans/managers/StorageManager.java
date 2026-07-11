@@ -1,6 +1,7 @@
 package net.sacredlabyrinth.phaed.simpleclans.managers;
 
 import net.sacredlabyrinth.phaed.simpleclans.*;
+import net.sacredlabyrinth.phaed.simpleclans.economy.BankTransactionRecord;
 import net.sacredlabyrinth.phaed.simpleclans.events.ClanBalanceUpdateEvent;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankLogger;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankOperator;
@@ -24,6 +25,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.MessageFormat;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
@@ -1178,6 +1181,45 @@ public final class StorageManager {
             query = "ALTER TABLE `" + getPrefixedTable("kills") + "` ADD `created_at` datetime NULL;";
             core.execute(query);
         }
+
+        if (!core.existsTable(getPrefixedTable("bank_transactions"))) {
+            plugin.getLogger().info("Creating table: " + getPrefixedTable("bank_transactions"));
+            if (useMysql) {
+                query = "CREATE TABLE IF NOT EXISTS `" + getPrefixedTable("bank_transactions") + "` ("
+                        + " `id` bigint(20) NOT NULL auto_increment,"
+                        + " `tag` varchar(25) NOT NULL,"
+                        + " `operator_name` varchar(64) NOT NULL,"
+                        + " `operation` varchar(16) NOT NULL,"
+                        + " `cause` varchar(16) NOT NULL,"
+                        + " `response` varchar(16) NOT NULL,"
+                        + " `amount` double(64,2) NOT NULL,"
+                        + " `balance_before` double(64,2) NOT NULL DEFAULT 0,"
+                        + " `balance_after` double(64,2) NOT NULL,"
+                        + " `operator_balance` double(64,2) DEFAULT NULL,"
+                        + " `created_at` datetime NOT NULL,"
+                        + " PRIMARY KEY (`id`),"
+                        + " KEY `idx_sc_bank_tx_clan` (`tag`, `created_at`)"
+                        + ");";
+            } else {
+                query = "CREATE TABLE IF NOT EXISTS `" + getPrefixedTable("bank_transactions") + "` ("
+                        + " `id` INTEGER PRIMARY KEY AUTOINCREMENT,"
+                        + " `tag` TEXT NOT NULL,"
+                        + " `operator_name` TEXT NOT NULL,"
+                        + " `operation` TEXT NOT NULL,"
+                        + " `cause` TEXT NOT NULL,"
+                        + " `response` TEXT NOT NULL,"
+                        + " `amount` REAL NOT NULL,"
+                        + " `balance_before` REAL NOT NULL DEFAULT 0,"
+                        + " `balance_after` REAL NOT NULL,"
+                        + " `operator_balance` REAL DEFAULT NULL,"
+                        + " `created_at` TEXT NOT NULL"
+                        + ");";
+                core.execute(query);
+                query = "CREATE INDEX IF NOT EXISTS `idx_sc_bank_tx_clan` ON `" + getPrefixedTable("bank_transactions")
+                        + "` (`tag`, `created_at`);";
+            }
+            core.execute(query);
+        }
     }
 
     /**
@@ -1263,6 +1305,114 @@ public final class StorageManager {
 
     private String getPrefixedTable(String name) {
         return plugin.getSettingsManager().getString(MYSQL_TABLE_PREFIX) + name;
+    }
+
+    public void insertBankTransaction(@NotNull BankTransactionRecord record) {
+        String sql = "INSERT INTO `" + getPrefixedTable("bank_transactions") + "` (`tag`, `operator_name`, "
+                + "`operation`, `cause`, `response`, `amount`, `balance_before`, `balance_after`, `operator_balance`, `created_at`) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement statement = core.getConnection().prepareStatement(sql)) {
+            statement.setString(1, record.getTag());
+            statement.setString(2, record.getOperatorName());
+            statement.setString(3, record.getOperation().name());
+            statement.setString(4, record.getCause().name());
+            statement.setString(5, record.getResponse().name());
+            statement.setDouble(6, record.getAmount());
+            statement.setDouble(7, record.getBalanceBefore());
+            statement.setDouble(8, record.getBalanceAfter());
+            if (record.getOperatorBalance() == null) {
+                statement.setNull(9, java.sql.Types.DOUBLE);
+            } else {
+                statement.setDouble(9, record.getOperatorBalance());
+            }
+            if (plugin.getSettingsManager().is(MYSQL_ENABLE)) {
+                statement.setTimestamp(10, Timestamp.from(record.getCreatedAt()));
+            } else {
+                statement.setString(10, record.getCreatedAt().toString());
+            }
+            statement.executeUpdate();
+        } catch (SQLException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Unable to insert bank transaction", ex);
+        }
+    }
+
+    public @NotNull List<BankTransactionRecord> getBankTransactions(@NotNull String tag, int offset, int limit,
+                                                                    @NotNull EconomyResponse response) {
+        String sql = "SELECT `id`, `tag`, `operator_name`, `operation`, `cause`, `response`, "
+                + "`amount`, `balance_before`, `balance_after`, `operator_balance`, `created_at` FROM `"
+                + getPrefixedTable("bank_transactions") + "` "
+                + "WHERE `tag` = ? AND `response` = ? "
+                + "ORDER BY `created_at` DESC, `id` DESC LIMIT ? OFFSET ?";
+        List<BankTransactionRecord> records = new ArrayList<>();
+        try (PreparedStatement statement = core.getConnection().prepareStatement(sql)) {
+            statement.setString(1, tag);
+            statement.setString(2, response.name());
+            statement.setInt(3, limit);
+            statement.setInt(4, offset);
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    records.add(readBankTransaction(result));
+                }
+            }
+        } catch (SQLException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Unable to read bank transactions", ex);
+        }
+        return records;
+    }
+
+    public int countBankTransactions(@NotNull String tag, @NotNull EconomyResponse response) {
+        String sql = "SELECT COUNT(*) AS total FROM `" + getPrefixedTable("bank_transactions") + "` "
+                + "WHERE `tag` = ? AND `response` = ?";
+        try (PreparedStatement statement = core.getConnection().prepareStatement(sql)) {
+            statement.setString(1, tag);
+            statement.setString(2, response.name());
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? result.getInt("total") : 0;
+            }
+        } catch (SQLException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Unable to count bank transactions", ex);
+            return 0;
+        }
+    }
+
+    public int deleteBankTransactionsOlderThan(@NotNull Instant cutoff) {
+        String sql = "DELETE FROM `" + getPrefixedTable("bank_transactions") + "` WHERE `created_at` < ?";
+        try (PreparedStatement statement = core.getConnection().prepareStatement(sql)) {
+            if (plugin.getSettingsManager().is(MYSQL_ENABLE)) {
+                statement.setTimestamp(1, Timestamp.from(cutoff));
+            } else {
+                statement.setString(1, cutoff.toString());
+            }
+            return statement.executeUpdate();
+        } catch (SQLException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Unable to delete old bank transactions", ex);
+            return 0;
+        }
+    }
+
+    private BankTransactionRecord readBankTransaction(ResultSet result) throws SQLException {
+        Double operatorBalance = result.getObject("operator_balance") == null
+                ? null : result.getDouble("operator_balance");
+        Instant createdAt;
+        if (plugin.getSettingsManager().is(MYSQL_ENABLE)) {
+            Timestamp timestamp = result.getTimestamp("created_at");
+            createdAt = timestamp == null ? Instant.now() : timestamp.toInstant();
+        } else {
+            createdAt = Instant.parse(result.getString("created_at"));
+        }
+        return new BankTransactionRecord(
+                result.getLong("id"),
+                result.getString("tag"),
+                result.getString("operator_name"),
+                BankLogger.Operation.valueOf(result.getString("operation")),
+                ClanBalanceUpdateEvent.Cause.valueOf(result.getString("cause")),
+                EconomyResponse.valueOf(result.getString("response")),
+                result.getDouble("amount"),
+                result.getDouble("balance_before"),
+                result.getDouble("balance_after"),
+                operatorBalance,
+                createdAt
+        );
     }
 
 	/**

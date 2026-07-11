@@ -2,13 +2,13 @@ package net.sacredlabyrinth.phaed.simpleclans.ui.frames.staff;
 
 import com.cryptomorin.xseries.XMaterial;
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
-import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
-import net.sacredlabyrinth.phaed.simpleclans.ui.*;
+import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
+import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryController;
+import net.sacredlabyrinth.phaed.simpleclans.ui.SCComponent;
+import net.sacredlabyrinth.phaed.simpleclans.ui.SCComponentImpl;
 import net.sacredlabyrinth.phaed.simpleclans.ui.frames.Components;
-import net.sacredlabyrinth.phaed.simpleclans.ui.frames.RosterFrame;
+import net.sacredlabyrinth.phaed.simpleclans.ui.menus.HybridMenuFrame;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
-import org.bukkit.Bukkit;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.jetbrains.annotations.NotNull;
@@ -19,71 +19,41 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
-import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
+public class ClanDetailsFrame extends HybridMenuFrame {
 
-public class ClanDetailsFrame extends SCFrame {
     private final Clan clan;
 
-    public ClanDetailsFrame(@Nullable SCFrame parent, @NotNull Player viewer, @NotNull Clan clan) {
-        super(parent, viewer);
+    public ClanDetailsFrame(@Nullable net.sacredlabyrinth.phaed.simpleclans.ui.SCFrame parent,
+                            @NotNull Player viewer, @NotNull Clan clan) {
+        super(parent, viewer, "staff-clan-details", SimpleClans.getInstance().getMenuManager().createViewerContext(viewer));
         this.clan = clan;
+        context.setClan(clan);
+        context.putPlaceholder("tag", ChatUtils.stripColors(clan.getColorTag()));
+        context.putPlaceholder("name", clan.getName());
+        context.putPlaceholder("balance", clan.getBalanceFormatted());
     }
 
     @Override
     public void createComponents() {
-        for (int slot = 0; slot < 9; slot++) {
-            if (slot == 4)
+        for (int slot = 45; slot < 54; slot++) {
+            if (slot == 49) {
                 continue;
+            }
             add(Components.getPanelComponent(slot));
         }
-
-        add(Components.getBackComponent(getParent(), 4, getViewer()));
+        add(Components.getBackComponent(getParent(), 49, getViewer()));
         add(Components.getClanComponent(this, getViewer(), clan, 13, false));
-
-        addRoster();
+        addConfiguredItems();
         addHome();
         addBank();
         addVerify();
-        addDisband();
-    }
-
-    private void addDisband() {
-        SCComponent disband = new SCComponentImpl(lang("gui.clandetails.disband.title", getViewer()),
-                Collections.singletonList(lang("gui.staffclandetails.disband.lore", getViewer())),
-                XMaterial.BARRIER, 34);
-        disband.setListener(ClickType.LEFT, () -> InventoryController.runSubcommand(getViewer(),
-                "mod disband", false, clan.getTag()));
-        disband.setConfirmationRequired(ClickType.LEFT);
-        disband.setPermission(ClickType.LEFT, "simpleclans.mod.disband");
-        add(disband);
-    }
-
-    private void addVerify() {
-        boolean verified = clan.isVerified();
-
-        XMaterial material = verified ? XMaterial.REDSTONE_TORCH : XMaterial.LEVER;
-        String title = verified ? lang("gui.clandetails.verified.title", getViewer())
-                : lang("gui.clandetails.not.verified.title", getViewer());
-        List<String> lore = verified ? null : new ArrayList<>();
-        if (!verified) {
-            lore.add(lang("gui.staffclandetails.not.verified.lore", getViewer()));
-        }
-        SCComponent verify = new SCComponentImpl(title, lore, material, 32);
-        if (!verified) {
-            verify.setPermission(ClickType.LEFT, "simpleclans.mod.verify");
-            verify.setConfirmationRequired(ClickType.LEFT);
-            verify.setListener(ClickType.LEFT, () -> InventoryController.runSubcommand(getViewer(),
-                    "mod verify", false, clan.getTag()));
-        }
-        add(verify);
     }
 
     private void addHome() {
         List<String> lore = new ArrayList<>();
-        lore.add(lang("gui.staffclandetails.home.lore.teleport", getViewer()));
-        lore.add(lang("gui.staffclandetails.home.lore.set", getViewer()));
-
-        SCComponent home = new SCComponentImpl(lang("gui.clandetails.home.title", getViewer()), lore,
+        lore.add("&7Clique com o botão esquerdo para se teleportar para a base deste clã");
+        lore.add("&7Clique com o botão direito para definir a base deste clã");
+        SCComponent home = new SCComponentImpl("&fBase", lore,
                 Objects.requireNonNull(XMaterial.MAGENTA_BED.parseMaterial()), 30);
         home.setListener(ClickType.LEFT, () -> InventoryController.runSubcommand(getViewer(),
                 "mod home tp", false, clan.getTag()));
@@ -95,38 +65,25 @@ public class ClanDetailsFrame extends SCFrame {
         add(home);
     }
 
-    private void addRoster() {
-        SCComponent roster = new SCComponentImpl(lang("gui.clandetails.roster.title", getViewer()),
-                Collections.singletonList(lang("gui.staffclandetails.roster.lore", getViewer())),
-                XMaterial.PLAYER_HEAD, 28);
-
-        List<ClanPlayer> members = clan.getMembers();
-        if (members.size() != 0) {
-            OfflinePlayer offlinePlayer = Bukkit.getOfflinePlayer(
-                    members.get((int) (Math.random() * members.size())).getUniqueId());
-            Components.setOwningPlayer(roster.getItem(), offlinePlayer);
-        }
-
-        roster.setListener(ClickType.LEFT, () -> InventoryDrawer.open(new RosterFrame(getViewer(), this, clan, true)));
-        add(roster);
-    }
-
     private void addBank() {
-        List<String> lore = Collections.singletonList(lang("gui.clandetails.bank.balance.lore", getViewer(), clan.getBalanceFormatted()));
-
-        SCComponent bank = new SCComponentImpl(lang("gui.clandetails.bank.title", getViewer()), lore, XMaterial.GOLD_INGOT, 40);
+        SCComponent bank = new SCComponentImpl("&fBanco",
+                Collections.singletonList("&7Saldo: &b" + clan.getBalanceFormatted()),
+                XMaterial.GOLD_INGOT, 40);
         add(bank);
     }
 
-    @Override
-    public @NotNull String getTitle() {
-        return lang("gui.clandetails.title", getViewer(), ChatUtils.stripColors(clan.getColorTag()),
-                clan.getName());
+    private void addVerify() {
+        boolean verified = clan.isVerified();
+        XMaterial material = verified ? XMaterial.REDSTONE_TORCH : XMaterial.LEVER;
+        String title = verified ? "&fVerificado" : "&fNão verificado";
+        List<String> lore = verified ? null : Collections.singletonList("&7Clique com o botão esquerdo para verificar este clã");
+        SCComponent verify = new SCComponentImpl(title, lore, material, 32);
+        if (!verified) {
+            verify.setPermission(ClickType.LEFT, "simpleclans.mod.verify");
+            verify.setConfirmationRequired(ClickType.LEFT);
+            verify.setListener(ClickType.LEFT, () -> InventoryController.runSubcommand(getViewer(),
+                    "mod verify", false, clan.getTag()));
+        }
+        add(verify);
     }
-
-    @Override
-    public int getSize() {
-        return 6 * 9;
-    }
-
 }

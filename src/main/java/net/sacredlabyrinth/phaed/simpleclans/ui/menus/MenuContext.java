@@ -1,0 +1,77 @@
+package net.sacredlabyrinth.phaed.simpleclans.ui.menus;
+
+import net.sacredlabyrinth.phaed.simpleclans.Clan;
+import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public final class MenuContext {
+
+    private final @NotNull Player viewer;
+    private @Nullable Clan clan;
+    private @Nullable OfflinePlayer targetPlayer;
+    private @Nullable ClanPlayer targetClanPlayer;
+    private final Map<String, String> placeholders = new HashMap<>();
+
+    public MenuContext(@NotNull Player viewer) {
+        this.viewer = viewer;
+    }
+
+    @NotNull
+    public Player getViewer() {
+        return viewer;
+    }
+
+    @Nullable
+    public Clan getClan() {
+        return clan;
+    }
+
+    public void setClan(@Nullable Clan clan) {
+        this.clan = clan;
+    }
+
+    @Nullable
+    public OfflinePlayer getTargetPlayer() {
+        return targetPlayer;
+    }
+
+    public void setTargetPlayer(@Nullable OfflinePlayer targetPlayer) {
+        this.targetPlayer = targetPlayer;
+    }
+
+    @Nullable
+    public ClanPlayer getTargetClanPlayer() {
+        return targetClanPlayer;
+    }
+
+    public void setTargetClanPlayer(@Nullable ClanPlayer targetClanPlayer) {
+        this.targetClanPlayer = targetClanPlayer;
+    }
+
+    public void putPlaceholder(@NotNull String key, @Nullable String value) {
+        if (value != null) {
+            placeholders.put(key, value);
+        }
+    }
+
+    @NotNull
+    public Map<String, String> placeholders() {
+        return placeholders;
+    }
+
+    @NotNull
+    public MenuContext copy() {
+        MenuContext copy = new MenuContext(viewer);
+        copy.clan = clan;
+        copy.targetPlayer = targetPlayer;
+        copy.targetClanPlayer = targetClanPlayer;
+        copy.placeholders.putAll(placeholders);
+        return copy;
+    }
+}

@@ -1,0 +1,18 @@
+title: 'Ranking por KDR - Jogadores: {total}'
+size: 45
+list-controls: true
+templates:
+  player_entry:
+    material: PLAYER_HEAD
+    display-name: '&f#{position} {player_name}'
+    lore:
+      - '&7Critério: &bKDR &7(assassinatos ÷ mortes)'
+      - '&7KDR: &b{kdr}'
+      - '&7Assassinatos: &b{kills}'
+      - '&7Mortes: &b{deaths}'
+      - '&7Clã: &b{clan_line}'
+      - ''
+      - '&aCLIQUE ESQUERDO &fpara ver detalhes'
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] player-details'

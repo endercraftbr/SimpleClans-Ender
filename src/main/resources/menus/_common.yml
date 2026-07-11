@@ -1,0 +1,26 @@
+loading: '&7Carregando...'
+back: '&fVoltar'
+previous-page: '&fPágina anterior'
+next-page: '&fPróxima página'
+lore-no-permission: '&cVocê não tem permissão para ver isso!'
+not-supported: '&cOcorreu um erro ao abrir a GUI! Desabilitando... Você fez o download da versão correta?'
+allowed: permitido
+blocked: bloqueado
+auto: automático
+free-agent: Agente Livre
+leader: Líder
+trusted: Confiável
+untrusted: Não confiável
+in-rank: No cargo
+none: Nenhum
+no-description: Sem descrição
+past-clans-separator: '&b, '
+allies-separator: '&b, '
+rivals-separator: '&b, '
+fee-enabled: ativada
+fee-disabled: desativada
+join: entrar
+leave: sair
+chat-joined: no chat
+chat-not-joined: fora do chat
+click-to-help-translating: '&bClique neste link para ajudar a traduzir:\n&r{url}'

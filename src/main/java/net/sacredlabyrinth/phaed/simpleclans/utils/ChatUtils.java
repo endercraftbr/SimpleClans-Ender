@@ -1,5 +1,7 @@
 package net.sacredlabyrinth.phaed.simpleclans.utils;
 
+import net.sacredlabyrinth.phaed.simpleclans.Clan;
+import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.*;
 import net.md_5.bungee.api.chat.ComponentBuilder.FormatRetention;
@@ -15,6 +17,8 @@ import java.util.regex.Pattern;
 import static net.md_5.bungee.api.ChatColor.COLOR_CHAR;
 import static net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND;
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
+import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.*;
+import static org.bukkit.ChatColor.GRAY;
 
 public class ChatUtils {
 
@@ -161,6 +165,24 @@ public class ChatUtils {
                 lines.set(i, getLastColors(pLine) + subLine);
             }
         }
+    }
+
+    @NotNull
+    public static String formatClanLine(@NotNull Clan clan, @NotNull SettingsManager settings) {
+        String bracketColor = settings.getColored(TAG_BRACKET_COLOR);
+        String bracketLeft = settings.getString(TAG_BRACKET_LEFT);
+        if (bracketLeft.isEmpty()) {
+            bracketLeft = "[";
+        }
+        String bracketRight = settings.getString(TAG_BRACKET_RIGHT);
+        if (bracketRight.isEmpty()) {
+            bracketRight = "]";
+        }
+        String nameColor = clan.isVerified() ? settings.getColored(PAGE_CLAN_NAME_COLOR) : GRAY.toString();
+        return bracketColor + bracketLeft
+                + settings.getColored(TAG_DEFAULT_COLOR) + clan.getColorTag()
+                + ChatColor.RESET + bracketColor + bracketRight
+                + " " + nameColor + clan.getName();
     }
 
 }

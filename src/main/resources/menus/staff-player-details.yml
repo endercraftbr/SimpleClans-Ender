@@ -1,0 +1,70 @@
+title: '{player_name}'
+size: 54
+items:
+  ban:
+    slot: 11
+    material: BARRIER
+    display-name: '&fBanir/Desbanir'
+    lore:
+      - '&7Clique com o botão esquerdo para banir este jogador de clãs'
+      - '&7Clique com o botão direito para desbanir este jogador'
+    clicks:
+      LEFT:
+        permission: simpleclans.mod.ban
+        confirmation: true
+        actions:
+          - '[SUBCOMMAND] mod ban {player_name}'
+      RIGHT:
+        permission: simpleclans.mod.ban
+        confirmation: true
+        actions:
+          - '[SUBCOMMAND] mod unban {player_name}'
+  reset_kdr:
+    slot: 15
+    material: EXPERIENCE_BOTTLE
+    display-name: '&fRedefinir KDR'
+    lore:
+      - '&7Preço: &b{price}'
+      - '&7Clique com o botão esquerdo para redefinir o KDR deste jogador'
+    permission: simpleclans.mod.resetkdr
+    confirmation: true
+    click: LEFT
+    actions:
+      - '[SUBCOMMAND] mod resetkdr {player_name}'
+  purge:
+    slot: 19
+    material: TNT
+    display-name: '&fApagar'
+    lore:
+      - '&7Clique com o botão esquerdo para apagar os dados deste jogador'
+    permission: simpleclans.admin.purge
+    confirmation: true
+    click: LEFT
+    actions:
+      - '[SUBCOMMAND] admin purge {player_name}'
+  place:
+    slot: 21
+    material: GRASS_BLOCK
+    display-name: '&fColocar'
+    lore:
+      - '&7Clique com o botão esquerdo para escolher um clã para este jogador'
+    permission: simpleclans.mod.place
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] staff-clan-list-place'
+templates:
+  player_center:
+    slot: 13
+    material: PLAYER_HEAD
+    display-name: '&f{player_name}'
+    lore:
+      - '&7Clã: &b{clan_line}'
+      - '&7Cargo: &b{rank}'
+      - '&7Estado: &b{status}'
+      - '&7KDR: &b{kdr}'
+      - '&7Matou: &b[Rival:{rival_kills} Neutro:{neutral_kills} Civil:{civilian_kills}]'
+      - '&7Morreu: &b{deaths}'
+      - '&7Entrou: &b{join_date}'
+      - '&7Visto por último: &b{last_seen}'
+      - '&7Clãs anteriores: &b{past_clans}'
+      - '&7Inativo: &b{inactive}/{max_inactive} dias'

@@ -1,0 +1,14 @@
+title: 'Clãs Não-Verificados - Total: {total}'
+size: 45
+list-controls: true
+templates:
+  clan_entry:
+    material: CLAN_BANNER
+    display-name: '&fClã: [{tag}&f] {name}'
+    lore:
+      - '&b#{position}'
+      - '&7KDR: &b{kdr}'
+      - '&7Membros: &b{members}'
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] staff-clan-details'

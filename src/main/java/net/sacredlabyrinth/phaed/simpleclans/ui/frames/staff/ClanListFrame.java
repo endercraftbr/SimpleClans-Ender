@@ -7,6 +7,7 @@ import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryDrawer;
 import net.sacredlabyrinth.phaed.simpleclans.ui.SCComponent;
 import net.sacredlabyrinth.phaed.simpleclans.ui.SCFrame;
 import net.sacredlabyrinth.phaed.simpleclans.ui.frames.Components;
+import net.sacredlabyrinth.phaed.simpleclans.ui.menus.HybridMenuFrame;
 import net.sacredlabyrinth.phaed.simpleclans.utils.Paginator;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -17,92 +18,78 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
+public class ClanListFrame extends HybridMenuFrame {
 
-public class ClanListFrame extends SCFrame {
-	private final Type type;
-	private final @Nullable OfflinePlayer toPlace;
-	private List<Clan> clans;
-	private final Paginator paginator;
+    private final Type type;
+    private final @Nullable OfflinePlayer toPlace;
+    private final List<Clan> clans;
+    private final Paginator paginator;
 
-	public ClanListFrame(@Nullable SCFrame parent, @NotNull Player viewer, @NotNull Type type, @Nullable OfflinePlayer toPlace) {
-		super(parent, viewer);
-		this.type = type;
-		this.toPlace = toPlace;
-		SimpleClans plugin = SimpleClans.getInstance();
-		clans = plugin.getClanManager().getClans();
-		if (type == Type.UNVERIFIED) {
-			clans = clans.stream().filter(c -> !c.isVerified()).collect(Collectors.toList());
-		}
-		paginator = new Paginator(getSize() - 9, clans);
-		plugin.getClanManager().sortClansByName(clans, true);
-	}
+    public ClanListFrame(@Nullable SCFrame parent, @NotNull Player viewer, @NotNull Type type,
+                         @Nullable OfflinePlayer toPlace) {
+        super(parent, viewer, type == Type.UNVERIFIED ? "staff-clan-list" : "clan-list",
+                SimpleClans.getInstance().getMenuManager().createViewerContext(viewer));
+        this.type = type;
+        this.toPlace = toPlace;
+        SimpleClans plugin = SimpleClans.getInstance();
+        List<Clan> allClans = plugin.getClanManager().getClans();
+        if (type == Type.UNVERIFIED) {
+            clans = allClans.stream().filter(c -> !c.isVerified()).collect(Collectors.toList());
+        } else {
+            clans = allClans;
+        }
+        paginator = new Paginator(Components.LIST_PAGE_SIZE, clans);
+        plugin.getClanManager().sortClansByName(clans, true);
+        context.putPlaceholder("total", String.valueOf(clans.size()));
+        if (toPlace != null) {
+            context.putPlaceholder("player_name", toPlace.getName());
+        }
+    }
 
-	@Override
-	public void createComponents() {
-		for (int slot = 0; slot < 9; slot++) {
-			if (slot == 2 || slot == 6 || slot == 7)
-				continue;
-			add(Components.getPanelComponent(slot));
-		}
-		add(Components.getBackComponent(getParent(), 2, getViewer()));
+    @Override
+    public void createComponents() {
+        Components.addListControls(this, this::previousPage, this::nextPage, paginator, getViewer());
+        for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
+            int slot = Components.getListSlot(paginator, i);
+            Clan clan = clans.get(i);
+            SCComponent c = Components.getClanComponent(this, getViewer(), clan, slot, false);
+            if (type != Type.PLACE) {
+                c.setListener(ClickType.LEFT, () ->
+                        InventoryDrawer.open(new ClanDetailsFrame(this, getViewer(), clan)));
+            } else if (toPlace != null) {
+                c.setListener(ClickType.LEFT, () -> InventoryController.runSubcommand(getViewer(),
+                        "mod place", false, toPlace.getName(), clan.getTag()));
+                c.setConfirmationRequired(ClickType.LEFT);
+                c.setPermission(ClickType.LEFT, "simpleclans.mod.place");
+            }
+            add(c);
+        }
+    }
 
-		add(Components.getPreviousPageComponent(6, this::previousPage, paginator, getViewer()));
-		add(Components.getNextPageComponent(7, this::nextPage, paginator, getViewer()));
+    @Override
+    public String getTitle() {
+        if (type == Type.PLACE && toPlace != null) {
+            return menuManager.getPlaceholderResolver().resolve("Selecione o novo clã de {player_name}", getViewer(), context);
+        }
+        if (type == Type.UNVERIFIED) {
+            return menuManager.getPlaceholderResolver().resolve("Clãs Não-Verificados - Total: {total}", getViewer(), context);
+        }
+        return super.getTitle();
+    }
 
-		int slot = 9;
-		for (int i = paginator.getMinIndex(); paginator.isValidIndex(i); i++) {
-			Clan clan = clans.get(i);
-			SCComponent c = Components.getClanComponent(this, getViewer(), clan, slot, false);
-			if (type != Type.PLACE) {
-				c.setListener(ClickType.LEFT, () ->
-						InventoryDrawer.open(new ClanDetailsFrame(this, getViewer(), clan)));
-			} else {
-				if (toPlace != null) {
-					c.setListener(ClickType.LEFT, () -> InventoryController.runSubcommand(getViewer(),
-							"mod place", false, toPlace.getName(), clan.getTag()));
-					c.setConfirmationRequired(ClickType.LEFT);
-					c.setPermission(ClickType.LEFT, "simpleclans.mod.place");
-				}
-			}
-			add(c);
-			slot++;
-		}
-	}
+    private void previousPage() {
+        if (paginator.previousPage()) {
+            InventoryDrawer.open(this);
+        }
+    }
 
-	private void previousPage() {
-		if (paginator.previousPage()) {
-			updateFrame();
-		}
-	}
+    private void nextPage() {
+        if (paginator.nextPage()) {
+            InventoryDrawer.open(this);
+        }
+    }
 
-	private void nextPage() {
-		if (paginator.nextPage()) {
-			updateFrame();
-		}
-	}
-
-	private void updateFrame() {
-		InventoryDrawer.open(this);
-	}
-
-	@Override
-	public @NotNull String getTitle() {
-		if (type == Type.PLACE && toPlace != null) {
-			return lang("gui.staff.clanlist.toplace.title", getViewer(), toPlace.getName());
-		}
-		if (type == Type.UNVERIFIED) {
-			return lang("gui.staff.clanlist.unverified.title", getViewer(), clans.size());
-		}
-		return lang("gui.clanlist.title", getViewer(), clans.size());
-	}
-
-	@Override
-	public int getSize() {
-		return 6 * 9;
-	}
-
-	public enum Type {
-		ALL, UNVERIFIED, PLACE
-	}
+    public enum Type {
+        ALL, UNVERIFIED, PLACE
+    }
 }

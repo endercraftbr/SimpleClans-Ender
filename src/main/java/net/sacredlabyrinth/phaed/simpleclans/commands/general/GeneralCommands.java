@@ -19,7 +19,6 @@ import net.sacredlabyrinth.phaed.simpleclans.managers.RequestManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.StorageManager;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryDrawer;
-import net.sacredlabyrinth.phaed.simpleclans.ui.frames.MainFrame;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -55,7 +54,7 @@ public class GeneralCommands extends BaseCommand {
     @HelpSearchTags("menu gui interface ui")
     public void main(CommandSender sender) {
         if (sender instanceof Player && settings.is(ENABLE_GUI)) {
-            InventoryDrawer.open(new MainFrame((Player) sender));
+            plugin.getMenuManager().openMain((Player) sender);
         } else {
             help(sender, new CommandHelp(getCurrentCommandManager(),
                     getCurrentCommandManager().getRootCommand(getName()), getCurrentCommandIssuer()));

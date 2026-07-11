@@ -1,0 +1,23 @@
+title: 'Permissões de {rank_name}'
+size: 45
+list-controls: true
+items:
+  add:
+    slot: 44
+    material: EMERALD
+    display-name: '&fAdicionar uma permissão'
+    lore: []
+    permission: simpleclans.leader.rank.permissions
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] add-permission'
+templates:
+  permission_entry:
+    material: PAPER
+    display-name: '&f{permission}'
+    lore:
+      - '&7Clique com o botão direito para remover esta permissão do cargo'
+    permission: simpleclans.leader.rank.permissions
+    click: RIGHT
+    actions:
+      - '[SUBCOMMAND] rank permissions remove {rank_name} {permission}'

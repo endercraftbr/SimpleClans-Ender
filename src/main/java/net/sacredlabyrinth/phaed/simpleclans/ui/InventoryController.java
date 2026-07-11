@@ -194,4 +194,16 @@ public class InventoryController implements Listener {
 			}
 		}.runTask(plugin);
 	}
+
+	@NotNull
+	public static String getExecutableAlias(@NotNull String command) {
+		String[] aliases = command.split("\\|");
+		for (String alias : aliases) {
+			String trimmed = alias.trim();
+			if (!trimmed.isEmpty()) {
+				return trimmed;
+			}
+		}
+		return command.trim();
+	}
 }

@@ -475,11 +475,15 @@ public final class SettingsManager {
         ECONOMY_MEMBER_FEE_ENABLED("economy.member-fee-enabled", false),
         ECONOMY_MEMBER_FEE_LAST_MINUTE_CHANGE_INTERVAL("economy.member-fee-last-minute-change-interval", 8),
         ECONOMY_MAX_MEMBER_FEE("economy.max-member-fee", 200.0),
+        ECONOMY_MAX_BANK_BALANCE("economy.max-bank-balance", -1.0),
         ECONOMY_UPKEEP("economy.upkeep", false),
         ECONOMY_UPKEEP_ENABLED("economy.upkeep-enabled", false),
         ECONOMY_MULTIPLY_UPKEEP_BY_CLAN_SIZE("economy.multiply-upkeep-by-clan-size", false),
         ECONOMY_UPKEEP_REQUIRES_MEMBER_FEE("economy.charge-upkeep-only-if-member-fee-enabled", true),
         ECONOMY_BANK_LOG_ENABLED("economy.bank-log.enable", true),
+        ECONOMY_BANK_HISTORY_ENABLED("economy.bank-history.enable", true),
+        ECONOMY_BANK_HISTORY_RETENTION_DAYS("economy.bank-history.retention-days", 90),
+        ECONOMY_BANK_HISTORY_PAGE_SIZE("economy.bank-history.page-size", 21),
         /*
         ================
         > Kill Weights Settings

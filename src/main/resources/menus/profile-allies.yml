@@ -1,0 +1,16 @@
+title: '&7Aliados'
+size: 45
+list-controls: true
+templates:
+  clan_entry:
+    material: CLAN_BANNER
+    display-name: '&a[{tag}] &f{name}'
+    lore:
+      - '&8ᴀʟɪᴀᴅᴏ'
+      - ''
+      - '&7Aliado deste clã.'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] clan-profile'

@@ -1,0 +1,79 @@
+title: '&7[{tag}] {name}'
+size: 54
+items:
+  roster:
+    slot: 12
+    material: PLAYER_HEAD
+    display-name: '&aMembros do Clan'
+    lore:
+      - '&8ᴍᴇᴍʙʀᴏꜱ'
+      - ''
+      - '&7Veja os integrantes deste clã.'
+      - ''
+      - ' &fMembros: &b{members}'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
+    permission: simpleclans.anyone.profile
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] profile-roster'
+  allies:
+    slot: 21
+    material: LIME_DYE
+    display-name: '&aAliados'
+    lore:
+      - '&8ᴀʟɪᴀᴅᴏꜱ'
+      - ''
+      - '&7Aliados são clãs parceiros'
+      - '&7deste clã.'
+      - ''
+      - ' &a&l| &fAliados: &a{allies_count}'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
+    permission: simpleclans.anyone.profile
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] profile-allies'
+  rivals:
+    slot: 22
+    material: RED_DYE
+    display-name: '&cRivais'
+    lore:
+      - '&8ʀɪᴠᴀɪꜱ'
+      - ''
+      - '&7Rivais são clans inimigos'
+      - '&7que este clã está disputando.'
+      - ''
+      - ' &c&l| &fRivais: &c{rivals_count}'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
+    permission: simpleclans.anyone.profile
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] profile-rivals'
+templates:
+  clan_center:
+    material: NETHER_STAR
+    slot: 10
+    display-name: '&aClan {tag}'
+    lore:
+      - '&8ɪɴꜰᴏʀᴍᴀᴄᴏᴇꜱ ᴅᴏ ᴄʟᴀɴ'
+      - ''
+      - ' &7Descrição: &b{description}'
+      - ' &7Líderes: &b{leaders}'
+      - ' &7Membros Online: &b{online}/{members}'
+      - '&7'
+      - ' &7KDR: &b{kdr}'
+      - ' &7Morreu: &b{deaths}'
+      - ' &7Kills: '
+      - '   &bRival: &7{rival_kills} '
+      - '   &bNeutro: &7{neutral_kills}'
+      - '   &bCivil: &7{civilian_kills}'
+      - '&7'
+      - ' &7Aliados: &b{allies}'
+      - ' &7Rivais: &b{rivals}'
+      - '&7'
+      - ' &7Fundado: &b{founded}'
+      - ' &7Inativo: &b{inactive}/{max_inactive} dias'
+      - '&7'
+    lore-permission: simpleclans.anyone.profile

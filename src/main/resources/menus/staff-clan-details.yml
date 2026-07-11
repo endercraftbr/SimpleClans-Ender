@@ -1,0 +1,43 @@
+title: '[{tag}] {name}'
+size: 54
+items:
+  roster:
+    slot: 19
+    material: PLAYER_HEAD
+    display-name: '&fMembros'
+    lore:
+      - '&7Clique com o botão esquerdo para ver os membros do clã'
+    permission: simpleclans.mod.ban
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] roster'
+  disband:
+    slot: 15
+    material: BARRIER
+    display-name: '&fDebandar'
+    lore:
+      - '&7Clique com o botão esquerdo para debandar este clã'
+    permission: simpleclans.admin.disband
+    confirmation: true
+    click: LEFT
+    actions:
+      - '[SUBCOMMAND] admin disband {tag}'
+templates:
+  clan_center:
+    slot: 13
+    material: CLAN_BANNER
+    display-name: '&f[{tag}&f] {name}'
+    lore:
+      - '&7Descrição: &b{description}'
+      - '&7Estado: &b{status}'
+      - '&7Líderes: &b{leaders}'
+      - '&7Membros Online: &b{online}/{members}'
+      - '&7KDR: &b{kdr}'
+      - '&7Matou: &b[Rival:{rival_kills} Neutro:{neutral_kills} Civil:{civilian_kills}]'
+      - '&7Morreu: &b{deaths}'
+      - '&7Taxa: &b{fee_status}, R$ {fee_value}'
+      - '&7Aliados: &b{allies}'
+      - '&7Rivais: &b{rivals}'
+      - '&7Fundado: &b{founded}'
+      - '&7Inativo: &b{inactive}/{max_inactive} dias'
+    lore-permission: simpleclans.anyone.profile
