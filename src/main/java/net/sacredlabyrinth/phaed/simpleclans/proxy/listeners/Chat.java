@@ -1,26 +1,21 @@
 package net.sacredlabyrinth.phaed.simpleclans.proxy.listeners;
 
-import com.google.common.io.ByteArrayDataInput;
 import net.sacredlabyrinth.phaed.simpleclans.chat.SCMessage;
-import net.sacredlabyrinth.phaed.simpleclans.proxy.BungeeManager;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.RedisManager;
 
 public class Chat extends MessageListener {
 
-    public Chat(BungeeManager bungee) {
-        super(bungee);
+    public Chat(RedisManager redis) {
+        super(redis);
     }
 
     @Override
-    public void accept(ByteArrayDataInput data) {
-        SCMessage message = getGson().fromJson(data.readUTF(), SCMessage.class);
-        if (message.getSender().getClan() == null) {
+    public void accept(String payload) {
+        SCMessage message = getGson().fromJson(payload, SCMessage.class);
+        if (message == null || message.getSender() == null || message.getSender().getClan() == null) {
             return;
         }
-        bungee.getPlugin().getChatManager().processChat(message);
+        redis.getPlugin().getChatManager().processChat(message);
     }
 
-    @Override
-    public boolean isBungeeSubchannel() {
-        return false;
-    }
 }

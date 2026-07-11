@@ -1,18 +1,13 @@
 package net.sacredlabyrinth.phaed.simpleclans.proxy.listeners;
 
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
-import net.sacredlabyrinth.phaed.simpleclans.proxy.BungeeManager;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.RedisManager;
 import org.jetbrains.annotations.Nullable;
 
 public class UpdateClan extends Update<Clan> {
 
-    public UpdateClan(BungeeManager bungee) {
-        super(bungee);
-    }
-
-    @Override
-    public boolean isBungeeSubchannel() {
-        return false;
+    public UpdateClan(RedisManager redis) {
+        super(redis);
     }
 
     @Override

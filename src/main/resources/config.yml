@@ -57,7 +57,6 @@ settings:
     username-regex: '(\.|\*){0,1}[a-zA-Z0-9_$]{1,16}'
     tag-regex: ''
     date-time-pattern: 'HH:mm - dd/MM/yyyy'
-    bungee-servers: []
 war-and-protection:
     war-enabled: false
     land-sharing: true
@@ -239,14 +238,6 @@ purge:
     inactive-player-data-days: 30
     inactive-clan-days: 7
     unverified-clan-days: 2
-mysql:
-    username: ''
-    host: localhost
-    port: 3306
-    enable: false
-    password: ''
-    database: ''
-    table_prefix: 'sc_'
 permissions:
   auto-group-groupname: false
   YourClanNameHere:
@@ -255,4 +246,3 @@ performance:
   save-periodically: true
   save-interval: 10
   use-threads: true
-  use-bungeecord: false

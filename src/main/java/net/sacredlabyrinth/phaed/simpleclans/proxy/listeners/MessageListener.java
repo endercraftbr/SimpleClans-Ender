@@ -1,28 +1,25 @@
 package net.sacredlabyrinth.phaed.simpleclans.proxy.listeners;
 
-import com.google.common.io.ByteArrayDataInput;
 import com.google.gson.Gson;
 import net.sacredlabyrinth.phaed.simpleclans.managers.ClanManager;
-import net.sacredlabyrinth.phaed.simpleclans.proxy.BungeeManager;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.RedisManager;
 
 public abstract class MessageListener {
 
-    protected final BungeeManager bungee;
+    protected final RedisManager redis;
 
-    public MessageListener(BungeeManager bungee) {
-        this.bungee = bungee;
+    public MessageListener(RedisManager redis) {
+        this.redis = redis;
     }
 
-    public abstract void accept(ByteArrayDataInput data);
-
-    public abstract boolean isBungeeSubchannel();
+    public abstract void accept(String payload);
 
     protected ClanManager getClanManager() {
-        return bungee.getPlugin().getClanManager();
+        return redis.getPlugin().getClanManager();
     }
 
     protected Gson getGson() {
-        return bungee.getGson();
+        return redis.getGson();
     }
 
 }

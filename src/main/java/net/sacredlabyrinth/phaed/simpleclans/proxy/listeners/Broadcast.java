@@ -1,23 +1,17 @@
 package net.sacredlabyrinth.phaed.simpleclans.proxy.listeners;
 
-import com.google.common.io.ByteArrayDataInput;
-import net.sacredlabyrinth.phaed.simpleclans.proxy.BungeeManager;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.RedisManager;
 import org.bukkit.Bukkit;
 
 public class Broadcast extends MessageListener {
 
-    public Broadcast(BungeeManager bungee) {
-        super(bungee);
+    public Broadcast(RedisManager redis) {
+        super(redis);
     }
 
     @Override
-    public void accept(ByteArrayDataInput data) {
-        String message = data.readUTF();
-        Bukkit.getOnlinePlayers().forEach(p -> p.sendMessage(message));
+    public void accept(String payload) {
+        Bukkit.getOnlinePlayers().forEach(p -> p.sendMessage(payload));
     }
 
-    @Override
-    public boolean isBungeeSubchannel() {
-        return false;
-    }
 }

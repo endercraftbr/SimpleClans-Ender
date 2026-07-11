@@ -1,20 +1,19 @@
 package net.sacredlabyrinth.phaed.simpleclans.proxy.listeners;
 
-import com.google.common.io.ByteArrayDataInput;
 import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
-import net.sacredlabyrinth.phaed.simpleclans.proxy.BungeeManager;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.RedisManager;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.debug;
 
 public class DeleteClan extends MessageListener {
 
-    public DeleteClan(BungeeManager bungee) {
-        super(bungee);
+    public DeleteClan(RedisManager redis) {
+        super(redis);
     }
 
     @Override
-    public void accept(ByteArrayDataInput data) {
-        String tag = data.readUTF();
+    public void accept(String payload) {
+        String tag = payload;
         getClanManager().removeClan(tag);
         for (ClanPlayer cp : getClanManager().getAllClanPlayers()) {
             if (tag.equals(cp.getTag())) {
@@ -27,8 +26,4 @@ public class DeleteClan extends MessageListener {
         debug(String.format("Deleted clan %s", tag));
     }
 
-    @Override
-    public boolean isBungeeSubchannel() {
-        return false;
-    }
 }

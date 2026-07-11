@@ -1,7 +1,6 @@
 package net.sacredlabyrinth.phaed.simpleclans.proxy.listeners;
 
-import com.google.common.io.ByteArrayDataInput;
-import net.sacredlabyrinth.phaed.simpleclans.proxy.BungeeManager;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.RedisManager;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ObjectUtils;
 import org.jetbrains.annotations.Nullable;
 
@@ -11,8 +10,8 @@ import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.debug;
 
 public abstract class Update<T> extends MessageListener {
 
-    public Update(BungeeManager bungee) {
-        super(bungee);
+    public Update(RedisManager redis) {
+        super(redis);
     }
 
     protected abstract Class<T> getType();
@@ -22,8 +21,8 @@ public abstract class Update<T> extends MessageListener {
     protected abstract void insert(T t);
 
     @Override
-    public final void accept(ByteArrayDataInput data) {
-        T t = getGson().fromJson(data.readUTF(), getType());
+    public final void accept(String payload) {
+        T t = getGson().fromJson(payload, getType());
         T current = getCurrent(t);
         if (current == null) {
             insert(t);
@@ -33,7 +32,7 @@ public abstract class Update<T> extends MessageListener {
         try {
             ObjectUtils.updateFields(t, current);
         } catch (IllegalAccessException e) {
-            bungee.getPlugin().getLogger().log(Level.SEVERE, String.format("An error happened while updating %s", t), e);
+            redis.getPlugin().getLogger().log(Level.SEVERE, String.format("An error happened while updating %s", t), e);
         }
         debug(String.format("Updated %s", t));
     }

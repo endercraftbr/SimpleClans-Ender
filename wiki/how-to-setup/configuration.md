@@ -449,26 +449,54 @@ purge:
 
 ## mySQL Settings
 
-* `username` - 
-* `host` - 
-* `port` - 
-* `enable` - 
-* `password` - 
-* `database` - 
+MySQL settings are configured in `sync.yml` (shared database for multi-server setups).
+
+* `mysql.username` -
+* `mysql.host` -
+* `mysql.port` -
+* `mysql.enable` -
+* `mysql.password` -
+* `mysql.database` -
+* `mysql.table_prefix` - Table prefix for SimpleClans tables.
+
+## Multi-server sync (`sync.yml`)
+
+Cross-server synchronization uses Redis Pub/Sub. Database and sync settings live in `sync.yml` in the plugin data folder.
+
+* `enabled` - Enables Redis sync between backend servers.
+* `server-name` - Unique name for this backend server (required when enabled). Must match the server name used in your network setup.
+* `servers` - Whitelist of server names allowed to send sync messages. Empty list accepts all servers.
+* `redis.host` - Redis host.
+* `redis.port` - Redis port.
+* `redis.password` - Redis password (leave empty if none).
+* `redis.database` - Redis database index.
+* `redis.timeout` - Connection timeout in milliseconds.
+* `redis.ssl` - Use SSL/TLS for Redis connections.
 
 ### Example
 
 ```yaml
-mysql:
-    username: ''
-    host: localhost
-    port: 3306
-    enable: false
-    password: ''
-    database: ''
-```
+enabled: true
+server-name: survival
+servers: []
 
-## Permissions
+redis:
+  host: localhost
+  port: 6379
+  password: ''
+  database: 0
+  timeout: 2000
+  ssl: false
+
+mysql:
+  username: ''
+  host: localhost
+  port: 3306
+  enable: true
+  password: ''
+  database: simpleclans
+  table_prefix: 'sc_'
+```
 
 * `auto-group-groupname` - 
 
@@ -486,7 +514,6 @@ permissions:
 * `save-periodically` - The plugin will save its data periodically as opposed to right away, **RECOMMENDED** to set it true. 
 * `save-interval` - The interval **in minutes** in which changes are written to the database. 
 * `use-threads` - The plugin will not use the main thread to connect with the database if this is true, **RECOMMENDED** to set it true. 
-* `use-bungeecord` - 
 
 ### Example
 
@@ -495,10 +522,9 @@ performance:
   save-periodically: true
   save-interval: 10
   use-threads: true
-  use-bungeecord: false
 ```
 
-## Safe Civilians
+## Permissions
 
 * `safe-civilians` - Civilians are safe from PvP, even civilian vs civilian combat is disabled
 

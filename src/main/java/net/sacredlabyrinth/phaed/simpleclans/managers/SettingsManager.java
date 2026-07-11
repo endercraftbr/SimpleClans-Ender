@@ -7,6 +7,7 @@ import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import org.bukkit.Material;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 
@@ -30,34 +31,41 @@ public final class SettingsManager {
 
     private final FileConfiguration config;
     private final File configFile;
+    private FileConfiguration syncConfig;
+    private final File syncConfigFile;
 
     public SettingsManager(SimpleClans plugin) {
         this.plugin = plugin;
         config = plugin.getConfig();
         config.options().copyDefaults(true);
         configFile = new File(plugin.getDataFolder() + File.separator + "config.yml");
+        syncConfigFile = new File(plugin.getDataFolder() + File.separator + "sync.yml");
         loadAndSave();
         warnAboutPluginDependencies();
     }
 
+    private FileConfiguration configurationFor(ConfigField field) {
+        return field.source == ConfigSource.SYNC ? syncConfig : config;
+    }
+
     public <T> void set(ConfigField field, T value) {
-        config.set(field.path, value);
+        configurationFor(field).set(field.path, value);
     }
 
     public int getInt(ConfigField field) {
-        return config.getInt(field.path, toInt(field.defaultValue));
+        return configurationFor(field).getInt(field.path, toInt(field.defaultValue));
     }
 
     public double getDouble(ConfigField field) {
-        return config.getDouble(field.path, toDouble(field.defaultValue));
+        return configurationFor(field).getDouble(field.path, toDouble(field.defaultValue));
     }
 
     public List<String> getStringList(ConfigField field) {
-        return config.getStringList(field.path);
+        return configurationFor(field).getStringList(field.path);
     }
 
     public String getString(ConfigField field) {
-        return config.getString(field.path, String.valueOf(field.defaultValue));
+        return configurationFor(field).getString(field.path, String.valueOf(field.defaultValue));
     }
 
     public String getColored(ConfigField field) {
@@ -81,7 +89,7 @@ public final class SettingsManager {
     }
 
     public boolean is(ConfigField field) {
-        return config.getBoolean(field.path, (Boolean) field.defaultValue);
+        return configurationFor(field).getBoolean(field.path, (Boolean) field.defaultValue);
     }
 
     /**
@@ -96,15 +104,56 @@ public final class SettingsManager {
             }
         }
 
+        if (!syncConfigFile.exists()) {
+            plugin.saveResource("sync.yml", false);
+        }
+        syncConfig = YamlConfiguration.loadConfiguration(syncConfigFile);
+        syncConfig.options().copyDefaults(true);
+        try {
+            syncConfig.load(new File(plugin.getDataFolder(), "sync.yml"));
+        } catch (IOException | InvalidConfigurationException ex) {
+            plugin.getLogger().log(Level.SEVERE, ex.getMessage(), ex);
+        }
+
+        migrateLegacySyncSettings();
         save();
+    }
+
+    private void migrateLegacySyncSettings() {
+        boolean migrated = false;
+        if (config.contains("performance.use-bungeecord")) {
+            syncConfig.set("enabled", config.getBoolean("performance.use-bungeecord"));
+            config.set("performance.use-bungeecord", null);
+            migrated = true;
+        }
+        if (config.contains("settings.bungee-servers")) {
+            syncConfig.set("servers", config.getStringList("settings.bungee-servers"));
+            config.set("settings.bungee-servers", null);
+            migrated = true;
+        }
+        if (config.isConfigurationSection("mysql")) {
+            for (String key : config.getConfigurationSection("mysql").getKeys(false)) {
+                syncConfig.set("mysql." + key, config.get("mysql." + key));
+            }
+            config.set("mysql", null);
+            migrated = true;
+        }
+        if (migrated) {
+            plugin.getLogger().info("Migrated sync settings from config.yml to sync.yml");
+        }
     }
 
     public void save() {
         try {
             config.save(configFile);
+            syncConfig.save(syncConfigFile);
         } catch (IOException ex) {
             SimpleClans.getInstance().getLogger().log(Level.SEVERE, ex.getMessage(), ex);
         }
+    }
+
+    public FileConfiguration getSyncConfig() {
+        return syncConfig;
     }
 
     private void warnAboutPluginDependencies() {
@@ -313,7 +362,20 @@ public final class SettingsManager {
         TAG_REGEX("settings.tag-regex", ""),
         ACCEPT_OTHER_ALPHABETS_LETTERS("settings.accept-other-alphabets-letters-on-tag", false),
         DATE_TIME_PATTERN("settings.date-time-pattern", "HH:mm - dd/MM/yyyy"),
-        BUNGEE_SERVERS("settings.bungee-servers"),
+        /*
+        ================
+        > Sync Settings (sync.yml)
+        ================
+         */
+        SYNC_ENABLED("enabled", false, ConfigSource.SYNC),
+        SYNC_SERVER_NAME("server-name", "", ConfigSource.SYNC),
+        SYNC_SERVERS("servers", ConfigSource.SYNC),
+        SYNC_REDIS_HOST("redis.host", "localhost", ConfigSource.SYNC),
+        SYNC_REDIS_PORT("redis.port", 6379, ConfigSource.SYNC),
+        SYNC_REDIS_PASSWORD("redis.password", "", ConfigSource.SYNC),
+        SYNC_REDIS_DATABASE("redis.database", 0, ConfigSource.SYNC),
+        SYNC_REDIS_TIMEOUT("redis.timeout", 2000, ConfigSource.SYNC),
+        SYNC_REDIS_SSL("redis.ssl", false, ConfigSource.SYNC),
         /*
         ================
         > Tag Settings
@@ -568,16 +630,16 @@ public final class SettingsManager {
         PURGE_UNVERIFIED_CLAN_DAYS("purge.unverified-clan-days", 2),
         /*
         ================
-        > MySQL Settings
+        > MySQL Settings (sync.yml)
         ================
          */
-        MYSQL_USERNAME("mysql.username", ""),
-        MYSQL_HOST("mysql.host", "localhost"),
-        MYSQL_PORT("mysql.port", 3306),
-        MYSQL_ENABLE("mysql.enable", false),
-        MYSQL_PASSWORD("mysql.password", ""),
-        MYSQL_DATABASE("mysql.database", ""),
-        MYSQL_TABLE_PREFIX("mysql.table_prefix", "sc_"),
+        MYSQL_USERNAME("mysql.username", "", ConfigSource.SYNC),
+        MYSQL_HOST("mysql.host", "localhost", ConfigSource.SYNC),
+        MYSQL_PORT("mysql.port", 3306, ConfigSource.SYNC),
+        MYSQL_ENABLE("mysql.enable", false, ConfigSource.SYNC),
+        MYSQL_PASSWORD("mysql.password", "", ConfigSource.SYNC),
+        MYSQL_DATABASE("mysql.database", "", ConfigSource.SYNC),
+        MYSQL_TABLE_PREFIX("mysql.table_prefix", "sc_", ConfigSource.SYNC),
         /*
         ================
         > Permissions Settings
@@ -592,22 +654,35 @@ public final class SettingsManager {
         PERFORMANCE_SAVE_PERIODICALLY("performance.save-periodically", true),
         PERFORMANCE_SAVE_INTERVAL("performance.save-interval", 10),
         PERFORMANCE_USE_THREADS("performance.use-threads", true),
-        PERFORMANCE_USE_BUNGEECORD("performance.use-bungeecord", false),
         PERFORMANCE_HEAD_CACHING("performance.cache-player-heads", false),
 
         SAFE_CIVILIANS("safe-civilians", false);
 
         private final String path;
         private final Object defaultValue;
+        private final ConfigSource source;
 
         ConfigField(String path, Object defaultValue) {
-            this.path = path;
-            this.defaultValue = defaultValue;
+            this(path, defaultValue, ConfigSource.CONFIG);
         }
 
         ConfigField(String path) {
-            this.path = path;
-            defaultValue = null;
+            this(path, null, ConfigSource.CONFIG);
         }
+
+        ConfigField(String path, Object defaultValue, ConfigSource source) {
+            this.path = path;
+            this.defaultValue = defaultValue;
+            this.source = source;
+        }
+
+        ConfigField(String path, ConfigSource source) {
+            this(path, null, source);
+        }
+    }
+
+    public enum ConfigSource {
+        CONFIG,
+        SYNC
     }
 }
