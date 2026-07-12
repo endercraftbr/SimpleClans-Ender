@@ -24,6 +24,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.text.MessageFormat;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -51,10 +52,14 @@ public final class StorageManager {
      *
      */
     public StorageManager() {
-        plugin = SimpleClans.getInstance();
+        this(SimpleClans.getInstance());
         initiateDB();
         updateDatabase();
         importFromDatabase();
+    }
+
+    StorageManager(SimpleClans plugin) {
+        this.plugin = plugin;
     }
 
     /**
@@ -419,6 +424,7 @@ public final class StorageManager {
                         clan.setRanks(Helper.ranksFromJson(ranksJson));
                         clan.setDefaultRank(Helper.defaultRankFromJson(ranksJson));
                         clan.setBanner(banner);
+                        clan.setDatabaseId(res.getLong("id"));
 
                         out.add(clan);
                     } catch (Exception ex) {
@@ -493,6 +499,7 @@ public final class StorageManager {
                         clan.setRanks(Helper.ranksFromJson(ranksJson));
                         clan.setDefaultRank(Helper.defaultRankFromJson(ranksJson));
                         clan.setBanner(banner);
+                        clan.setDatabaseId(res.getLong("id"));
 
                         out = clan;
                     } catch (Exception ex) {
@@ -689,30 +696,50 @@ public final class StorageManager {
      */
     public void insertClan(Clan clan) {
         plugin.getProxyManager().sendUpdate(clan);
+        try {
+            insertClan(core.getConnection(), clan);
+        } catch (SQLException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Unable to insert clan", ex);
+        }
+    }
 
-        String query = "INSERT INTO `" + getPrefixedTable("clans") + "` (`banner`, `ranks`, `description`, `fee_enabled`, `fee_value`, `verified`, `tag`," +
-                " `color_tag`, `name`, `friendly_fire`, `founded`, `last_used`, `packed_allies`, `packed_rivals`, " +
-                "`packed_bb`, `cape_url`, `flags`, `balance`) ";
-        String values = "VALUES ( '"
-                                    + Helper.escapeQuotes(YAMLSerializer.serialize(clan.getBanner())) + "','"
-        							+ Helper.escapeQuotes(Helper.ranksToJson(clan.getRanks(), clan.getDefaultRank())) + "','"
-        							+ Helper.escapeQuotes(clan.getDescription())+ "',"
-        							+ (clan.isMemberFeeEnabled() ? 1 : 0) +","
-        							+ Helper.escapeQuotes(String.valueOf(clan.getMemberFee())) + ","
-        							+ (clan.isVerified() ? 1 : 0) + ",'"
-        							+ Helper.escapeQuotes(clan.getTag()) + "','"
-        							+ Helper.escapeQuotes(clan.getColorTag()) + "','"
-        							+ Helper.escapeQuotes(clan.getName()) + "',"
-        							+ (clan.isFriendlyFire() ? 1 : 0) + ",'"
-        							+ clan.getFounded() + "','"
-        							+ clan.getLastUsed() + "','"
-        							+ Helper.escapeQuotes(clan.getPackedAllies()) + "','"
-        							+ Helper.escapeQuotes(clan.getPackedRivals()) + "','"
-        							+ Helper.escapeQuotes(clan.getPackedBb()) + "','"
-        							+ Helper.escapeQuotes(clan.getCapeUrl()) + "','"
-        							+ Helper.escapeQuotes(clan.getFlags()) + "','"
-        							+ Helper.escapeQuotes(String.valueOf(clan.getBalance())) + "');";
-        core.executeUpdate(query + values);
+    void insertClan(Connection connection, Clan clan) throws SQLException {
+        String sql = "INSERT INTO `" + getPrefixedTable("clans")
+                + "` (`banner`, `ranks`, `description`, `fee_enabled`, `fee_value`, `verified`, `tag`,"
+                + " `color_tag`, `name`, `friendly_fire`, `founded`, `last_used`, `packed_allies`,"
+                + " `packed_rivals`, `packed_bb`, `cape_url`, `flags`, `balance`) VALUES (?, ?, ?, ?, ?, ?, ?,"
+                + " ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            bindClan(statement, clan);
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (!keys.next()) {
+                    throw new SQLException("Missing generated clan id");
+                }
+                clan.setDatabaseId(keys.getLong(1));
+            }
+        }
+    }
+
+    private void bindClan(PreparedStatement statement, Clan clan) throws SQLException {
+        statement.setString(1, YAMLSerializer.serialize(clan.getBanner()));
+        statement.setString(2, Helper.ranksToJson(clan.getRanks(), clan.getDefaultRank()));
+        statement.setString(3, clan.getDescription());
+        statement.setInt(4, clan.isMemberFeeEnabled() ? 1 : 0);
+        statement.setDouble(5, clan.getMemberFee());
+        statement.setInt(6, clan.isVerified() ? 1 : 0);
+        statement.setString(7, clan.getTag());
+        statement.setString(8, clan.getColorTag());
+        statement.setString(9, clan.getName());
+        statement.setInt(10, clan.isFriendlyFire() ? 1 : 0);
+        statement.setLong(11, clan.getFounded());
+        statement.setLong(12, clan.getLastUsed());
+        statement.setString(13, clan.getPackedAllies());
+        statement.setString(14, clan.getPackedRivals());
+        statement.setString(15, clan.getPackedBb());
+        statement.setString(16, clan.getCapeUrl());
+        statement.setString(17, clan.getFlags());
+        statement.setDouble(18, clan.getBalance());
     }
 
     /**

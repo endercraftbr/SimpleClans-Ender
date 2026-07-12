@@ -43,6 +43,7 @@ public class Clan implements Serializable, Comparable<Clan> {
 
     private static final long serialVersionUID = 1L;
     private static final String WARRING_KEY = "warring";
+    private long databaseId;
     private boolean verified;
     private String tag;
     private String colorTag;
@@ -640,6 +641,14 @@ public class Clan implements Serializable, Comparable<Clan> {
      */
     public void setVerified(boolean verified) {
         this.verified = verified;
+    }
+
+    public long getDatabaseId() {
+        return databaseId;
+    }
+
+    public void setDatabaseId(long databaseId) {
+        this.databaseId = databaseId;
     }
 
     @Placeholder("is_permanent")
