@@ -190,6 +190,12 @@
     <!-- Dependencies -->
     <dependencies>
         <dependency>
+            <groupId>net.endercraft.clanleague</groupId>
+            <artifactId>ClanLeague</artifactId>
+            <version>2.19.3-SNAPSHOT</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
             <groupId>org.spigotmc</groupId>
             <artifactId>spigot-api</artifactId>
             <version>1.16.4-R0.1-SNAPSHOT</version>

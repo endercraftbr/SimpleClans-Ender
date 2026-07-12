@@ -369,6 +369,7 @@ public final class SettingsManager {
          */
         SYNC_ENABLED("enabled", false, ConfigSource.SYNC),
         SYNC_SERVER_NAME("server-name", "", ConfigSource.SYNC),
+        SYNC_INSTANCE_GROUP_ID("instance.group-id", "", ConfigSource.SYNC),
         SYNC_SERVERS("servers", ConfigSource.SYNC),
         SYNC_REDIS_HOST("redis.host", "localhost", ConfigSource.SYNC),
         SYNC_REDIS_PORT("redis.port", 6379, ConfigSource.SYNC),

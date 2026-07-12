@@ -7,6 +7,7 @@ softdepend:
   - LuckPerms
   - WorldGuard
   - DiscordSRV
+  - ClanLeague
 loadbefore:
   - GriefPrevention
   - PlotSquared
@@ -68,6 +69,10 @@ permissions:
     description: Can lookup a player's info
   simpleclans.anyone.leaderboard:
     description: Can view the leaderboard
+  simpleclans.anyone.league:
+    description: Can view clan league menus
+  simpleclans.admin.league:
+    description: Can submit league points from SimpleClans convenience commands
   simpleclans.anyone.alliances:
     description: Can view alliances by clan
   simpleclans.anyone.rivalries:
@@ -238,6 +243,7 @@ permissions:
       simpleclans.admin.bank.take: true
       simpleclans.admin.bank.give: true
       simpleclans.admin.bank.set: true
+      simpleclans.admin.league: true
   simpleclans.mod.*:
     description: Permissions for moderators
     default: op
@@ -268,6 +274,7 @@ permissions:
       simpleclans.anyone.roster: true
       simpleclans.anyone.lookup: true
       simpleclans.anyone.leaderboard: true
+      simpleclans.anyone.league: true
       simpleclans.anyone.alliances: true
       simpleclans.anyone.rivalries: true
       simpleclans.anyone.invite-toggle: true

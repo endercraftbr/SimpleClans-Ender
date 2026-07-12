@@ -4,6 +4,7 @@ import co.aikar.commands.BukkitCommandIssuer;
 import net.sacredlabyrinth.phaed.simpleclans.commands.SCCommandManager;
 import net.sacredlabyrinth.phaed.simpleclans.hooks.papi.SimpleClansExpansion;
 import net.sacredlabyrinth.phaed.simpleclans.language.LanguageResource;
+import net.sacredlabyrinth.phaed.simpleclans.league.ClanLeagueHook;
 import net.sacredlabyrinth.phaed.simpleclans.listeners.*;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankLogger;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.CompositeBankLogger;
@@ -69,6 +70,7 @@ public class SimpleClans extends JavaPlugin {
     private BankLogger bankLogger;
     private MenuManager menuManager;
     private TagValidator tagValidator;
+    private @Nullable ClanLeagueHook clanLeagueHook;
 
     /**
      * @return the logger
@@ -125,6 +127,10 @@ public class SimpleClans extends JavaPlugin {
         commandManager = new SCCommandManager(this);
         menuManager = new MenuManager(this);
         menuManager.load();
+        clanLeagueHook = new ClanLeagueHook(this);
+        if (!clanLeagueHook.isAvailable()) {
+            getLogger().info("ClanLeague is unavailable; clan features remain active without league scoring");
+        }
         bankLogger = new CompositeBankLogger(new CSVBankLogger(this), new DatabaseBankLogger(this));
 
         tagValidator = new TagValidator(settingsManager, permissionsManager);
@@ -276,6 +282,11 @@ public class SimpleClans extends JavaPlugin {
 
     public MenuManager getMenuManager() {
         return menuManager;
+    }
+
+    @Nullable
+    public ClanLeagueHook getClanLeagueHook() {
+        return clanLeagueHook;
     }
 
     /**

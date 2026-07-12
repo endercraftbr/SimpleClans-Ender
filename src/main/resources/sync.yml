@@ -2,6 +2,9 @@ enabled: false
 server-name: ''
 servers: []
 
+instance:
+  group-id: survival
+
 redis:
   host: localhost
   port: 6379

@@ -28,7 +28,7 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
       - name: Build ClanLeague
-        run: ./mvnw -B -U package --file clanleague/pom.xml
+        run: ./mvnw -B -U install --file clanleague/pom.xml
       - name: Build SimpleClans
         run: ./mvnw -B -U package --file pom.xml
       - name: Upload Build Artifact
