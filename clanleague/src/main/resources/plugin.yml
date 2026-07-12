@@ -2,3 +2,14 @@ name: ClanLeague
 main: net.endercraft.clanleague.ClanLeaguePlugin
 version: '${project.version}'
 api-version: '1.13'
+commands:
+  clanleague:
+    description: Clan league administration
+    aliases: [clleague]
+permissions:
+  clanleague.admin.points:
+    description: Add or remove clan league points
+    default: op
+  clanleague.admin.season:
+    description: Manage league seasons on the core server
+    default: op
