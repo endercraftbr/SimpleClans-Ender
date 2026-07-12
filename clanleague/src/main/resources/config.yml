@@ -1,0 +1,27 @@
+role: node
+server-id: survival-01
+group-id: survival
+time-zone: America/Sao_Paulo
+monthly-display-name-format: 'Mensal {year}-{month}'
+
+mysql:
+  host: localhost
+  port: 3306
+  database: clanleague
+  username: clanleague
+  password: ''
+  table-prefix: 'cl_'
+
+redis:
+  enabled: true
+  host: localhost
+  port: 6379
+  password: ''
+  database: 0
+  channel: clanleague:invalidate
+
+groups:
+  survival:
+    display-name: Survival
+  oneblock:
+    display-name: OneBlock
