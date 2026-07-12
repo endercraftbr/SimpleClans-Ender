@@ -1,4 +1,5 @@
 /target/
+/clanleague/target/
 /.idea/
 /bin/
 /.classpath
