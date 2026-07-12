@@ -14,7 +14,7 @@ import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.Con
 
 public final class ClanLeagueHook {
 
-    private final SimpleClans plugin;
+    private final @Nullable SimpleClans plugin;
     private final @Nullable LeagueQueryService queries;
     private final @Nullable LeaguePointsService points;
     private final @Nullable LeagueGroupRegistry groups;
@@ -28,7 +28,14 @@ public final class ClanLeagueHook {
         this.localGroupId = readLocalGroupId(plugin.getSettingsManager());
     }
 
-    ClanLeagueHook(@NotNull SimpleClans plugin, @Nullable LeagueQueryService queries,
+    public static ClanLeagueHook forTests(@Nullable LeagueQueryService queries,
+                                          @Nullable LeaguePointsService points,
+                                          @Nullable LeagueGroupRegistry groups,
+                                          @Nullable String localGroupId) {
+        return new ClanLeagueHook(null, queries, points, groups, localGroupId);
+    }
+
+    ClanLeagueHook(@Nullable SimpleClans plugin, @Nullable LeagueQueryService queries,
                    @Nullable LeaguePointsService points, @Nullable LeagueGroupRegistry groups,
                    @Nullable String localGroupId) {
         this.plugin = plugin;
@@ -64,6 +71,9 @@ public final class ClanLeagueHook {
 
     @NotNull
     public SimpleClans getPlugin() {
+        if (plugin == null) {
+            throw new IllegalStateException("ClanLeagueHook has no plugin reference");
+        }
         return plugin;
     }
 

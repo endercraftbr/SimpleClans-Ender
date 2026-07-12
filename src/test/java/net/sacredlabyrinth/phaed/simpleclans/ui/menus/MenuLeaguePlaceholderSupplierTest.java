@@ -1,6 +1,8 @@
 package net.sacredlabyrinth.phaed.simpleclans.ui.menus;
 
+import net.endercraft.clanleague.api.LeagueGroupRegistry;
 import net.endercraft.clanleague.api.LeaguePeriodView;
+import net.endercraft.clanleague.api.LeaguePointsService;
 import net.endercraft.clanleague.api.LeagueQueryService;
 import net.endercraft.clanleague.api.LeagueStandingView;
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
@@ -37,10 +39,7 @@ class MenuLeaguePlaceholderSupplierTest {
     @Test
     void populatesMonthlyStandingsForViewerClan() {
         LeagueQueryService queries = mock(LeagueQueryService.class);
-        ClanLeagueHook hook = mock(ClanLeagueHook.class);
-        when(hook.isAvailable()).thenReturn(true);
-        when(hook.queries()).thenReturn(queries);
-        when(hook.localGroupId()).thenReturn("survival");
+        ClanLeagueHook hook = hook(queries, "survival");
 
         Clan clan = mock(Clan.class);
         when(clan.getDatabaseId()).thenReturn(2L);
@@ -70,10 +69,7 @@ class MenuLeaguePlaceholderSupplierTest {
     @Test
     void usesFallbackWhenViewerClanHasNoPoints() {
         LeagueQueryService queries = mock(LeagueQueryService.class);
-        ClanLeagueHook hook = mock(ClanLeagueHook.class);
-        when(hook.isAvailable()).thenReturn(true);
-        when(hook.queries()).thenReturn(queries);
-        when(hook.localGroupId()).thenReturn("survival");
+        ClanLeagueHook hook = hook(queries, "survival");
 
         Clan clan = mock(Clan.class);
         when(clan.getDatabaseId()).thenReturn(2L);
@@ -93,10 +89,7 @@ class MenuLeaguePlaceholderSupplierTest {
     @Test
     void usesFallbackWhenSeasonIsInactive() {
         LeagueQueryService queries = mock(LeagueQueryService.class);
-        ClanLeagueHook hook = mock(ClanLeagueHook.class);
-        when(hook.isAvailable()).thenReturn(true);
-        when(hook.queries()).thenReturn(queries);
-        when(hook.localGroupId()).thenReturn("survival");
+        ClanLeagueHook hook = hook(queries, "survival");
 
         LeaguePeriodView period = monthlyPeriod();
         when(queries.getCurrentMonthly()).thenReturn(Optional.of(period));
@@ -112,6 +105,13 @@ class MenuLeaguePlaceholderSupplierTest {
         assertEquals(NONE, placeholders.get("league_season_leader_name"));
         assertEquals(NONE, placeholders.get("league_season_position"));
         assertEquals("0", placeholders.get("league_season_points"));
+    }
+
+    private static ClanLeagueHook hook(LeagueQueryService queries, String groupId) {
+        return ClanLeagueHook.forTests(queries,
+                mock(LeaguePointsService.class),
+                mock(LeagueGroupRegistry.class),
+                groupId);
     }
 
     private static Map<String, String> populate(Clan clan, ClanLeagueHook hook) {
