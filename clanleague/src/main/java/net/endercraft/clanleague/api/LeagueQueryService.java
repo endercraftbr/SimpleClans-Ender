@@ -10,6 +10,10 @@ public interface LeagueQueryService {
 
     Optional<LeaguePeriodView> getActiveSeason();
 
+    Optional<LeaguePeriodView> getPeriodBySlug(String periodSlug);
+
+    List<LeaguePeriodView> getClosedPeriods(String periodType, int limit);
+
     List<LeagueStandingView> getRanking(String periodSlug, int limit);
 
     List<LeagueHistoryEntryView> getHistory(String groupId, long clanId, String periodSlug, int limit);

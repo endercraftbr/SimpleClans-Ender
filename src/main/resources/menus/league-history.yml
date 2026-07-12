@@ -1,0 +1,21 @@
+title: Histórico da Liga
+size: 45
+list-controls: true
+templates:
+  period_entry:
+    material: CLOCK
+    display-name: '&a{period_label}'
+    lore:
+      - '&fTipo: &b{period_type}'
+      - '&fPeríodo: &b{period_slug}'
+      - '&fEncerrado: &b{closed_at}'
+      - '&aCLIQUE ESQUERDO &fpara ver participantes'
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] league-ranking-history'
+  empty:
+    material: BARRIER
+    display-name: '&fSem histórico'
+    lore:
+      - '&7Ainda não há períodos encerrados da liga'
+      - '&7Períodos mensais e temporadas concluídas aparecerão aqui.'

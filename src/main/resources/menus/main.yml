@@ -61,6 +61,46 @@ items:
     click: LEFT
     actions:
       - '[OPEN_FRAME] roster'
+  monthly:
+    slot: 12
+    material: DIAMOND_SWORD
+    glow: true
+    display-name: '&d&lLiga Mensal'
+    lore:
+      - '&eTemporada Atual: &c{league_monthly_period_name}'
+      - '&fDispute eventos de clãs e suba no ranking mensal.'
+      - ''
+      - '&f| Clans participando: &c{league_monthly_participants}'
+      - '&f| Melhor clan: &c{league_monthly_leader_name}'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
+    conditions:
+      - has_clan
+      - clanleague_available
+    permission: simpleclans.anyone.league
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] league-ranking-monthly'
+  season:
+    slot: 14
+    material: NETHERITE_SWORD
+    glow: true
+    display-name: '&d&lEnder Liga'
+    lore:
+      - '&eTemporada Atual: &c{league_season_period_name}'
+      - '&fGanhe eventos de clans e suba o seu nível na liga.'
+      - ''
+      - '&f| Clans participando: &c{league_season_participants}'
+      - '&f| Melhor clan: &c{league_season_leader_name}'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
+    conditions:
+      - has_clan
+      - clanleague_available
+    permission: simpleclans.anyone.league
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] league-ranking-season'
   leaderboard:
     slot: 15
     material: PAINTING
@@ -111,6 +151,23 @@ items:
     click: LEFT
     actions:
       - '[SUBCOMMAND] help'
+  history:
+    slot: 33
+    material: CLOCK
+    display-name: '&eHistórico da Liga'
+    lore:
+      - '&8ʜɪꜱᴛóʀɪᴄᴏ'
+      - ''
+      - '&7Veja o histórico de ligas passadas.'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
+    conditions:
+      - has_clan
+      - clanleague_available
+    permission: simpleclans.anyone.league
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] league-history'
   staff:
     slot: 26
     material: COMMAND_BLOCK

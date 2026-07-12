@@ -1,0 +1,27 @@
+title: 'Liga - {period_name}'
+size: 45
+list-controls: true
+templates:
+  clan_entry:
+    material: CLAN_BANNER
+    display-name: '&aTop #{position}'
+    lore:
+      - '&fClã: &b{clan_name} [{clan_tag}]'
+      - '&fGrupo: &b{clan_group_name}'
+      - '&fPeríodo: &b{period_name}'
+      - '&aPontos: &f{points}'
+      - '&fDesempate: &b{tiebreaker}'
+      - '&aCLIQUE ESQUERDO &fpara ver detalhes'
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] league-clan-details'
+  empty:
+    material: BARRIER
+    display-name: '&fSem pontos'
+    lore:
+      - '&7Período: &b{period_name}'
+  unavailable:
+    material: BARRIER
+    display-name: '&cIndisponível'
+    lore:
+      - '&7Este período da liga não pode ser aberto agora.'

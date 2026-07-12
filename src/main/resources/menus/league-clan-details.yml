@@ -1,0 +1,27 @@
+title: 'Liga - {period_name}'
+size: 45
+list-controls: true
+templates:
+  summary:
+    material: NETHER_STAR
+    display-name: '&d{clan_name}'
+    lore:
+      - '&fClã: &b{clan_name} [{clan_tag}]'
+      - '&fGrupo: &b{clan_group_name}'
+      - '&fPosição: &b#{position}'
+      - '&aPontos: &f{points}'
+      - '&fPeríodo: &b{period_name}'
+      - '&7Os registros de pontos ficam listados acima desta barra.'
+  entry:
+    material: PAPER
+    display-name: '&f{delta} pontos'
+    lore:
+      - '&fVariação: &a{delta_signed}'
+      - '&fSaldo anterior: &b{balance_before}'
+      - '&fNovo saldo: &b{balance_after}'
+      - '&fData: &b{date}'
+      - '&fMotivo: &b{reason}'
+      - '&fAutor: &b{author}'
+      - '&fServidor: &b{server}'
+      - '&fID do registro: &b{entry_id}'
+      - '&fOperação: &b{operation}'

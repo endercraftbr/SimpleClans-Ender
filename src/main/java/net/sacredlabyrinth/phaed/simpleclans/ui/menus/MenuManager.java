@@ -117,6 +117,10 @@ public final class MenuManager {
                     ? plugin.getSettingsManager().getDouble(ECONOMY_CREATION_PRICE) : 0;
             context.putPlaceholder("price", price == 0 ? getCommon("none") : CurrencyFormat.format(price));
         }
+        if (plugin.getClanLeagueHook() != null && plugin.getClanLeagueHook().isAvailable()) {
+            MenuLeaguePlaceholderSupplier.populate(context, plugin.getClanLeagueHook(), context.getClan(),
+                    getCommon("none"));
+        }
         return context;
     }
 
@@ -205,6 +209,7 @@ public final class MenuManager {
                 "clan-list.yml", "roster.yml", "profile-roster.yml", "invite.yml", "leaderboard.yml", "coords.yml",
                 "allies.yml", "profile-allies.yml", "add-ally.yml", "rivals.yml", "profile-rivals.yml", "add-rival.yml", "ranks.yml",
                 "permissions.yml", "add-permission.yml", "bank-history.yml",
+                "league-ranking.yml", "league-history.yml", "league-clan-details.yml",
                 "language-selector.yml", "staff-clan-list.yml",
                 "staff-clan-details.yml", "staff-player-list.yml", "staff-player-details.yml"
         };

@@ -5,6 +5,7 @@ import net.endercraft.clanleague.api.LeaguePeriodView;
 import net.endercraft.clanleague.api.LeagueQueryService;
 import net.endercraft.clanleague.api.LeagueStandingView;
 import net.endercraft.clanleague.domain.LeaguePeriod;
+import net.endercraft.clanleague.domain.LeaguePeriodType;
 import net.endercraft.clanleague.domain.LeaguePointEntry;
 import net.endercraft.clanleague.domain.LeagueStanding;
 import net.endercraft.clanleague.storage.LeagueStorage;
@@ -51,6 +52,27 @@ public final class DefaultLeagueQueryService implements LeagueQueryService {
     public Optional<LeaguePeriodView> getActiveSeason() {
         LeaguePeriod period = storage.findActiveSeason();
         return period == null ? Optional.empty() : Optional.of(toView(period));
+    }
+
+    @Override
+    public Optional<LeaguePeriodView> getPeriodBySlug(String periodSlug) {
+        LeaguePeriod period = storage.findPeriodBySlug(periodSlug);
+        return period == null ? Optional.empty() : Optional.of(toView(period));
+    }
+
+    @Override
+    public List<LeaguePeriodView> getClosedPeriods(String periodType, int limit) {
+        LeaguePeriodType type;
+        try {
+            type = LeaguePeriodType.valueOf(periodType.trim().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            return Collections.emptyList();
+        }
+        List<LeaguePeriodView> periods = new ArrayList<>();
+        for (LeaguePeriod period : storage.findClosedPeriods(type, limit)) {
+            periods.add(toView(period));
+        }
+        return periods;
     }
 
     @Override
@@ -104,7 +126,8 @@ public final class DefaultLeagueQueryService implements LeagueQueryService {
 
     private LeaguePeriodView toView(LeaguePeriod period) {
         return new LeaguePeriodView(period.getId(), period.getSlug(), period.getDisplayName(),
-                period.getStatus().name(), period.getStartsAt(), period.getEndsAt());
+                period.getStatus().name(), period.getStartsAt(), period.getEndsAt(),
+                period.getType().name(), period.getClosedAt());
     }
 
     private LeagueStandingView toView(LeagueStanding standing) {

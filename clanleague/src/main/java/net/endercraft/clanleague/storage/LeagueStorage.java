@@ -129,6 +129,25 @@ public final class LeagueStorage {
         }
     }
 
+    public List<LeaguePeriod> findClosedPeriods(LeaguePeriodType type, int limit) {
+        String sql = "SELECT * FROM `" + periodsTable() + "` WHERE `type` = ? AND `status` = ? ORDER BY `ends_at` DESC LIMIT ?";
+        try {
+            return withConnection(new ConnectionCallback<List<LeaguePeriod>>() {
+                @Override
+                public List<LeaguePeriod> execute(Connection connection) throws SQLException {
+                    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                        statement.setString(1, type.name());
+                        statement.setString(2, LeaguePeriodStatus.CLOSED.name());
+                        statement.setInt(3, limit);
+                        return readPeriods(statement);
+                    }
+                }
+            });
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Unable to find closed league periods", ex);
+        }
+    }
+
     public List<LeaguePeriod> findOverlappingSeasons(LocalDateTime start, LocalDateTime end) {
         String sql = "SELECT * FROM `" + periodsTable() + "` WHERE `type` = ? AND `starts_at` < ? AND `ends_at` > ?";
         try {

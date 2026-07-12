@@ -4,6 +4,7 @@ import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
 import net.sacredlabyrinth.phaed.simpleclans.Rank;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
+import net.sacredlabyrinth.phaed.simpleclans.league.ClanLeagueHook;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryDrawer;
 import net.sacredlabyrinth.phaed.simpleclans.ui.SCFrame;
 import net.sacredlabyrinth.phaed.simpleclans.ui.frames.*;
@@ -137,6 +138,34 @@ public final class MenuFrameRegistry {
                 req.parent, req.viewer, Type.PLACE, req.context.getTargetPlayer()));
         register("staff-player-list-online", req -> new net.sacredlabyrinth.phaed.simpleclans.ui.frames.staff.PlayerListFrame(
                 req.viewer, req.parent, true));
+        register("league-history", req -> new LeagueHistoryFrame(req.parent, req.viewer));
+        register("league-ranking-monthly", req -> new LeagueRankingFrame(req.parent, req.viewer,
+                LeagueRankingFrame.PeriodKind.MONTHLY));
+        register("league-ranking-season", req -> new LeagueRankingFrame(req.parent, req.viewer,
+                LeagueRankingFrame.PeriodKind.SEASON));
+        register("league-ranking-history", req -> {
+            String type = req.context.getLeaguePeriodType();
+            String slug = req.context.getLeaguePeriodSlug();
+            LeagueRankingFrame.PeriodKind periodKind = "SEASON".equalsIgnoreCase(type)
+                    ? LeagueRankingFrame.PeriodKind.SEASON : LeagueRankingFrame.PeriodKind.MONTHLY;
+            return new LeagueRankingFrame(req.parent, req.viewer, periodKind, slug);
+        });
+        register("league-clan-details", req -> {
+            ClanLeagueHook hook = plugin.getClanLeagueHook();
+            if (hook == null || !hook.isAvailable() || hook.queries() == null) {
+                return null;
+            }
+            String slug = req.context.getLeaguePeriodSlug();
+            String groupId = req.context.getLeagueClanGroupId();
+            long clanId = req.context.getLeagueClanId();
+            if (slug == null || groupId == null || clanId <= 0) {
+                return null;
+            }
+            return hook.queries().getPeriodBySlug(slug).flatMap(period -> hook.queries()
+                    .getStanding(groupId, clanId, slug)
+                    .map(standing -> new LeagueClanDetailsFrame(req.parent, req.viewer, period, standing)))
+                    .orElse(null);
+        });
     }
 
     public void register(@NotNull String id, @NotNull Function<FrameOpenRequest, SCFrame> factory) {

@@ -4,6 +4,7 @@ import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
 import net.sacredlabyrinth.phaed.simpleclans.RankPermission;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
+import net.sacredlabyrinth.phaed.simpleclans.league.ClanLeagueHook;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -67,6 +68,8 @@ public final class MenuConditionEvaluator {
                 return clan != null;
             case "staff_gui":
                 return permissionsManager.has(viewer, "simpleclans.mod.staffgui");
+            case "clanleague_available":
+                return isClanLeagueAvailable();
             default:
                 if (normalized.startsWith("permission:")) {
                     return permissionsManager.has(viewer, normalized.substring("permission:".length()));
@@ -89,6 +92,15 @@ public final class MenuConditionEvaluator {
             return settingsManager.is(LANGUAGE_SELECTOR);
         }
         return false;
+    }
+
+    private boolean isClanLeagueAvailable() {
+        SimpleClans plugin = SimpleClans.getInstance();
+        if (plugin == null) {
+            return false;
+        }
+        ClanLeagueHook hook = plugin.getClanLeagueHook();
+        return hook != null && hook.isAvailable();
     }
 
     @Nullable
