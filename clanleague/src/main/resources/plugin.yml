@@ -1,0 +1,4 @@
+name: ClanLeague
+main: net.endercraft.clanleague.ClanLeaguePlugin
+version: '${project.version}'
+api-version: '1.13'
