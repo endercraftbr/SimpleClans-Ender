@@ -4,13 +4,14 @@
 
 **Goal:** Entregar o plugin `ClanLeague` (jar próprio) com liga global MySQL + Redis de invalidação, e fazer o SimpleClans dos nodes consumir a API só para menus/exibição.
 
-**Architecture:** Mono-repo Maven com módulos `clanleague` e `simpleclans`. ClanLeague é dono do schema/períodos no `core` e aceita pontos por API/comando; nodes escrevem só o próprio `groupId`. SimpleClans soft-depende da API, expõe `databaseId` do clã e renderiza menus. Sem TitansBattle, outbox ou `league-only`.
+**Architecture:** SimpleClans permanece na raiz (paths iguais ao upstream). `clanleague/` é projeto Maven irmão com jar próprio. ClanLeague é dono do schema/períodos no `core` e aceita pontos por API/comando; nodes escrevem só o próprio `groupId`. SimpleClans soft-depende da API, expõe `databaseId` do clã e renderiza menus. Sem TitansBattle, outbox ou `league-only`.
 
-**Tech Stack:** Java 8 (`--release 8`), Spigot/Paper API, ACF, JDBC/MySQL, Jedis, JUnit 5, Mockito, Maven multi-módulo + shade.
+**Tech Stack:** Java 8 (`--release 8`), Spigot/Paper API, ACF, JDBC/MySQL, Jedis, JUnit 5, Mockito, Maven (SC na raiz + ClanLeague irmão) + shade.
 
 ## Global Constraints
 
 - Spec: `docs/superpowers/specs/2026-07-12-clanleague-separate-plugin-design.md` é a fonte de verdade.
+- **Não mover** `src/` nem substituir o `pom.xml` da raiz por um parent que force relocação — layout compatível com merges do upstream.
 - ClanLeague **não** depende de SimpleClans em compile time.
 - SimpleClans depende de ClanLeague com `provided` (API no classpath do server via jar do plugin).
 - Pacote do novo plugin: `net.endercraft.clanleague` (API em `...api`).
@@ -27,9 +28,12 @@
 
 ```
 /
-  pom.xml                          # parent aggregator (packaging pom)
+  pom.xml                          # SimpleClans (paths iguais ao upstream; + dep provided ClanLeague)
+  src/                             # SimpleClans — NÃO mover
+    main/java/...                  # + databaseId, ClanLeagueHook, menus/placeholders
+    main/resources/...
   clanleague/
-    pom.xml
+    pom.xml                        # Maven próprio (versão alinhada à do SC)
     src/main/java/net/endercraft/clanleague/
       ClanLeaguePlugin.java
       LeagueRole.java
@@ -72,46 +76,35 @@
       config.yml
       messages.properties
     src/test/java/...
-  simpleclans/                      # código atual movido para cá
-    pom.xml
-    src/main/...                   # + soft-depend ClanLeague, menus liga, databaseId
 ```
 
 ---
 
-## Milestone 1 — Scaffold multi-módulo + contratos API
+## Milestone 1 — Scaffold ClanLeague irmão + contratos API
 
-### Task 1: Parent POM e módulo `clanleague` vazio
+### Task 1: Criar módulo `clanleague` sem mover o SimpleClans
 
 **Files:**
-- Create: `pom.xml` (substituir o atual por parent; preservar o conteúdo atual movendo para `simpleclans/pom.xml`)
 - Create: `clanleague/pom.xml`
-- Create: `simpleclans/pom.xml` (build atual adaptado)
-- Move: `src/` → `simpleclans/src/`
-- Modify: `.github/workflows/*.yml` paths se apontarem para `pom.xml`/`src` na raiz (rodar `mvn` na raiz)
+- Create: `clanleague/src/main/java/net/endercraft/clanleague/ClanLeaguePlugin.java` (stub onEnable/onDisable)
+- Create: `clanleague/src/main/resources/plugin.yml`
+- Modify: `pom.xml` (raiz) — adicionar depois dependency `ClanLeague` com `provided` (pode ficar comentada/skip até o artefato existir; nesta task só garantir que `mvn -f clanleague/pom.xml package` funciona)
+- Modify: `.github/workflows/*.yml` — build ClanLeague antes/além do SimpleClans, sem alterar paths de `src/`
 
 **Interfaces:**
-- Produz: reactor Maven `clanleague` + `simpleclans` compilando; artefatos `ClanLeague.jar` e `SimpleClans.jar`
+- Produz: `clanleague/target/ClanLeague.jar`; SimpleClans continua buildando na raiz com `mvn package`
 
-- [ ] **Step 1: Mover SimpleClans para submódulo**
-
-```bash
-mkdir simpleclans
-git mv src simpleclans/src
-# copiar pom atual para simpleclans/pom.xml e ajustar artifactId SimpleClans
-# parent: groupId net.sacredlabyrinth.phaed.simpleclans, artifactId simpleclans-parent, packaging pom
-# modules: clanleague, simpleclans
-```
-
-No `simpleclans/pom.xml`, setar `<parent>` e manter shade/deps atuais. Ajustar `git-commit-id` `dotGitDirectory` para `${project.parent.basedir}/.git` ou `${maven.multiModuleProjectDirectory}/.git`.
-
-- [ ] **Step 2: Criar `clanleague/pom.xml` mínimo**
+- [ ] **Step 1: Criar `clanleague/pom.xml` mínimo (projeto independente)**
 
 ```xml
+<groupId>net.endercraft.clanleague</groupId>
 <artifactId>ClanLeague</artifactId>
-<version>${project.parent.version}</version>
+<version>2.19.3-SNAPSHOT</version> <!-- alinhar à versão do SimpleClans na raiz -->
 <!-- spigot-api provided, jedis, acf-paper, junit, mockito; compiler release 8; shade jedis/acf -->
+<!-- finalName ClanLeague -->
 ```
+
+Não usar `<parent>` apontando para o POM do SimpleClans (esse POM é o artefato SC). Se quiser compartilhar versões depois, extrair um BOM opcional — fora do MVP.
 
 `plugin.yml` stub:
 
@@ -122,19 +115,39 @@ version: '${project.version}'
 api-version: '1.13'
 ```
 
-- [ ] **Step 3: Compilar reactor**
+Stub:
+
+```java
+package net.endercraft.clanleague;
+
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class ClanLeaguePlugin extends JavaPlugin {
+    @Override
+    public void onEnable() {
+        getLogger().info("ClanLeague stub enabled");
+    }
+}
+```
+
+- [ ] **Step 2: Compilar ClanLeague e SimpleClans (raiz intacta)**
 
 ```bash
+mvn -f clanleague/pom.xml -q -DskipTests package
 mvn -q -DskipTests package
 ```
 
-Expected: `BUILD SUCCESS`; jars em `clanleague/target/` e `simpleclans/target/`.
+Expected: `BUILD SUCCESS`; jars em `clanleague/target/` e `target/` (SimpleClans). Confirmar que `src/` não foi movido (`git status` sem rename em massa de fontes SC).
+
+- [ ] **Step 3: Ajustar CI para os dois builds**
+
+Ex.: step `mvn -f clanleague/pom.xml package` seguido de `mvn package`, ou `install` do ClanLeague no `.m2` local antes do SC quando a dep `provided` for adicionada (Task 11).
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add -A
-git commit -m "build: split repo into clanleague and simpleclans modules"
+git add clanleague .github/workflows
+git commit -m "build: add ClanLeague sibling module without moving SimpleClans sources"
 ```
 
 ---
@@ -581,9 +594,9 @@ git commit -m "feat(clanleague): add admin season and points commands"
 ### Task 10: Expor `databaseId` no `Clan` e carregar/salvar no StorageManager
 
 **Files:**
-- Modify: `simpleclans/src/main/java/.../Clan.java` — campo `long databaseId`, getters/setters
-- Modify: `simpleclans/src/main/java/.../managers/StorageManager.java` — ler `id` em `retrieveClans`/`retrieveOneClan`; após INSERT capturar generated key
-- Test: `simpleclans/src/test/java/.../ClanDatabaseIdTest.java` (se houver harness SQL; senão teste unitário set/get + verificar que retrieve seta id via mock ResultSet se existir padrão no projeto)
+- Modify: `src/main/java/net/sacredlabyrinth/phaed/simpleclans/Clan.java` — campo `long databaseId`, getters/setters
+- Modify: `src/main/java/net/sacredlabyrinth/phaed/simpleclans/managers/StorageManager.java` — ler `id` em `retrieveClans`/`retrieveOneClan`; após INSERT capturar generated key
+- Test: `src/test/java/net/sacredlabyrinth/phaed/simpleclans/ClanDatabaseIdTest.java` (se houver harness SQL; senão teste unitário set/get + verificar que retrieve seta id via mock ResultSet se existir padrão no projeto)
 
 **Interfaces:**
 - Produz: `clan.getDatabaseId()` > 0 após load do MySQL
@@ -605,10 +618,10 @@ git commit -m "feat(simpleclans): load and expose clan database id"
 ### Task 11: Soft-depend ClanLeague + bridge de serviços
 
 **Files:**
-- Modify: `simpleclans/pom.xml` — dependency `ClanLeague` `provided`
-- Modify: `simpleclans/src/main/resources/plugin.yml` — softdepend `ClanLeague`
-- Create: `simpleclans/.../league/ClanLeagueHook.java` (resolve services; null-safe)
-- Modify: `SimpleClans.java` — init hook after enable
+- Modify: `pom.xml` (raiz) — dependency `net.endercraft.clanleague:ClanLeague` `provided` (CI: `mvn -f clanleague/pom.xml install` antes)
+- Modify: `src/main/resources/plugin.yml` — softdepend `ClanLeague`
+- Create: `src/main/java/net/sacredlabyrinth/phaed/simpleclans/league/ClanLeagueHook.java` (resolve services; null-safe)
+- Modify: `src/main/java/net/sacredlabyrinth/phaed/simpleclans/SimpleClans.java` — init hook after enable
 - Create: config opcional `instance.group-id` em `sync.yml` **somente para montar refs nos menus/comandos de conveniência** (ou ler do ClanLeague via settings service — preferir perguntar ao `LeagueGroupRegistry` + config local)
 
 Adicionar em `sync.yml` do SimpleClans:
@@ -653,14 +666,14 @@ git commit -m "feat(simpleclans): soft-depend ClanLeague and service hook"
 ### Task 12: Menus da liga (ranking, histórico, detalhes)
 
 **Files:**
-- Create: `simpleclans/src/main/resources/menus/league-ranking.yml`
-- Create: `simpleclans/src/main/resources/menus/league-history.yml`
-- Create: `simpleclans/src/main/resources/menus/league-clan-details.yml`
-- Modify: `simpleclans/src/main/resources/menus/main.yml` — entradas mensal/temporada/histórico com `conditions` de liga disponível
-- Create: `simpleclans/.../ui/menus/MenuLeaguePlaceholderSupplier.java`
+- Create: `src/main/resources/menus/league-ranking.yml`
+- Create: `src/main/resources/menus/league-history.yml`
+- Create: `src/main/resources/menus/league-clan-details.yml`
+- Modify: `src/main/resources/menus/main.yml` — entradas mensal/temporada/histórico com `conditions` de liga disponível
+- Create: `src/main/java/net/sacredlabyrinth/phaed/simpleclans/ui/menus/MenuLeaguePlaceholderSupplier.java`
 - Create/Modify: frames ou `YamlMenuFrame` actions `league-ranking-monthly` etc. (seguir padrão YAML já usado no Ender)
-- Modify: `messages.properties` / `messages_pt_BR.properties` — permissões `simpleclans.anyone.league`
-- Test: `MenuLeaguePlaceholderSupplierTest.java`
+- Modify: `src/main/resources/messages.properties` / `messages_pt_BR.properties` — permissões `simpleclans.anyone.league`
+- Test: `src/test/java/net/sacredlabyrinth/phaed/simpleclans/ui/menus/MenuLeaguePlaceholderSupplierTest.java`
 
 **Placeholders mínimos:** `{league_monthly_period_name}`, `{league_season_period_name}`, `{clan_group_name}`, `{position}`, `{points}`, `{clan_tag}`, `{clan_name}`
 
@@ -696,7 +709,14 @@ Checklist manual (documentar no README):
 
 - [ ] **Step 1: Escrever E2E teste in-memory**
 
-- [ ] **Step 2: `mvn test` na raiz → PASS**
+- [ ] **Step 2: Rodar testes dos dois projetos**
+
+```bash
+mvn -f clanleague/pom.xml test
+mvn test
+```
+
+Expected: PASS em ambos.
 
 - [ ] **Step 3: Commit**
 
@@ -710,7 +730,7 @@ git commit -m "test(clanleague): add end-to-end ledger and ranking coverage"
 
 | Spec requirement | Task |
 | --- | --- |
-| Plugin jar separado / multi-módulo | 1 |
+| Plugin jar separado (SC na raiz + ClanLeague irmão) | 1 |
 | API Points/Query/Registry | 2, 6 |
 | core/node + DDL só core | 3, 8 |
 | MySQL global ledger + periods | 4, 5 |

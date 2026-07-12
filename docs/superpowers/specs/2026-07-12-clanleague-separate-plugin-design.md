@@ -1,11 +1,13 @@
 # ClanLeague como Plugin Separado
 
 Date: 2026-07-12  
-Repository: SimpleClans-Ender (mono-repo multi-módulo)
+Repository: SimpleClans-Ender (SimpleClans na raiz + ClanLeague irmão)
 
 ## Status
 
-Design aprovado em brainstorming. Pronto para plano de implementação.
+Design aprovado em brainstorming. Layout do repositório revisado para manter
+SimpleClans na raiz (paths iguais ao upstream) e ClanLeague como projeto irmão.
+Pronto para plano de implementação.
 
 ## Objetivo
 
@@ -176,18 +178,31 @@ Sem sync de clãs entre grupos. Sem outbox.
 
 ## Estrutura do repositório
 
-Maven multi-módulo:
+Layout pensado para **facilitar merges com o upstream** do SimpleClans:
 
-- `clanleague/` — plugin + API pública consumível
-- módulo SimpleClans atual — soft-depend opcional da API
+```text
+/
+  pom.xml              # continua sendo o POM do SimpleClans
+  src/                 # código SimpleClans — paths idênticos ao upstream (NÃO mover)
+  clanleague/
+    pom.xml            # plugin ClanLeague (Maven próprio)
+    src/
+```
 
-Dois jars por release; versões alinhadas no mesmo repo.
+- SimpleClans permanece na raiz (`pom.xml` + `src/`), como no projeto upstream.
+- `clanleague/` é um projeto Maven **irmão**, não exige relocação de fontes do SC.
+- Dois jars por release; versões alinhadas no mesmo repo (mesma versão ou BOM/combinada no CI).
+- Build: instalar/compilar `clanleague` e em seguida o SimpleClans da raiz (CI pode orquestrar os dois). Reactor Maven único é opcional e **não** deve mover `src/`.
 
 Dependências:
 
 - ClanLeague **não** depende de SimpleClans
-- SimpleClans **opcionalmente** depende da API do ClanLeague
+- SimpleClans **opcionalmente** depende da API do ClanLeague (`provided`)
 - Node: ambos os jars; core: só ClanLeague
+
+Atualizações do upstream:
+
+- Merges tocam sobretudo `src/` e o `pom.xml` da raiz — conflitos da liga ficam isolados em `clanleague/` e nos poucos arquivos de integração (softdepend, menus, `databaseId`, hook).
 
 ## Fora do MVP
 
