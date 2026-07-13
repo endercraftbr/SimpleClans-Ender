@@ -20,6 +20,8 @@ import java.text.MessageFormat;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
+import java.util.function.Consumer;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
 import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.ENABLE_AUTO_GROUPS;
@@ -334,6 +336,51 @@ public final class PermissionsManager {
             hasPermission = player.hasPermission(perm);
         }
         SimpleClans.debug(String.format("Permission %s is %s for %s", perm, hasPermission, player.getName()));
+        return hasPermission;
+    }
+
+    /**
+     * Checks a permission for a player that may be offline on this server.
+     * Vault lookups for offline players run asynchronously to avoid blocking the main thread.
+     */
+    public void hasAsync(@NotNull UUID uuid, @NotNull String perm, @NotNull Consumer<Boolean> callback) {
+        Player player = Bukkit.getPlayer(uuid);
+        if (player != null) {
+            callback.accept(has(player, perm));
+            return;
+        }
+
+        OfflinePlayer offline = Bukkit.getOfflinePlayer(uuid);
+        if (permission == null) {
+            callback.accept(offline.isOp());
+            return;
+        }
+
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            boolean hasPermission = permission.playerHas((String) null, offline, perm);
+            SimpleClans.debug(String.format("Permission %s is %s for %s", perm, hasPermission, offline.getName()));
+            Bukkit.getScheduler().runTask(plugin, () -> callback.accept(hasPermission));
+        });
+    }
+
+    /**
+     * @deprecated Prefer {@link #hasAsync(UUID, String, Consumer)} for players that may be offline on this server.
+     */
+    @Deprecated
+    public boolean has(@NotNull UUID uuid, String perm) {
+        Player player = Bukkit.getPlayer(uuid);
+        if (player != null) {
+            return has(player, perm);
+        }
+
+        OfflinePlayer offline = Bukkit.getOfflinePlayer(uuid);
+        boolean hasPermission;
+        if (permission != null) {
+            hasPermission = permission.playerHas((String) null, offline, perm);
+        } else {
+            hasPermission = offline.isOp();
+        }
+        SimpleClans.debug(String.format("Permission %s is %s for %s", perm, hasPermission, offline.getName()));
         return hasPermission;
     }
 

@@ -1,6 +1,7 @@
 package net.sacredlabyrinth.phaed.simpleclans.utils;
 
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
+import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryController;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.*;

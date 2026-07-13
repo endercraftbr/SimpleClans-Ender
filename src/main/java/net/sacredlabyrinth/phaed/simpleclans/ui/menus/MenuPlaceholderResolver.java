@@ -73,6 +73,13 @@ public final class MenuPlaceholderResolver {
         result = result.replace("{player}", player.getName() != null ? player.getName() : "");
         result = result.replace("%player%", player.getName() != null ? player.getName() : "");
 
+        for (Map.Entry<String, String> entry : context.placeholders().entrySet()) {
+            String value = entry.getValue();
+            if (value != null) {
+                result = result.replace("{" + entry.getKey() + "}", value);
+            }
+        }
+
         Clan clan = context.getClan();
         if (clan == null && clanManager != null) {
             ClanPlayer cp = clanManager.getCreateClanPlayer(player.getUniqueId());
@@ -87,13 +94,6 @@ public final class MenuPlaceholderResolver {
             result = result.replace("{allies_count}", String.valueOf(clan.getAllies().size()));
             result = result.replace("{rivals_count}", String.valueOf(clan.getRivals().size()));
             result = applyContextClanPapiPlaceholders(result, clan);
-        }
-
-        for (Map.Entry<String, String> entry : context.placeholders().entrySet()) {
-            String value = entry.getValue();
-            if (value != null) {
-                result = result.replace("{" + entry.getKey() + "}", value);
-            }
         }
         return ChatUtils.parseColors(result);
     }

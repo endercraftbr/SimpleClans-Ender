@@ -4,6 +4,7 @@ import co.aikar.commands.*;
 import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.commands.ClanPlayerInput;
+import net.sacredlabyrinth.phaed.simpleclans.utils.NetworkPlayerResolver;
 import net.sacredlabyrinth.phaed.simpleclans.utils.VanishUtils;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -27,16 +28,18 @@ public class OnlineCondition extends AbstractParameterCondition<ClanPlayerInput>
     public void validateCondition(ConditionContext<BukkitCommandIssuer> context, BukkitCommandExecutionContext execContext, ClanPlayerInput value) throws InvalidCommandArgument {
         ClanPlayer clanPlayer = value.getClanPlayer();
         debug(String.format("OnlineCondition -> %s %s", clanPlayer.getName(), clanPlayer.getUniqueId()));
-        Player player = clanPlayer.toPlayer();
 
-        if (player != null) {
-            boolean isVanished = VanishUtils.isVanished(execContext.getSender(), player);
-            if (!isVanished || !context.hasConfig("ignore_vanished")) {
-                return;
-            }
+        if (!VanishUtils.isOnline(clanPlayer)) {
+            throw new ConditionFailedException(lang("other.player.must.be.online", execContext.getSender()));
         }
 
-        throw new ConditionFailedException(lang("other.player.must.be.online", execContext.getSender()));
+        Player player = NetworkPlayerResolver.toLocalPlayerOrNull(clanPlayer);
+        if (player != null) {
+            boolean isVanished = VanishUtils.isVanished(execContext.getSender(), player);
+            if (isVanished && !context.hasConfig("ignore_vanished")) {
+                throw new ConditionFailedException(lang("other.player.must.be.online", execContext.getSender()));
+            }
+        }
     }
 
     @Override

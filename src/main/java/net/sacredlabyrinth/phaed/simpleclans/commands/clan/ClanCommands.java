@@ -17,6 +17,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
 import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.*;
@@ -137,35 +138,37 @@ public class ClanCommands extends BaseCommand {
             ChatBlock.sendMessage(sender, RED + lang("invitedplayer.invite.off", sender));
             return;
         }
-        Player invitedPlayer = invited.getClanPlayer().toPlayer();
-        if (invitedPlayer == null) return;
-        if (!permissions.has(invitedPlayer, "simpleclans.member.can-join")) {
-            ChatBlock.sendMessage(sender, RED +
-                    lang("the.player.doesn.t.not.have.the.permissions.to.join.clans", sender));
-            return;
-        }
-        if (invitedPlayer.getUniqueId().equals(sender.getUniqueId())) {
-            ChatBlock.sendMessage(sender, RED + lang("you.cannot.invite.yourself", sender));
-            return;
-        }
-        long minutesBeforeRejoin = cm.getMinutesBeforeRejoin(invited.getClanPlayer(), clan);
-        if (minutesBeforeRejoin != 0) {
-            ChatBlock.sendMessage(sender, RED +
-                    lang("the.player.must.wait.0.before.joining.your.clan.again", sender, minutesBeforeRejoin));
-            return;
-        }
+        ClanPlayer invitedCp = invited.getClanPlayer();
+        UUID invitedUuid = invitedCp.getUniqueId();
+        permissions.hasAsync(invitedUuid, "simpleclans.member.can-join", canJoin -> {
+            if (!canJoin) {
+                ChatBlock.sendMessage(sender, RED +
+                        lang("the.player.doesn.t.not.have.the.permissions.to.join.clans", sender));
+                return;
+            }
+            if (invitedUuid.equals(sender.getUniqueId())) {
+                ChatBlock.sendMessage(sender, RED + lang("you.cannot.invite.yourself", sender));
+                return;
+            }
+            long minutesBeforeRejoin = cm.getMinutesBeforeRejoin(invitedCp, clan);
+            if (minutesBeforeRejoin != 0) {
+                ChatBlock.sendMessage(sender, RED +
+                        lang("the.player.must.wait.0.before.joining.your.clan.again", sender, minutesBeforeRejoin));
+                return;
+            }
 
-        if (clan.getSize() >= settings.getInt(CLAN_MAX_MEMBERS) && settings.getInt(CLAN_MAX_MEMBERS) > 0) {
-            ChatBlock.sendMessage(sender, RED + lang("the.clan.members.reached.limit", sender));
-            return;
-        }
-        if (!cm.purchaseInvite(sender)) {
-            return;
-        }
+            if (clan.getSize() >= settings.getInt(CLAN_MAX_MEMBERS) && settings.getInt(CLAN_MAX_MEMBERS) > 0) {
+                ChatBlock.sendMessage(sender, RED + lang("the.clan.members.reached.limit", sender));
+                return;
+            }
+            if (!cm.purchaseInvite(sender)) {
+                return;
+            }
 
-        requestManager.addInviteRequest(cp, invitedPlayer.getName(), clan);
-        ChatBlock.sendMessage(sender, AQUA + lang("has.been.asked.to.join",
-                sender, invitedPlayer.getName(), clan.getName()));
+            requestManager.addInviteRequest(cp, invitedCp.getName(), clan);
+            ChatBlock.sendMessage(sender, AQUA + lang("has.been.asked.to.join",
+                    sender, invitedCp.getName(), clan.getName()));
+        });
     }
 
     @Subcommand("%fee %check")

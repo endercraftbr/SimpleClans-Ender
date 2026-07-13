@@ -14,7 +14,7 @@ import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
-import java.util.Objects;
+import java.util.UUID;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
 import static net.sacredlabyrinth.phaed.simpleclans.events.EconomyTransactionEvent.Cause.DISCORD_CREATION;
@@ -76,30 +76,33 @@ public class LeaderCommands extends BaseCommand {
                         Clan clan,
                         ClanPlayer cp,
                         @Conditions("online|same_clan") @Name("member") ClanPlayerInput other) {
-        Player otherPl = Objects.requireNonNull(other.getClanPlayer().toPlayer());
-        if (!permissions.has(otherPl, "simpleclans.leader.promotable")) {
-            ChatBlock.sendMessage(player, RED + lang("the.player.does.not.have.the.permissions.to.lead.a.clan",
-                    player));
-            return;
-        }
-        if (otherPl.getUniqueId().equals(player.getUniqueId())) {
-            ChatBlock.sendMessage(player, RED + lang("you.cannot.promote.yourself", player));
-            return;
-        }
-        if (clan.isLeader(otherPl.getUniqueId())) {
-            ChatBlock.sendMessage(player, RED + lang("the.player.is.already.a.leader", player));
-            return;
-        }
-        if (settings.is(CLAN_CONFIRMATION_FOR_PROMOTE) && clan.getLeaders().size() > 1) {
-            requestManager.requestAllLeaders(cp, ClanRequest.PROMOTE, otherPl.getName(), "asking.for.the.promotion",
-                    player.getName(), otherPl.getName());
-            ChatBlock.sendMessage(player, AQUA + lang("promotion.vote.has.been.requested.from.all.leaders",
-                    player));
-            return;
-        }
+        ClanPlayer otherCp = other.getClanPlayer();
+        UUID otherUuid = otherCp.getUniqueId();
+        permissions.hasAsync(otherUuid, "simpleclans.leader.promotable", canPromote -> {
+            if (!canPromote) {
+                ChatBlock.sendMessage(player, RED + lang("the.player.does.not.have.the.permissions.to.lead.a.clan",
+                        player));
+                return;
+            }
+            if (otherUuid.equals(player.getUniqueId())) {
+                ChatBlock.sendMessage(player, RED + lang("you.cannot.promote.yourself", player));
+                return;
+            }
+            if (clan.isLeader(otherUuid)) {
+                ChatBlock.sendMessage(player, RED + lang("the.player.is.already.a.leader", player));
+                return;
+            }
+            if (settings.is(CLAN_CONFIRMATION_FOR_PROMOTE) && clan.getLeaders().size() > 1) {
+                requestManager.requestAllLeaders(cp, ClanRequest.PROMOTE, otherCp.getName(), "asking.for.the.promotion",
+                        player.getName(), otherCp.getName());
+                ChatBlock.sendMessage(player, AQUA + lang("promotion.vote.has.been.requested.from.all.leaders",
+                        player));
+                return;
+            }
 
-        clan.addBb(player.getName(), lang("promoted.to.leader", otherPl.getName()));
-        clan.promote(otherPl.getUniqueId());
+            clan.addBb(player.getName(), lang("promoted.to.leader", otherCp.getName()));
+            clan.promote(otherUuid);
+        });
     }
 
     @Subcommand("%disband")

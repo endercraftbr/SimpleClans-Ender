@@ -4,6 +4,7 @@ import net.sacredlabyrinth.phaed.simpleclans.*;
 import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer.Channel;
 import net.sacredlabyrinth.phaed.simpleclans.managers.PermissionsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.ProxyManager;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -15,6 +16,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
+import java.util.UUID;
 
 import static net.sacredlabyrinth.phaed.simpleclans.ClanPlayer.Channel.CLAN;
 import static net.sacredlabyrinth.phaed.simpleclans.ClanPlayer.Channel.NONE;
@@ -92,7 +94,7 @@ public class SCPlayerListener extends SCListener {
 
         plugin.getPermissionsManager().addPlayerPermissions(cp);
 
-        if (settingsManager.is(BB_SHOW_ON_LOGIN) && cp.isBbEnabled() && cp.getClan() != null) {
+        if (shouldShowBbOnLogin(player, cp)) {
             cp.getClan().displayBb(player, settingsManager.getInt(BB_LOGIN_SIZE));
         }
 
@@ -209,6 +211,26 @@ public class SCPlayerListener extends SCListener {
     private static boolean isColorCode(char marker, char code) {
         return (marker == ChatColor.COLOR_CHAR || marker == '&')
                 && "0123456789AaBbCcDdEeFfKkLlMmNnOoRrXx".indexOf(code) >= 0;
+    }
+
+    private boolean shouldShowBbOnLogin(Player player, ClanPlayer cp) {
+        return shouldShowBbOnLogin(settingsManager, plugin.getProxyManager(), player.getUniqueId(),
+                cp.isBbEnabled(), cp.getClan() != null);
+    }
+
+    static boolean shouldShowBbOnLogin(SettingsManager settingsManager, ProxyManager proxyManager, UUID uuid,
+                                       boolean bbEnabled, boolean hasClan) {
+        if (!settingsManager.is(BB_SHOW_ON_LOGIN) || !bbEnabled || !hasClan) {
+            return false;
+        }
+        if (!settingsManager.is(SYNC_ENABLED)) {
+            return true;
+        }
+        if (proxyManager.hasNetworkSession(uuid)) {
+            return false;
+        }
+        proxyManager.markNetworkSession(uuid);
+        return true;
     }
 
     private void updatePlayerName(@NotNull final Player player) {

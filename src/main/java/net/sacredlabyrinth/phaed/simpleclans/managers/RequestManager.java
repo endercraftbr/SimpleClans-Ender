@@ -125,11 +125,30 @@ public final class RequestManager {
             return;
         }
         Player player = Bukkit.getPlayer(invitedName);
-        if (player == null) {
+        if (player != null) {
+            String msg = lang("inviting.you.to.join", player, requester.getName(), clan.getName());
+            Request req = new Request(ClanRequest.INVITE, null, requester, invitedName, clan, msg);
+            requests.put(invitedName.toLowerCase(), req);
+            ask(req);
             return;
         }
 
-        String msg = lang("inviting.you.to.join", player, requester.getName(), clan.getName());
+        if (plugin.getProxyManager().isOnline(invitedName)) {
+            plugin.getProxyManager().sendInviteRequest(invitedName, clan.getTag(), requester.getName(), null);
+        }
+    }
+
+    public void receiveRemoteInviteRequest(ClanPlayer requester, String invitedName, Clan clan, @Nullable String message) {
+        if (requests.containsKey(invitedName.toLowerCase())) {
+            return;
+        }
+        Player invited = Bukkit.getPlayerExact(invitedName);
+        if (invited == null) {
+            return;
+        }
+        String msg = message != null && !message.isEmpty()
+                ? message
+                : lang("inviting.you.to.join", invited, requester.getName(), clan.getName());
         Request req = new Request(ClanRequest.INVITE, null, requester, invitedName, clan, msg);
         requests.put(invitedName.toLowerCase(), req);
         ask(req);
@@ -482,7 +501,12 @@ public final class RequestManager {
         String message = lang("request.message", req.getClan().getColorTag(), req.getMsg());
         ArrayList<Player> recipients = new ArrayList<>();
         if (req.getType() == ClanRequest.INVITE) {
-            recipients.add(Bukkit.getPlayerExact(req.getTarget()));
+            Player invited = Bukkit.getPlayerExact(req.getTarget());
+            if (invited != null) {
+                recipients.add(invited);
+            } else if (plugin.getProxyManager().isOnline(req.getTarget())) {
+                plugin.getProxyManager().sendMessage(req.getTarget(), ChatUtils.parseColors(message));
+            }
         } else {
             for (ClanPlayer cp : req.getAcceptors()) {
                 if (cp.getVote() == null) {

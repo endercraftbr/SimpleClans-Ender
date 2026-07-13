@@ -1606,7 +1606,7 @@ public class Clan implements Serializable, Comparable<Clan> {
 
     public @Nullable Location getHomeLocation() {
         String homeWorld = flags.getString("homeWorld");
-        if (homeWorld == null) {
+        if (homeWorld == null || homeWorld.isEmpty()) {
             return null;
         }
         World world = Bukkit.getWorld(homeWorld);

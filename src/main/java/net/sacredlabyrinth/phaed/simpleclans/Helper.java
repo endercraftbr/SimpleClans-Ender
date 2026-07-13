@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
 import net.sacredlabyrinth.phaed.simpleclans.managers.PermissionsManager;
+import net.sacredlabyrinth.phaed.simpleclans.utils.VanishUtils;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -311,7 +312,7 @@ public final class Helper {
         List<ClanPlayer> out = new ArrayList<>();
 
         for (ClanPlayer cp : in) {
-            if (cp.toPlayer() != null) {
+            if (VanishUtils.isOnline(cp)) {
                 out.add(cp);
             }
         }

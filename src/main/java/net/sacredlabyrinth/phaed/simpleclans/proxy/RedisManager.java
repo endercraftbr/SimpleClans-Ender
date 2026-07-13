@@ -42,10 +42,12 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
-import java.util.stream.Collectors;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.debug;
 
@@ -59,8 +61,11 @@ public final class RedisManager implements ProxyManager, Listener {
     private static final String CHAT = "Chat";
     private static final String BROADCAST = "Broadcast";
     private static final String MESSAGE = "Message";
+    private static final String INVITE_REQUEST = "InviteRequest";
     private static final String ONLINE_KEY_PREFIX = "simpleclans:online:";
+    private static final String BB_SESSION_KEY_PREFIX = "simpleclans:bb-session:";
     private static final int ONLINE_TTL_SECONDS = 90;
+    private static final int BB_SESSION_TTL_SECONDS = 86400;
     private static final long HEARTBEAT_TICKS = 30L * 20L;
     private static final long CACHE_REFRESH_TICKS = 60L * 20L;
 
@@ -68,6 +73,7 @@ public final class RedisManager implements ProxyManager, Listener {
     private final Gson gson;
     private final Map<String, MessageListener> handlers = new HashMap<>();
     private final Set<String> networkOnlinePlayers = Collections.synchronizedSet(new HashSet<>());
+    private final Map<String, UUID> networkOnlinePlayerUuids = new ConcurrentHashMap<>();
 
     private JedisPool jedisPool;
     private JedisPubSub subscriber;
@@ -76,9 +82,11 @@ public final class RedisManager implements ProxyManager, Listener {
     private BukkitTask cacheRefreshTask;
     private boolean enabled;
     private String serverName = "";
+    private String groupId = "";
 
     public RedisManager(SimpleClans plugin) {
         this.plugin = plugin;
+        groupId = plugin.getSettingsManager().getString(ConfigField.SYNC_INSTANCE_GROUP_ID).trim();
         gson = new GsonBuilder().registerTypeAdapterFactory(new ClanPlayerTypeAdapterFactory(plugin))
                 .registerTypeAdapterFactory(new ConfigurationSerializableAdapter())
                 .registerTypeAdapter(ClanPlayerListAdapter.getType(), new ClanPlayerListAdapter(plugin))
@@ -92,14 +100,22 @@ public final class RedisManager implements ProxyManager, Listener {
         handlers.put(channelName(CHAT), new Chat(this));
         handlers.put(channelName(BROADCAST), new Broadcast(this));
         handlers.put(channelName(MESSAGE), new Message(this));
+        handlers.put(channelName(INVITE_REQUEST), new net.sacredlabyrinth.phaed.simpleclans.proxy.listeners.InviteRequest(this));
 
         if (!plugin.getSettingsManager().is(ConfigField.SYNC_ENABLED)) {
             return;
         }
 
         serverName = plugin.getSettingsManager().getString(ConfigField.SYNC_SERVER_NAME).trim();
+        if (groupId.isEmpty()) {
+            groupId = plugin.getSettingsManager().getString(ConfigField.SYNC_INSTANCE_GROUP_ID).trim();
+        }
         if (serverName.isEmpty()) {
             plugin.getLogger().warning("Redis sync is enabled but server-name is empty in sync.yml");
+            return;
+        }
+        if (groupId.isEmpty()) {
+            plugin.getLogger().warning("Redis sync is enabled but instance.group-id is empty in sync.yml");
             return;
         }
 
@@ -108,9 +124,7 @@ public final class RedisManager implements ProxyManager, Listener {
             startSubscriber();
             Bukkit.getPluginManager().registerEvents(this, plugin);
             heartbeatTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-                List<String> online = Bukkit.getOnlinePlayers().stream()
-                        .map(Player::getName)
-                        .collect(Collectors.toList());
+                List<Player> online = new ArrayList<>(Bukkit.getOnlinePlayers());
                 Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> writeOnlineSet(online));
             }, 0L, HEARTBEAT_TICKS);
             cacheRefreshTask = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::refreshNetworkOnlineCache, 0L, CACHE_REFRESH_TICKS);
@@ -192,6 +206,10 @@ public final class RedisManager implements ProxyManager, Listener {
             debug(String.format("Server not allowed: %s", envelope.getServer()));
             return;
         }
+        if (channelName(CHAT).equals(channel) && !isSameGroup(envelope)) {
+            debug(String.format("Chat group not allowed: %s", envelope.getGroupId()));
+            return;
+        }
 
         MessageListener listener = handlers.get(channel);
         if (listener == null) {
@@ -209,11 +227,22 @@ public final class RedisManager implements ProxyManager, Listener {
         return servers.contains(originServer);
     }
 
+    private boolean isSameGroup(@NotNull SyncEnvelope envelope) {
+        String originGroupId = envelope.getGroupId();
+        if (originGroupId == null || originGroupId.isEmpty()) {
+            return true;
+        }
+        if (groupId.isEmpty()) {
+            return true;
+        }
+        return groupId.equals(originGroupId);
+    }
+
     private void publish(String channelSuffix, String data) {
         if (!enabled) {
             return;
         }
-        SyncEnvelope envelope = new SyncEnvelope(serverName, data);
+        SyncEnvelope envelope = new SyncEnvelope(serverName, groupId, data);
         String channel = channelName(channelSuffix);
         try (Jedis jedis = jedisPool.getResource()) {
             jedis.publish(channel, gson.toJson(envelope));
@@ -233,11 +262,80 @@ public final class RedisManager implements ProxyManager, Listener {
     }
 
     @Override
+    public String getGroupId() {
+        return groupId;
+    }
+
+    @Override
+    public Set<String> getNetworkOnlinePlayers() {
+        if (!enabled) {
+            return Collections.emptySet();
+        }
+        synchronized (networkOnlinePlayers) {
+            return Collections.unmodifiableSet(new HashSet<>(networkOnlinePlayers));
+        }
+    }
+
+    @Override
+    public UUID getNetworkPlayerUuid(String playerName) {
+        if (playerName == null || playerName.isEmpty()) {
+            return null;
+        }
+        Player local = Bukkit.getPlayerExact(playerName);
+        if (local != null) {
+            return local.getUniqueId();
+        }
+        return networkOnlinePlayerUuids.get(playerName.toLowerCase(Locale.ROOT));
+    }
+
+    @Override
     public boolean isOnline(String playerName) {
         if (Bukkit.getOnlinePlayers().stream().anyMatch(player -> player.getName().equals(playerName))) {
             return true;
         }
         return networkOnlinePlayers.contains(playerName);
+    }
+
+    @Override
+    public boolean hasNetworkSession(UUID uuid) {
+        if (!enabled || uuid == null || groupId.isEmpty()) {
+            return false;
+        }
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.exists(networkSessionKey(uuid));
+        } catch (Exception ex) {
+            plugin.getLogger().log(Level.WARNING, "Failed to check network session in Redis", ex);
+            return false;
+        }
+    }
+
+    @Override
+    public void markNetworkSession(UUID uuid) {
+        if (!enabled || uuid == null || groupId.isEmpty()) {
+            return;
+        }
+        try (Jedis jedis = jedisPool.getResource()) {
+            String key = networkSessionKey(uuid);
+            jedis.set(key, "1");
+            jedis.expire(key, BB_SESSION_TTL_SECONDS);
+        } catch (Exception ex) {
+            plugin.getLogger().log(Level.WARNING, "Failed to mark network session in Redis", ex);
+        }
+    }
+
+    @Override
+    public void clearNetworkSessionIfOffline(UUID uuid, String playerName) {
+        if (!enabled || uuid == null || groupId.isEmpty() || playerName == null || playerName.isEmpty()) {
+            return;
+        }
+        try (Jedis jedis = jedisPool.getResource()) {
+            if (isPlayerOnlineInGroup(jedis, playerName)) {
+                return;
+            }
+            jedis.del(networkSessionKey(uuid));
+        } catch (Exception ex) {
+            plugin.getLogger().log(Level.WARNING, "Failed to clear network session in Redis", ex);
+        }
     }
 
     @Override
@@ -264,6 +362,15 @@ public final class RedisManager implements ProxyManager, Listener {
         }
 
         publish(MESSAGE, gson.toJson(new PrivateMessagePayload(target, message)));
+    }
+
+    @Override
+    public void sendInviteRequest(String targetName, String clanTag, String requesterName, String message) {
+        if (!enabled) {
+            return;
+        }
+        InviteRequestPayload payload = new InviteRequestPayload(targetName, clanTag, requesterName, message);
+        publish(INVITE_REQUEST, gson.toJson(payload));
     }
 
     @Override
@@ -299,7 +406,8 @@ public final class RedisManager implements ProxyManager, Listener {
         if (!enabled) {
             return;
         }
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> addOnlinePlayer(event.getPlayer().getName()));
+        Player player = event.getPlayer();
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> addOnlinePlayer(player));
     }
 
     @EventHandler
@@ -307,39 +415,68 @@ public final class RedisManager implements ProxyManager, Listener {
         if (!enabled) {
             return;
         }
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> removeOnlinePlayer(event.getPlayer().getName()));
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> removeOnlinePlayer(event.getPlayer()));
     }
 
-    private void addOnlinePlayer(String playerName) {
+    private void removeOnlinePlayer(Player player) {
         try (Jedis jedis = jedisPool.getResource()) {
-            String key = onlineKey();
-            jedis.sadd(key, playerName);
-            jedis.expire(key, ONLINE_TTL_SECONDS);
-        } catch (Exception ex) {
-            plugin.getLogger().log(Level.WARNING, "Failed to add online player to Redis", ex);
-        }
-    }
-
-    private void removeOnlinePlayer(String playerName) {
-        try (Jedis jedis = jedisPool.getResource()) {
-            jedis.srem(onlineKey(), playerName);
+            jedis.srem(onlineKey(), player.getName());
             jedis.expire(onlineKey(), ONLINE_TTL_SECONDS);
+            jedis.hdel(onlineUuidKey(), player.getName().toLowerCase(Locale.ROOT));
+            jedis.expire(onlineUuidKey(), ONLINE_TTL_SECONDS);
+            if (!isPlayerOnlineInGroup(jedis, player.getName())) {
+                jedis.del(networkSessionKey(player.getUniqueId()));
+            }
         } catch (Exception ex) {
             plugin.getLogger().log(Level.WARNING, "Failed to remove online player from Redis", ex);
         }
     }
 
-    private void writeOnlineSet(List<String> online) {
+    private boolean isPlayerOnlineInGroup(Jedis jedis, String playerName) {
+        for (String server : resolveServersToQuery(jedis)) {
+            Set<String> members = jedis.smembers(onlineKeyPrefixForGroup() + server);
+            if (members != null && members.contains(playerName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String networkSessionKey(UUID uuid) {
+        return BB_SESSION_KEY_PREFIX + groupId + ":" + uuid;
+    }
+
+    private void addOnlinePlayer(Player player) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            String key = onlineKey();
+            jedis.sadd(key, player.getName());
+            jedis.expire(key, ONLINE_TTL_SECONDS);
+            jedis.hset(onlineUuidKey(), player.getName().toLowerCase(Locale.ROOT), player.getUniqueId().toString());
+            jedis.expire(onlineUuidKey(), ONLINE_TTL_SECONDS);
+        } catch (Exception ex) {
+            plugin.getLogger().log(Level.WARNING, "Failed to add online player to Redis", ex);
+        }
+    }
+
+    private void writeOnlineSet(List<Player> online) {
         if (!enabled) {
             return;
         }
         try (Jedis jedis = jedisPool.getResource()) {
             String key = onlineKey();
+            String uuidKey = onlineUuidKey();
             jedis.del(key);
+            jedis.del(uuidKey);
             if (!online.isEmpty()) {
-                jedis.sadd(key, online.toArray(new String[0]));
+                jedis.sadd(key, online.stream().map(Player::getName).toArray(String[]::new));
+                Map<String, String> uuids = new HashMap<>();
+                for (Player player : online) {
+                    uuids.put(player.getName().toLowerCase(Locale.ROOT), player.getUniqueId().toString());
+                }
+                jedis.hset(uuidKey, uuids);
             }
             jedis.expire(key, ONLINE_TTL_SECONDS);
+            jedis.expire(uuidKey, ONLINE_TTL_SECONDS);
         } catch (Exception ex) {
             plugin.getLogger().log(Level.WARNING, "Failed to refresh online set in Redis", ex);
         }
@@ -350,11 +487,22 @@ public final class RedisManager implements ProxyManager, Listener {
             return;
         }
         Set<String> players = new HashSet<>();
+        Map<String, UUID> uuids = new HashMap<>();
         try (Jedis jedis = jedisPool.getResource()) {
             for (String server : resolveServersToQuery(jedis)) {
-                Set<String> members = jedis.smembers(ONLINE_KEY_PREFIX + server);
+                Set<String> members = jedis.smembers(onlineKeyPrefixForGroup() + server);
                 if (members != null) {
                     players.addAll(members);
+                }
+                Map<String, String> serverUuids = jedis.hgetAll(onlineUuidKeyPrefixForGroup() + server);
+                if (serverUuids != null) {
+                    for (Map.Entry<String, String> entry : serverUuids.entrySet()) {
+                        try {
+                            uuids.put(entry.getKey().toLowerCase(Locale.ROOT), UUID.fromString(entry.getValue()));
+                        } catch (IllegalArgumentException ignored) {
+                            // skip invalid uuid
+                        }
+                    }
                 }
             }
         } catch (Exception ex) {
@@ -363,32 +511,62 @@ public final class RedisManager implements ProxyManager, Listener {
         }
         networkOnlinePlayers.clear();
         networkOnlinePlayers.addAll(players);
+        networkOnlinePlayerUuids.clear();
+        networkOnlinePlayerUuids.putAll(uuids);
         debug("Updated network player list");
     }
 
     private List<String> resolveServersToQuery(Jedis jedis) {
         List<String> configured = plugin.getSettingsManager().getStringList(ConfigField.SYNC_SERVERS);
+        List<String> discovered = discoverServersInGroup(jedis);
         if (!configured.isEmpty()) {
-            return configured;
-        }
-        List<String> discovered = new ArrayList<>();
-        String cursor = ScanParams.SCAN_POINTER_START;
-        ScanParams params = new ScanParams().match(ONLINE_KEY_PREFIX + "*").count(100);
-        do {
-            ScanResult<String> result = jedis.scan(cursor, params);
-            for (String key : result.getResult()) {
-                discovered.add(key.substring(ONLINE_KEY_PREFIX.length()));
+            discovered.retainAll(configured);
+            if (!configured.contains(serverName)) {
+                discovered.add(serverName);
             }
-            cursor = result.getCursor();
-        } while (!ScanParams.SCAN_POINTER_START.equals(cursor));
+            return discovered.isEmpty() ? Collections.singletonList(serverName) : discovered;
+        }
         if (discovered.isEmpty() && !serverName.isEmpty()) {
             discovered.add(serverName);
         }
         return discovered;
     }
 
+    private List<String> discoverServersInGroup(Jedis jedis) {
+        List<String> discovered = new ArrayList<>();
+        if (groupId.isEmpty()) {
+            return discovered;
+        }
+        String prefix = onlineKeyPrefixForGroup();
+        String cursor = ScanParams.SCAN_POINTER_START;
+        ScanParams params = new ScanParams().match(prefix + "*").count(100);
+        do {
+            ScanResult<String> result = jedis.scan(cursor, params);
+            for (String key : result.getResult()) {
+                String suffix = key.substring(prefix.length());
+                if (!suffix.isEmpty()) {
+                    discovered.add(suffix);
+                }
+            }
+            cursor = result.getCursor();
+        } while (!ScanParams.SCAN_POINTER_START.equals(cursor));
+        return discovered;
+    }
+
+    private String onlineKeyPrefixForGroup() {
+        return ONLINE_KEY_PREFIX + groupId + ":";
+    }
+
     private String onlineKey() {
-        return ONLINE_KEY_PREFIX + serverName;
+        return onlineKeyPrefixForGroup() + serverName;
+    }
+
+    private String onlineUuidKey() {
+        return onlineUuidKeyPrefixForGroup() + serverName;
+    }
+
+    private String onlineUuidKeyPrefixForGroup() {
+        return "simpleclans:online-uuid:" + groupId + ":";
     }
 
     public void shutdown() {
@@ -411,6 +589,7 @@ public final class RedisManager implements ProxyManager, Listener {
         }
         try (Jedis jedis = jedisPool.getResource()) {
             jedis.del(onlineKey());
+            jedis.del(onlineUuidKey());
         } catch (Exception ex) {
             plugin.getLogger().log(Level.WARNING, "Failed to clear online set on shutdown", ex);
         }
@@ -418,6 +597,7 @@ public final class RedisManager implements ProxyManager, Listener {
             jedisPool.close();
         }
         networkOnlinePlayers.clear();
+        networkOnlinePlayerUuids.clear();
     }
 
     private static String emptyToNull(String value) {

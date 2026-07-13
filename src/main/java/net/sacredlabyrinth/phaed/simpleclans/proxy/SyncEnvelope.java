@@ -9,14 +9,20 @@ public final class SyncEnvelope {
 
     private String v;
     private String server;
+    private String groupId;
     private String data;
 
     public SyncEnvelope() {
     }
 
     public SyncEnvelope(String server, String data) {
+        this(server, "", data);
+    }
+
+    public SyncEnvelope(String server, String groupId, String data) {
         this.v = VERSION;
         this.server = server;
+        this.groupId = groupId;
         this.data = data;
     }
 
@@ -26,6 +32,10 @@ public final class SyncEnvelope {
 
     public String getServer() {
         return server;
+    }
+
+    public String getGroupId() {
+        return groupId;
     }
 
     public String getData() {

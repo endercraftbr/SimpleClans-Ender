@@ -6,8 +6,7 @@ import co.aikar.commands.MinecraftMessageKeys;
 import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.commands.ClanPlayerInput;
-import org.bukkit.Bukkit;
-import org.bukkit.entity.Player;
+import net.sacredlabyrinth.phaed.simpleclans.utils.NetworkPlayerResolver;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.regex.Pattern;
@@ -32,13 +31,9 @@ public class ClanPlayerInputContextResolver extends AbstractInputOnlyContextReso
             throw new InvalidCommandArgument(MinecraftMessageKeys.IS_NOT_A_VALID_NAME, "{name}", arg);
         }
 
-        ClanPlayer cp = clanManager.getAnyClanPlayer(arg);
+        ClanPlayer cp = NetworkPlayerResolver.resolveClanPlayer(arg);
         if (cp == null) {
-            Player player = Bukkit.getPlayer(arg);
-            if (player == null) {
-                throw new InvalidCommandArgument(lang("user.hasnt.played.before", context.getSender()));
-            }
-            cp = clanManager.getCreateClanPlayer(player.getUniqueId());
+            throw new InvalidCommandArgument(lang("user.hasnt.played.before", context.getSender()));
         }
 
         return new ClanPlayerInput(cp);

@@ -287,21 +287,23 @@ public class StaffCommands extends BaseCommand {
     @Description("{@@command.description.admin.promote}")
     public void promote(CommandSender sender, @Conditions("online|clan_member") @Name("player") ClanPlayerInput promote) {
         ClanPlayer clanPlayer = promote.getClanPlayer();
-        Player promotePl = Objects.requireNonNull(clanPlayer.toPlayer());
-        if (!permissions.has(promotePl, "simpleclans.leader.promotable")) {
-            ChatBlock.sendMessage(sender, RED + lang("the.player.does.not.have.the.permissions.to.lead.a.clan",
-                    sender));
-            return;
-        }
-        Clan clan = Objects.requireNonNull(clanPlayer.getClan());
-        if (clan.isLeader(promotePl)) {
-            ChatBlock.sendMessage(sender, RED + lang("the.player.is.already.a.leader", sender));
-            return;
-        }
+        UUID promoteUuid = clanPlayer.getUniqueId();
+        permissions.hasAsync(promoteUuid, "simpleclans.leader.promotable", canPromote -> {
+            if (!canPromote) {
+                ChatBlock.sendMessage(sender, RED + lang("the.player.does.not.have.the.permissions.to.lead.a.clan",
+                        sender));
+                return;
+            }
+            Clan clan = Objects.requireNonNull(clanPlayer.getClan());
+            if (clan.isLeader(promoteUuid)) {
+                ChatBlock.sendMessage(sender, RED + lang("the.player.is.already.a.leader", sender));
+                return;
+            }
 
-        clan.addBb(sender.getName(), lang("promoted.to.leader", promotePl.getName()));
-        clan.promote(promotePl.getUniqueId());
-        ChatBlock.sendMessage(sender, AQUA + lang("player.successfully.promoted", sender));
+            clan.addBb(sender.getName(), lang("promoted.to.leader", clanPlayer.getName()));
+            clan.promote(promoteUuid);
+            ChatBlock.sendMessage(sender, AQUA + lang("player.successfully.promoted", sender));
+        });
     }
 
     @Subcommand("%admin %demote")

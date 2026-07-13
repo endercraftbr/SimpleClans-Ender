@@ -87,12 +87,6 @@ public class HomeCommands extends BaseCommand {
     @Conditions("rank:name=HOME_SET")
     @Description("{@@command.description.home.clear}")
     public void clear(Player player, ClanPlayer cp, Clan clan) {
-        if (settings.is(CLAN_HOMEBASE_CAN_BE_SET_ONLY_ONCE) && clan.getHomeLocation() != null &&
-                !permissions.has(player, "simpleclans.mod.home")) {
-            ChatBlock.sendMessage(player, RED + lang("home.base.only.once", player));
-            return;
-        }
-
         PlayerHomeClearEvent event = new PlayerHomeClearEvent(clan, cp);
         Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled()) {
