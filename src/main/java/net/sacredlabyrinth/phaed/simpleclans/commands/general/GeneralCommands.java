@@ -199,7 +199,7 @@ public class GeneralCommands extends BaseCommand {
         }
     }
 
-    @CommandAlias("%accept")
+    @Subcommand("%accept")
     @Description("{@@command.description.accept}")
     @Conditions("can_vote")
     public void accept(Player player, ClanPlayer cp) {
@@ -210,7 +210,7 @@ public class GeneralCommands extends BaseCommand {
         requestManager.accept(cp);
     }
 
-    @CommandAlias("%deny")
+    @Subcommand("%deny")
     @Description("{@@command.description.deny}")
     @Conditions("can_vote")
     public void deny(Player player, ClanPlayer cp) {

@@ -264,7 +264,7 @@ public final class LeagueStorage {
     public LeaguePointsResult applyPointsTransaction(LeaguePointsRequest request, List<LeaguePeriod> periods,
                                                      String canonicalGroupName, String serverId) throws SQLException {
         if (periods.isEmpty()) {
-            return LeaguePointsResult.rejected("league.period.not.found");
+            return LeaguePointsResult.applied(Collections.emptyList());
         }
         return withConnection(new ConnectionCallback<LeaguePointsResult>() {
             @Override

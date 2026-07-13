@@ -12,10 +12,11 @@ public final class LeagueStandingView {
     private final String groupDisplayNameSnapshot;
     private final int points;
     private final LocalDateTime tieBreakerAt;
+    private final int entryCount;
 
     public LeagueStandingView(int position, String groupId, long clanId, String clanTagSnapshot,
                               String clanNameSnapshot, String groupDisplayNameSnapshot,
-                              int points, LocalDateTime tieBreakerAt) {
+                              int points, LocalDateTime tieBreakerAt, int entryCount) {
         this.position = position;
         this.groupId = groupId;
         this.clanId = clanId;
@@ -24,6 +25,7 @@ public final class LeagueStandingView {
         this.groupDisplayNameSnapshot = groupDisplayNameSnapshot;
         this.points = points;
         this.tieBreakerAt = tieBreakerAt;
+        this.entryCount = entryCount;
     }
 
     public int getPosition() {
@@ -56,5 +58,9 @@ public final class LeagueStandingView {
 
     public LocalDateTime getTieBreakerAt() {
         return tieBreakerAt;
+    }
+
+    public int getEntryCount() {
+        return entryCount;
     }
 }

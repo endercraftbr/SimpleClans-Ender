@@ -126,6 +126,49 @@ public class DefaultLeaguePointsServiceTest {
         assertEquals(2, updates.size());
     }
 
+    @Test
+    public void bothScopeAppliesOnlyToExistingPeriods() throws SQLException {
+        storage.updatePeriodStatus(season.getId(), LeaguePeriodStatus.CLOSED,
+                LocalDateTime.of(2026, 7, 12, 0, 0), "admin");
+
+        LeaguePointsResult result = coreService.apply(new LeaguePointsRequest(
+                new LeagueClanRef("survival", 4L, "abc", "Alpha"),
+                5, LeagueScope.BOTH, "reason", "admin", "op-both-partial"));
+
+        assertEquals(LeaguePointsStatus.APPLIED, result.getStatus());
+        assertEquals(1, result.getEntries().size());
+        assertEquals(1, storage.findPointEntries(storage.findPeriodBySlug("monthly-2026-07").getId()).size());
+        assertEquals(0, storage.findPointEntries(season.getId()).size());
+    }
+
+    @Test
+    public void bothScopeAppliesOnlyWhenSeasonExists() throws SQLException {
+        storage.updatePeriodStatus(storage.findPeriodBySlug("monthly-2026-07").getId(),
+                LeaguePeriodStatus.CLOSED, LocalDateTime.of(2026, 7, 12, 0, 0), "admin");
+
+        LeaguePointsResult result = nodeService.apply(new LeaguePointsRequest(
+                new LeagueClanRef("survival", 6L, "abc", "Alpha"),
+                5, LeagueScope.BOTH, "reason", "admin", "op-both-season-only"));
+
+        assertEquals(LeaguePointsStatus.APPLIED, result.getStatus());
+        assertEquals(1, result.getEntries().size());
+        assertEquals(0, storage.findPointEntries(storage.findPeriodBySlug("monthly-2026-07").getId()).size());
+        assertEquals(1, storage.findPointEntries(season.getId()).size());
+    }
+
+    @Test
+    public void missingPeriodsAreIgnored() throws SQLException {
+        storage.updatePeriodStatus(season.getId(), LeaguePeriodStatus.CLOSED,
+                LocalDateTime.of(2026, 7, 12, 0, 0), "admin");
+
+        LeaguePointsResult result = nodeService.apply(new LeaguePointsRequest(
+                new LeagueClanRef("survival", 5L, "abc", "Alpha"),
+                5, LeagueScope.SEASON, "reason", "admin", "op-missing-season"));
+
+        assertEquals(LeaguePointsStatus.APPLIED, result.getStatus());
+        assertEquals(0, result.getEntries().size());
+    }
+
     private static final class SqliteMemoryBackend implements LeagueStorage.Backend {
         private final Connection connection;
 

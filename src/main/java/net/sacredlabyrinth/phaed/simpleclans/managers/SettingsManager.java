@@ -13,6 +13,9 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.logging.Level;
 
@@ -31,8 +34,10 @@ public final class SettingsManager {
 
     private final FileConfiguration config;
     private final File configFile;
-    private FileConfiguration syncConfig;
+    private YamlConfiguration syncConfig;
     private final File syncConfigFile;
+    private boolean configDirty;
+    private boolean syncConfigDirty;
 
     public SettingsManager(SimpleClans plugin) {
         this.plugin = plugin;
@@ -40,7 +45,8 @@ public final class SettingsManager {
         config.options().copyDefaults(true);
         configFile = new File(plugin.getDataFolder() + File.separator + "config.yml");
         syncConfigFile = new File(plugin.getDataFolder() + File.separator + "sync.yml");
-        loadAndSave();
+        load();
+        saveIfDirty();
         warnAboutPluginDependencies();
     }
 
@@ -50,6 +56,11 @@ public final class SettingsManager {
 
     public <T> void set(ConfigField field, T value) {
         configurationFor(field).set(field.path, value);
+        if (field.source == ConfigSource.SYNC) {
+            syncConfigDirty = true;
+        } else {
+            configDirty = true;
+        }
     }
 
     public int getInt(ConfigField field) {
@@ -93,9 +104,12 @@ public final class SettingsManager {
     }
 
     /**
-     * Load the configuration
+     * Reload configuration files from disk without saving.
      */
-    public void loadAndSave() {
+    public void load() {
+        configDirty = false;
+        syncConfigDirty = false;
+
         if (configFile.exists()) {
             try {
                 config.load(configFile);
@@ -104,19 +118,75 @@ public final class SettingsManager {
             }
         }
 
+        loadSyncConfiguration();
+        migrateLegacySyncSettings();
+    }
+
+    /**
+     * Reload configuration files from disk and persist pending changes only.
+     */
+    public void loadAndSave() {
+        load();
+        saveIfDirty();
+    }
+
+    private void loadSyncConfiguration() {
+        boolean created = false;
         if (!syncConfigFile.exists()) {
             plugin.saveResource("sync.yml", false);
-        }
-        syncConfig = YamlConfiguration.loadConfiguration(syncConfigFile);
-        syncConfig.options().copyDefaults(true);
-        try {
-            syncConfig.load(new File(plugin.getDataFolder(), "sync.yml"));
-        } catch (IOException | InvalidConfigurationException ex) {
-            plugin.getLogger().log(Level.SEVERE, ex.getMessage(), ex);
+            if (!syncConfigFile.exists()) {
+                plugin.getLogger().severe("Unable to create sync.yml in the plugin data folder");
+                syncConfig = new YamlConfiguration();
+                return;
+            }
+            created = true;
         }
 
-        migrateLegacySyncSettings();
-        save();
+        YamlConfiguration defaults = loadSyncDefaults();
+        YamlConfiguration loaded = new YamlConfiguration();
+        loaded.setDefaults(defaults);
+        try {
+            loaded.load(syncConfigFile);
+        } catch (IOException | InvalidConfigurationException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Failed to load sync.yml: " + ex.getMessage(), ex);
+            if (!created) {
+                plugin.getLogger().severe("Keeping existing sync.yml on disk because it could not be parsed");
+                syncConfig = loaded;
+                return;
+            }
+        }
+
+        syncConfig = loaded;
+        if (created) {
+            syncConfigDirty = true;
+        }
+        if (mergeMissingKeys(syncConfig, defaults)) {
+            syncConfigDirty = true;
+        }
+    }
+
+    private YamlConfiguration loadSyncDefaults() {
+        YamlConfiguration defaults = new YamlConfiguration();
+        try (InputStream stream = plugin.getResource("sync.yml")) {
+            if (stream == null) {
+                return defaults;
+            }
+            defaults.load(new InputStreamReader(stream, StandardCharsets.UTF_8));
+        } catch (IOException | InvalidConfigurationException ex) {
+            plugin.getLogger().log(Level.WARNING, "Failed to load bundled sync.yml defaults", ex);
+        }
+        return defaults;
+    }
+
+    private boolean mergeMissingKeys(FileConfiguration target, YamlConfiguration defaults) {
+        boolean changed = false;
+        for (String key : defaults.getKeys(true)) {
+            if (!target.contains(key)) {
+                target.set(key, defaults.get(key));
+                changed = true;
+            }
+        }
+        return changed;
     }
 
     private void migrateLegacySyncSettings() {
@@ -140,13 +210,24 @@ public final class SettingsManager {
         }
         if (migrated) {
             plugin.getLogger().info("Migrated sync settings from config.yml to sync.yml");
+            configDirty = true;
+            syncConfigDirty = true;
         }
+    }
+
+    public void saveIfDirty() {
+        if (!configDirty && !syncConfigDirty) {
+            return;
+        }
+        save();
     }
 
     public void save() {
         try {
             config.save(configFile);
             syncConfig.save(syncConfigFile);
+            configDirty = false;
+            syncConfigDirty = false;
         } catch (IOException ex) {
             SimpleClans.getInstance().getLogger().log(Level.SEVERE, ex.getMessage(), ex);
         }

@@ -22,6 +22,8 @@ import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.Con
 public class InventoryDrawer {
     private static final SimpleClans plugin = SimpleClans.getInstance();
     private static final ConcurrentHashMap<UUID, SCFrame> OPENING = new ConcurrentHashMap<>();
+    /** Minecraft lore cannot render truly empty strings; a single space shows as a blank line. */
+    private static final String BLANK_LORE_LINE = " ";
 
     private InventoryDrawer() {
     }
@@ -109,7 +111,8 @@ public class InventoryDrawer {
             if (oldLore != null) {
                 ArrayList<String> newLore = new ArrayList<>();
                 for (String line : oldLore) {
-                    if (line.isEmpty()) {
+                    if (line.isEmpty() || line.trim().isEmpty()) {
+                        newLore.add(BLANK_LORE_LINE);
                         continue;
                     }
                     WordWrapper wrapper = new WordWrapper(line, plugin.getSettingsManager().getInt(LORE_LENGTH));

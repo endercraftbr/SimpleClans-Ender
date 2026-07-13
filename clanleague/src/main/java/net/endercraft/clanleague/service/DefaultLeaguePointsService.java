@@ -14,6 +14,7 @@ import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -104,8 +105,8 @@ public final class DefaultLeaguePointsService implements LeaguePointsService {
                 return LeaguePointsResult.rejected("league.group.unknown");
             }
             List<LeaguePeriod> periods = resolvePeriods(request.getScope());
-            if (!hasRequiredPeriods(request.getScope(), periods)) {
-                return LeaguePointsResult.rejected("league.period.not.found");
+            if (periods.isEmpty()) {
+                return LeaguePointsResult.applied(Collections.emptyList());
             }
             LeaguePointsResult result = storage.applyPoints(request, displayName.get(), periods, serverId);
             if (result.getStatus() == LeaguePointsStatus.APPLIED
@@ -123,13 +124,6 @@ public final class DefaultLeaguePointsService implements LeaguePointsService {
             }
             return LeaguePointsResult.rejected("league.points.rejected");
         }
-    }
-
-    private boolean hasRequiredPeriods(LeagueScope scope, List<LeaguePeriod> periods) {
-        if (scope == LeagueScope.SEASON || scope == LeagueScope.MONTHLY) {
-            return !periods.isEmpty();
-        }
-        return periods.size() == 2;
     }
 
     private List<LeaguePeriod> resolvePeriods(LeagueScope scope) {

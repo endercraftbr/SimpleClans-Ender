@@ -44,7 +44,7 @@ public final class DefaultLeagueQueryService implements LeagueQueryService {
 
     @Override
     public Optional<LeaguePeriodView> getCurrentMonthly() {
-        LeaguePeriod period = manager.ensureCurrentMonthlyPeriod();
+        LeaguePeriod period = manager.findCurrentMonthly();
         return period == null ? Optional.empty() : Optional.of(toView(period));
     }
 
@@ -133,6 +133,6 @@ public final class DefaultLeagueQueryService implements LeagueQueryService {
     private LeagueStandingView toView(LeagueStanding standing) {
         return new LeagueStandingView(standing.getPosition(), standing.getClanGroupId(), standing.getClanId(),
                 standing.getClanTag(), standing.getClanNameSnapshot(), standing.getGroupDisplayNameSnapshot(),
-                standing.getPoints(), standing.getTieBreakerAt());
+                standing.getPoints(), standing.getTieBreakerAt(), standing.getEntryCount());
     }
 }

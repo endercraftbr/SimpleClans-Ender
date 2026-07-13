@@ -28,6 +28,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.LongConsumer;
 import java.util.logging.Level;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
@@ -121,6 +122,34 @@ public final class ClanManager {
      */
     public void importClan(Clan clan) {
         this.clans.put(clan.getTag(), clan);
+    }
+
+    /**
+     * Resolves the clan database id asynchronously when it is missing in memory.
+     */
+    public void ensureDatabaseIdAsync(@NotNull Clan clan, @NotNull LongConsumer callback) {
+        if (clan.getDatabaseId() > 0) {
+            callback.accept(clan.getDatabaseId());
+            return;
+        }
+        StorageManager storage = plugin.getStorageManager();
+        if (storage == null) {
+            callback.accept(0L);
+            return;
+        }
+        String tag = clan.getTag();
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            Clan fromDb = storage.retrieveOneClan(tag);
+            final long resolvedId = fromDb != null && fromDb.getDatabaseId() > 0
+                    ? fromDb.getDatabaseId()
+                    : clan.getDatabaseId();
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (resolvedId > 0) {
+                    clan.setDatabaseId(resolvedId);
+                }
+                callback.accept(resolvedId);
+            });
+        });
     }
 
     /**

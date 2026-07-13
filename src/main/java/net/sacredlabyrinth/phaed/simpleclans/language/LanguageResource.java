@@ -163,7 +163,7 @@ public class LanguageResource {
         InputStream stream = SimpleClans.getInstance().getClass().getResourceAsStream("/" + fileName);
         if (stream == null) return;
 
-        BufferedReader reader = new BufferedReader(new InputStreamReader(stream));
+        BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
         int lineCount = 0;
         try {
             while (true) {

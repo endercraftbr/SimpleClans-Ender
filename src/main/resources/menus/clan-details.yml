@@ -140,33 +140,19 @@ items:
   bank:
     slot: 34
     material: GOLD_INGOT
-    display-name: '&fBanco'
+    display-name: '&6Banco'
     lore:
-      - '&7Grupo: &b{economy_group}'
-      - '&7Saldo: &b{balance}'
-      - '&7Saque: &b{withdraw_status}'
-      - '&7Depósito: &b{deposit_status}'
-      - '&7Clique esquerdo para ver histórico'
-      - '&7Solte o item para alternar o status de saque'
-      - '&7Clique com o botão direito para alternar o estado do depósito'
+      - ''
+      - '&7Banco compartilhado do clã.'
+      - ''
+      - ' &a&l| &fSaldo: &a{balance}'
+      - ''
+      - '&a&lCLIQUE &apara abrir'
     lore-permission: bank.balance
-    clicks:
-      LEFT:
-        permission: simpleclans.member.bank
-        lore-permission: bank.balance
-        actions:
-          - '[OPEN_FRAME] bank-history'
-      DROP:
-        permission: simpleclans.leader.withdraw-toggle
-        verified-only: true
-        confirmation: true
-        actions:
-          - '[SUBCOMMAND] toggle withdraw'
-      RIGHT:
-        permission: simpleclans.leader.deposit-toggle
-        verified-only: true
-        actions:
-          - '[SUBCOMMAND] toggle deposit'
+    permission: simpleclans.member.bank
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] bank'
   fee:
     slot: 41
     material: GOLD_NUGGET

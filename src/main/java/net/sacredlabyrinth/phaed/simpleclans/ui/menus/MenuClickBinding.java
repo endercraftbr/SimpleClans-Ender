@@ -14,16 +14,18 @@ public final class MenuClickBinding {
     private final @Nullable String rankPermission;
     private final boolean verifiedOnly;
     private final boolean confirmation;
+    private final boolean subcommandUpdate;
     private final @NotNull List<String> actions;
 
     public MenuClickBinding(@NotNull ClickType clickType, @Nullable String permission,
                             @Nullable String rankPermission, boolean verifiedOnly, boolean confirmation,
-                            @NotNull List<String> actions) {
+                            boolean subcommandUpdate, @NotNull List<String> actions) {
         this.clickType = clickType;
         this.permission = permission;
         this.rankPermission = rankPermission;
         this.verifiedOnly = verifiedOnly;
         this.confirmation = confirmation;
+        this.subcommandUpdate = subcommandUpdate;
         this.actions = actions;
     }
 
@@ -48,6 +50,10 @@ public final class MenuClickBinding {
 
     public boolean isConfirmation() {
         return confirmation;
+    }
+
+    public boolean isSubcommandUpdate() {
+        return subcommandUpdate;
     }
 
     @NotNull

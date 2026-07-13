@@ -231,7 +231,6 @@ public final class ClanLeaguePlugin extends JavaPlugin {
             return;
         }
         commandManager = new PaperCommandManager(this);
-        commandManager.registerDependency(ClanLeaguePlugin.class, this);
         commandManager.getCommandCompletions().registerAsyncCompletion("leaguescopes",
                 c -> java.util.Arrays.asList("MONTHLY", "SEASON", "BOTH"));
         commandManager.registerCommand(new LeaguePointsCommands());

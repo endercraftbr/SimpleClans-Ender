@@ -1,7 +1,7 @@
 package net.sacredlabyrinth.phaed.simpleclans.utils;
 
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
-import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
+import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryController;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.*;
 import net.md_5.bungee.api.chat.ComponentBuilder.FormatRetention;
@@ -116,9 +116,20 @@ public class ChatUtils {
         }
         placeholder = matcher.group(2);
         builder.retain(FormatRetention.FORMATTING).append(lang("clickable." + placeholder, receiver))
-                .event(new ClickEvent(RUN_COMMAND, "/" + placeholder))
+                .event(new ClickEvent(RUN_COMMAND, resolveClickCommand(placeholder)))
                 .event(new HoverEvent(HoverEvent.Action.SHOW_TEXT, TextComponent.fromLegacyText(
                         (lang("hover.click.to." + placeholder, receiver)))));
+    }
+
+    @NotNull
+    private static String resolveClickCommand(@NotNull String placeholder) {
+        if ("accept".equalsIgnoreCase(placeholder)) {
+            return "/" + InventoryController.getClanSubcommand(COMMANDS_ACCEPT);
+        }
+        if ("deny".equalsIgnoreCase(placeholder)) {
+            return "/" + InventoryController.getClanSubcommand(COMMANDS_DENY);
+        }
+        return "/" + placeholder;
     }
 
     /**

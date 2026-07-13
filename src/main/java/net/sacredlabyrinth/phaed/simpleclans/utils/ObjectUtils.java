@@ -21,8 +21,21 @@ public final class ObjectUtils {
                 copyValues(field, field.get(origin), field.get(destination));
                 continue;
             }
+            if (shouldPreserveDatabaseId(field, origin, destination)) {
+                continue;
+            }
             field.set(destination, field.get(origin));
         }
+    }
+
+    private static boolean shouldPreserveDatabaseId(Field field, Object origin, Object destination)
+            throws IllegalAccessException {
+        if (!"databaseId".equals(field.getName()) || field.getType() != long.class) {
+            return false;
+        }
+        long incoming = field.getLong(origin);
+        long existing = field.getLong(destination);
+        return incoming <= 0 && existing > 0;
     }
 
     private static boolean isPrimitive(Field field) {

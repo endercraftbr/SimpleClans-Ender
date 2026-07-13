@@ -18,6 +18,7 @@ import net.endercraft.clanleague.api.LeaguePointsResult;
 import net.endercraft.clanleague.api.LeaguePointsService;
 import net.endercraft.clanleague.api.LeaguePointsStatus;
 import net.endercraft.clanleague.api.LeagueScope;
+import net.endercraft.clanleague.util.LeagueAppliedPeriods;
 import net.endercraft.clanleague.util.LeagueMessages;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -87,7 +88,7 @@ public class LeaguePointsCommands extends BaseCommand {
                 Bukkit.getScheduler().runTask(plugin, new Runnable() {
                     @Override
                     public void run() {
-                        reply(sender, tag, result, error);
+                        reply(sender, tag, signedPoints, scope, result, error);
                     }
                 });
             }
@@ -105,7 +106,8 @@ public class LeaguePointsCommands extends BaseCommand {
         return groupId;
     }
 
-    private void reply(CommandSender sender, String tag, LeaguePointsResult result, Throwable error) {
+    private void reply(CommandSender sender, String tag, int signedPoints, LeagueScope scope,
+                       LeaguePointsResult result, Throwable error) {
         if (error != null) {
             plugin.getLogger().log(Level.SEVERE, "League points command failed", error);
             sender.sendMessage(LeagueMessages.get(plugin, "clanleague.points.transient"));
@@ -115,7 +117,23 @@ public class LeaguePointsCommands extends BaseCommand {
             sender.sendMessage(LeagueMessages.get(plugin, "clanleague.points.transient"));
             return;
         }
-        if (result.getStatus() == LeaguePointsStatus.APPLIED) {
+        if (result.getStatus() == LeaguePointsStatus.APPLIED
+                || result.getStatus() == LeaguePointsStatus.ALREADY_APPLIED) {
+            if (result.getEntries().isEmpty()) {
+                sender.sendMessage(LeagueMessages.get(plugin, "clanleague.points.no.periods"));
+                return;
+            }
+            int displayPoints = Math.abs(signedPoints);
+            if (LeagueAppliedPeriods.isPartialBoth(scope, result.getEntries().size())) {
+                String periodLabels = LeagueAppliedPeriods.formatLabels(result.getEntries(),
+                        LeagueMessages.get(plugin, "clanleague.period.label.monthly"),
+                        LeagueMessages.get(plugin, "clanleague.period.label.season"));
+                String partialKey = signedPoints > 0 ? "clanleague.points.applied.partial"
+                        : "clanleague.points.removed.partial";
+                sender.sendMessage(LeagueMessages.format(plugin, partialKey,
+                        displayPoints, tag, 1, 2, periodLabels));
+                return;
+            }
             sender.sendMessage(LeagueMessages.format(plugin, "clanleague.points.applied",
                     result.getEntries().size(), tag));
             return;

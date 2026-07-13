@@ -1,0 +1,126 @@
+title: '&7[{tag}] Banco'
+size: 54
+items:
+  summary:
+    slot: 13
+    material: GOLD_INGOT
+    display-name: '&6Banco do Clã'
+    lore:
+      - ''
+      - '&7Banco compartilhado do clã.'
+      - ''
+      - ' &a&l| &fSaldo: &a{balance}'
+      - ' &7&l| &fServidor: &7{economy_group}'
+      - ' &7&l| &fSaques: &7{withdraw_status}'
+      - ' &7&l| &fDepósitos: &7{deposit_status}'
+      - ''
+      - ' &cO servidor não se responsabiliza por roubos.'
+    lore-permission: bank.balance
+  withdraw:
+    slot: 20
+    material: REDSTONE
+    display-name: '&cSacar'
+    lore:
+      - ''
+      - '&7Retire coins do banco do clã'
+      - '&7para a sua carteira.'
+      - ''
+      - '&a&lCLIQUE &apara informar o valor'
+    rank-permission: bank.withdraw
+    click: LEFT
+    actions:
+      - '[BUILTIN] bank-prompt-withdraw'
+  withdraw_all:
+    slot: 21
+    material: REDSTONE_BLOCK
+    display-name: '&cSacar tudo'
+    lore:
+      - ''
+      - '&7Retira todo o saldo do banco'
+      - '&7do clã para a sua carteira.'
+      - ''
+      - '&a&lCLIQUE &apara sacar tudo'
+    rank-permission: bank.withdraw
+    click: LEFT
+    subcommand-update: true
+    actions:
+      - '[SUBCOMMAND] bank withdraw all'
+  history:
+    slot: 23
+    material: BOOK
+    display-name: '&eHistórico'
+    lore:
+      - ''
+      - '&7Veja as transações recentes'
+      - '&7do banco do clã.'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
+    rank-permission: bank.balance
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] bank-history'
+  deposit:
+    slot: 24
+    material: EMERALD
+    display-name: '&aDepositar'
+    lore:
+      - ''
+      - '&7Envie coins da sua carteira'
+      - '&7para o banco do clã.'
+      - ''
+      - '&a&lCLIQUE &apara informar o valor'
+    rank-permission: bank.deposit
+    click: LEFT
+    actions:
+      - '[BUILTIN] bank-prompt-deposit'
+  deposit_all:
+    slot: 25
+    material: EMERALD_BLOCK
+    display-name: '&aDepositar tudo'
+    lore:
+      - ''
+      - '&7Deposita todo o saldo da sua'
+      - '&7carteira no banco do clã.'
+      - ''
+      - '&a&lCLIQUE &apara depositar tudo'
+    rank-permission: bank.deposit
+    click: LEFT
+    subcommand-update: true
+    actions:
+      - '[SUBCOMMAND] bank deposit all'
+  toggle_withdraw:
+    slot: 30
+    material: LEVER
+    display-name: '&eSaques'
+    lore:
+      - ''
+      - '&7Estado atual: &b{withdraw_status}'
+      - ''
+      - '&7Permite ou bloqueia saques'
+      - '&7no banco do clã.'
+      - ''
+      - '&a&lCLIQUE &apara alternar'
+    permission: simpleclans.leader.withdraw-toggle
+    verified-only: true
+    click: LEFT
+    subcommand-update: true
+    actions:
+      - '[SUBCOMMAND] toggle withdraw'
+  toggle_deposit:
+    slot: 32
+    material: LEVER
+    display-name: '&eDepósitos'
+    lore:
+      - ''
+      - '&7Estado atual: &b{deposit_status}'
+      - ''
+      - '&7Permite ou bloqueia depósitos'
+      - '&7no banco do clã.'
+      - ''
+      - '&a&lCLIQUE &apara alternar'
+    permission: simpleclans.leader.deposit-toggle
+    verified-only: true
+    click: LEFT
+    subcommand-update: true
+    actions:
+      - '[SUBCOMMAND] toggle deposit'

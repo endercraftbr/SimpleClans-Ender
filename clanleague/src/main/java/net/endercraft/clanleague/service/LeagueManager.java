@@ -38,10 +38,14 @@ public final class LeagueManager {
         this.periodPublisher = periodPublisher;
     }
 
+    public LeaguePeriod findCurrentMonthly() {
+        return storage.findCurrentMonthly(now());
+    }
+
     public LeaguePeriod ensureCurrentMonthlyPeriod() {
         if (role != LeagueRole.CORE) {
             logger.log(Level.WARNING, "ensureCurrentMonthlyPeriod called on NODE role; skipping");
-            return storage.findCurrentMonthly(now());
+            return findCurrentMonthly();
         }
         LeaguePeriod calculated = periodCalculator.currentMonthlyPeriod(monthlyDisplayNameFormat, "system");
         LeaguePeriod existing = storage.findPeriodBySlug(calculated.getSlug());

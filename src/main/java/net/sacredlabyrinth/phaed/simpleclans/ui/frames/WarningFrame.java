@@ -28,12 +28,15 @@ public class WarningFrame extends SCFrame {
 
 	@Override
 	public void createComponents() {
-		for (int slot = 0; slot < 9; slot++) {
-			if (slot == 4)
+		int backSlot = getSize() - 5;
+		int lastRowStart = getSize() - 9;
+		for (int slot = lastRowStart; slot < getSize(); slot++) {
+			if (slot == backSlot) {
 				continue;
+			}
 			add(Components.getPanelComponent(slot));
 		}
-		add(Components.getBackComponent(getParent(), 4, getViewer()));
+		add(Components.getBackComponent(getParent(), backSlot, getViewer()));
 
 		int slot = 22;
 		if (permission != null) {

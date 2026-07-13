@@ -12,6 +12,7 @@ import net.endercraft.clanleague.api.LeaguePointsRequest;
 import net.endercraft.clanleague.api.LeaguePointsResult;
 import net.endercraft.clanleague.api.LeaguePointsStatus;
 import net.endercraft.clanleague.api.LeagueScope;
+import net.endercraft.clanleague.util.LeagueAppliedPeriods;
 import net.sacredlabyrinth.phaed.simpleclans.ChatBlock;
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
@@ -39,53 +40,99 @@ public class LeagueCommands extends BaseCommand {
 
     @Subcommand("addpoints")
     @CommandPermission("simpleclans.admin.league")
-    @CommandCompletion("@clans MONTHLY|SEASON|BOTH")
+    @CommandCompletion("@clans @nothing MONTHLY|SEASON|BOTH @nothing")
     @Syntax("<tag> <points> <scope> <reason...>")
-    @Description("Submit league points for a clan via ClanLeague API")
+    @Description("{@@command.description.league.addpoints}")
     public void addPoints(CommandSender sender, @co.aikar.commands.annotation.Name("tag") ClanInput clanInput,
                           int points, String scopeRaw, String[] reasonParts) {
-        ClanLeagueHook hook = plugin.getClanLeagueHook();
-        if (hook == null || !hook.isAvailable()) {
-            ChatBlock.sendMessage(sender, RED + lang("league.disabled", sender instanceof Player ? (Player) sender : null));
+        if (points == 0) {
+            ChatBlock.sendMessage(sender, RED + lang("league.points.invalid", player(sender)));
             return;
         }
+        changePoints(sender, clanInput, Math.abs(points), scopeRaw, reasonParts);
+    }
+
+    @Subcommand("removepoints")
+    @CommandPermission("simpleclans.admin.league")
+    @CommandCompletion("@clans @nothing MONTHLY|SEASON|BOTH @nothing")
+    @Syntax("<tag> <points> <scope> <reason...>")
+    @Description("{@@command.description.league.removepoints}")
+    public void removePoints(CommandSender sender, @co.aikar.commands.annotation.Name("tag") ClanInput clanInput,
+                             int points, String scopeRaw, String[] reasonParts) {
         if (points == 0) {
-            ChatBlock.sendMessage(sender, RED + lang("league.points.invalid", sender instanceof Player ? (Player) sender : null));
+            ChatBlock.sendMessage(sender, RED + lang("league.points.invalid", player(sender)));
+            return;
+        }
+        changePoints(sender, clanInput, -Math.abs(points), scopeRaw, reasonParts);
+    }
+
+    private void changePoints(CommandSender sender, ClanInput clanInput, int signedPoints,
+                              String scopeRaw, String[] reasonParts) {
+        ClanLeagueHook hook = plugin.getClanLeagueHook();
+        if (hook == null || !hook.isAvailable()) {
+            ChatBlock.sendMessage(sender, RED + lang("league.disabled", player(sender)));
             return;
         }
         Clan clan = clanInput.getClan();
-        if (clan.getDatabaseId() <= 0) {
-            ChatBlock.sendMessage(sender, RED + lang("league.clan.identity.missing", sender instanceof Player ? (Player) sender : null));
-            return;
-        }
         LeagueScope scope;
         try {
             scope = LeagueScope.valueOf(scopeRaw.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ex) {
-            ChatBlock.sendMessage(sender, RED + lang("league.points.invalid", sender instanceof Player ? (Player) sender : null));
+            ChatBlock.sendMessage(sender, RED + lang("league.points.invalid", player(sender)));
             return;
         }
         String reason = joinReason(reasonParts);
-        String createdBy = sender.getName();
-        String operationKey = "sc:" + UUID.randomUUID();
-        LeagueClanRef clanRef = new LeagueClanRef(hook.localGroupId(), clan.getDatabaseId(),
-                clan.getTag(), clan.getName());
-        LeaguePointsRequest request = new LeaguePointsRequest(clanRef, points, scope, reason, createdBy, operationKey);
-        CompletionStage<LeaguePointsResult> stage = hook.points().submit(request);
-        stage.whenComplete((result, error) -> plugin.getServer().getScheduler().runTask(plugin, () -> {
-            if (error != null || result == null) {
-                ChatBlock.sendMessage(sender, RED + lang("league.points.transient", sender instanceof Player ? (Player) sender : null));
+        if (reason.isEmpty()) {
+            ChatBlock.sendMessage(sender, RED + lang("league.points.invalid", player(sender)));
+            return;
+        }
+
+        clanManager.ensureDatabaseIdAsync(clan, databaseId -> {
+            if (databaseId <= 0) {
+                ChatBlock.sendMessage(sender, RED + lang("league.clan.identity.missing", player(sender)));
                 return;
             }
-            if (result.getStatus() == LeaguePointsStatus.APPLIED
-                    || result.getStatus() == LeaguePointsStatus.ALREADY_APPLIED) {
-                ChatBlock.sendMessage(sender, lang("league.points.applied", sender instanceof Player ? (Player) sender : null,
-                        clan.getTag(), points, scope.name()));
-                return;
-            }
-            String key = result.getMessageKey() == null ? "league.points.rejected" : result.getMessageKey();
-            ChatBlock.sendMessage(sender, RED + lang(key, sender instanceof Player ? (Player) sender : null));
-        }));
+            String createdBy = sender.getName();
+            String operationKey = "sc:" + UUID.randomUUID();
+            LeagueClanRef clanRef = new LeagueClanRef(hook.localGroupId(), databaseId,
+                    clan.getTag(), clan.getName());
+            LeaguePointsRequest request = new LeaguePointsRequest(clanRef, signedPoints, scope, reason, createdBy, operationKey);
+            CompletionStage<LeaguePointsResult> stage = hook.points().submit(request);
+            int displayPoints = Math.abs(signedPoints);
+            stage.whenComplete((result, error) -> plugin.getServer().getScheduler().runTask(plugin, () -> {
+                if (error != null || result == null) {
+                    ChatBlock.sendMessage(sender, RED + lang("league.points.transient", player(sender)));
+                    return;
+                }
+                if (result.getStatus() == LeaguePointsStatus.APPLIED
+                        || result.getStatus() == LeaguePointsStatus.ALREADY_APPLIED) {
+                    if (result.getEntries().isEmpty()) {
+                        ChatBlock.sendMessage(sender, lang("league.points.no.periods", player(sender)));
+                        return;
+                    }
+                    Player player = player(sender);
+                    if (LeagueAppliedPeriods.isPartialBoth(scope, result.getEntries().size())) {
+                        String periodLabels = LeagueAppliedPeriods.formatLabels(result.getEntries(),
+                                lang("league.period.label.monthly", player),
+                                lang("league.period.label.season", player));
+                        String partialKey = signedPoints > 0 ? "league.points.applied.partial" : "league.points.removed.partial";
+                        ChatBlock.sendMessage(sender, lang(partialKey, player,
+                                clan.getTag(), displayPoints, scope.name(), 1, 2, periodLabels));
+                        return;
+                    }
+                    String successKey = signedPoints > 0 ? "league.points.applied" : "league.points.removed";
+                    ChatBlock.sendMessage(sender, lang(successKey, player(sender),
+                            clan.getTag(), displayPoints, scope.name()));
+                    return;
+                }
+                String key = result.getMessageKey() == null ? "league.points.rejected" : result.getMessageKey();
+                ChatBlock.sendMessage(sender, RED + lang(key, player(sender)));
+            }));
+        });
+    }
+
+    private static Player player(CommandSender sender) {
+        return sender instanceof Player ? (Player) sender : null;
     }
 
     private static String joinReason(String[] reasonParts) {

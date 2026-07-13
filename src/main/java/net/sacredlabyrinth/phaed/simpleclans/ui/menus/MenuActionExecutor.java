@@ -1,5 +1,6 @@
 package net.sacredlabyrinth.phaed.simpleclans.ui.menus;
 
+import net.sacredlabyrinth.phaed.simpleclans.conversation.BankAmountPrompt;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryController;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryDrawer;
@@ -93,6 +94,12 @@ public final class MenuActionExecutor {
                 break;
             case "toggle-ally-chat":
                 toggleAllyChat(viewer, parent);
+                break;
+            case "bank-prompt-withdraw":
+                BankAmountPrompt.begin(viewer, BankAmountPrompt.Operation.WITHDRAW, parent);
+                break;
+            case "bank-prompt-deposit":
+                BankAmountPrompt.begin(viewer, BankAmountPrompt.Operation.DEPOSIT, parent);
                 break;
             default:
                 SimpleClans.getInstance().getLogger().warning("Unknown builtin menu action: " + payload);

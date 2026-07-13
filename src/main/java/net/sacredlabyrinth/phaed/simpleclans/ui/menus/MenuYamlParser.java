@@ -90,6 +90,7 @@ final class MenuYamlParser {
                 section.getString("rank-permission"),
                 section.getBoolean("verified-only", false),
                 section.getBoolean("confirmation", false),
+                section.getBoolean("subcommand-update", false),
                 actions
         ));
         return bindings;
@@ -103,6 +104,7 @@ final class MenuYamlParser {
                 section.getString("rank-permission"),
                 section.getBoolean("verified-only", false),
                 section.getBoolean("confirmation", false),
+                section.getBoolean("subcommand-update", false),
                 section.getStringList("actions")
         );
     }

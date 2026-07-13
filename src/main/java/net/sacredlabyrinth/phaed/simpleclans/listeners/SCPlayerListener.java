@@ -12,6 +12,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.player.*;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 
@@ -159,9 +160,21 @@ public class SCPlayerListener extends SCListener {
                 return;
             }
 
+            PermissionsManager pm = plugin.getPermissionsManager();
+            String clanChatMessage = getClanChatShortcutMessage(event.getMessage());
+            if (clanChatMessage != null) {
+                if (!pm.has(player, "simpleclans.member.chat")) {
+                    ChatBlock.sendMessage(player, ChatColor.RED + lang("insufficient.permissions", player));
+                    event.setCancelled(true);
+                    return;
+                }
+                plugin.getChatManager().processChat(SPIGOT, CLAN, cp, clanChatMessage);
+                event.setCancelled(true);
+                return;
+            }
+
             Channel channel = cp.getChannel();
             if (channel != NONE) {
-                PermissionsManager pm = plugin.getPermissionsManager();
                 if ((channel == Channel.ALLY && !pm.has(player, "simpleclans.member.ally")) ||
                         (channel == CLAN && !pm.has(player, "simpleclans.member.chat"))) {
                     ChatBlock.sendMessage(player, ChatColor.RED + lang("insufficient.permissions", player));
@@ -171,6 +184,31 @@ public class SCPlayerListener extends SCListener {
                 event.setCancelled(true);
             }
         }, plugin, true);
+    }
+
+    @Nullable
+    static String getClanChatShortcutMessage(@NotNull String message) {
+        int shortcutIndex = 0;
+        while (shortcutIndex + 1 < message.length() && isColorCode(message.charAt(shortcutIndex),
+                message.charAt(shortcutIndex + 1))) {
+            shortcutIndex += 2;
+        }
+
+        if (shortcutIndex >= message.length() || message.charAt(shortcutIndex) != '@') {
+            return null;
+        }
+
+        String content = message.substring(shortcutIndex + 1);
+        if (content.trim().isEmpty()) {
+            return null;
+        }
+
+        return message.substring(0, shortcutIndex) + content;
+    }
+
+    private static boolean isColorCode(char marker, char code) {
+        return (marker == ChatColor.COLOR_CHAR || marker == '&')
+                && "0123456789AaBbCcDdEeFfKkLlMmNnOoRrXx".indexOf(code) >= 0;
     }
 
     private void updatePlayerName(@NotNull final Player player) {

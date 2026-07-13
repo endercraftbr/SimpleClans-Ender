@@ -22,10 +22,8 @@ public class PendingInvitesFrame extends HybridMenuFrame {
 
     public PendingInvitesFrame(net.sacredlabyrinth.phaed.simpleclans.ui.SCFrame parent, Player viewer) {
         super(parent, viewer, "pending-invites", SimpleClans.getInstance().getMenuManager().createViewerContext(viewer));
-        context.putPlaceholder("accept_command",
-                InventoryController.getExecutableAlias(plugin.getSettingsManager().getString(COMMANDS_ACCEPT)));
-        context.putPlaceholder("deny_command",
-                InventoryController.getExecutableAlias(plugin.getSettingsManager().getString(COMMANDS_DENY)));
+        context.putPlaceholder("accept_command", InventoryController.getClanSubcommand(COMMANDS_ACCEPT));
+        context.putPlaceholder("deny_command", InventoryController.getClanSubcommand(COMMANDS_DENY));
     }
 
     @Override

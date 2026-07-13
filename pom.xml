@@ -22,6 +22,11 @@
                     <include>*.properties</include>
                 </includes>
             </resource>
+            <resource>
+                <directory>${basedir}/src/main/resources/menus</directory>
+                <targetPath>menus</targetPath>
+                <filtering>false</filtering>
+            </resource>
         </resources>
 
         <!-- Plugins -->

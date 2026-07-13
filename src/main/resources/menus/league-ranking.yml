@@ -10,6 +10,7 @@ templates:
       - '&fGrupo: &b{clan_group_name}'
       - '&fPeríodo: &b{period_name}'
       - '&aPontos: &f{points}'
+      - '&fRegistros: &b{entries}'
       - '&fDesempate: &b{tiebreaker}'
       - '&aCLIQUE ESQUERDO &fpara ver detalhes'
     click: LEFT

@@ -102,6 +102,7 @@ public class LeagueRankingFrame extends HybridMenuFrame {
             entryContext.putPlaceholder("clan_group_id", standing.getGroupId());
             entryContext.putPlaceholder("clan_group_name", standing.getGroupDisplayNameSnapshot());
             entryContext.putPlaceholder("points", String.valueOf(standing.getPoints()));
+            entryContext.putPlaceholder("entries", String.valueOf(standing.getEntryCount()));
             entryContext.putPlaceholder("tiebreaker", LeagueDateFormat.formatDisplay(standing.getTieBreakerAt()));
             entryContext.setLeagueClanGroupId(standing.getGroupId());
             entryContext.setLeagueClanId(standing.getClanId());

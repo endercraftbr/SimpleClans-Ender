@@ -182,8 +182,14 @@ public final class MenuComponentFactory {
     }
 
     private void applyLorePermission(@NotNull SCComponent component, @Nullable String lorePermission) {
-        if (lorePermission != null && !lorePermission.isEmpty()) {
-            component.setLorePermission(lorePermission);
+        if (lorePermission == null || lorePermission.isEmpty()) {
+            return;
+        }
+        Object permission = conditionEvaluator.resolvePermission(lorePermission, null);
+        if (permission instanceof String) {
+            component.setLorePermission((String) permission);
+        } else if (permission != null) {
+            component.setLorePermission((net.sacredlabyrinth.phaed.simpleclans.RankPermission) permission);
         }
     }
 
@@ -204,7 +210,8 @@ public final class MenuComponentFactory {
             if (binding.isConfirmation()) {
                 component.setConfirmationRequired(clickType);
             }
-            component.setListener(clickType, () -> actionExecutor.executeAll(binding.actions(), viewer, frame, context, false));
+            boolean subcommandUpdate = binding.isSubcommandUpdate();
+            component.setListener(clickType, () -> actionExecutor.executeAll(binding.actions(), viewer, frame, context, subcommandUpdate));
         }
     }
 }

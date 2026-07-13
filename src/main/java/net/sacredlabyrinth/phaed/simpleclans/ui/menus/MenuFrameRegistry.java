@@ -78,6 +78,10 @@ public final class MenuFrameRegistry {
             Clan clan = resolveClan(req);
             return clan == null ? null : new BankHistoryFrame(req.parent, req.viewer, clan);
         });
+        register("bank", req -> {
+            Clan clan = resolveClan(req);
+            return clan == null ? null : new BankFrame(req.parent, req.viewer, clan);
+        });
         register("language-selector", req -> new LanguageSelectorFrame(req.parent, req.viewer));
         register("pending-invites", req -> new PendingInvitesFrame(req.parent, req.viewer));
         register("staff", req -> new net.sacredlabyrinth.phaed.simpleclans.ui.frames.staff.StaffFrame(req.parent, req.viewer));

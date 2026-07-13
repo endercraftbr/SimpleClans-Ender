@@ -7,7 +7,6 @@ import co.aikar.commands.annotation.CommandPermission;
 import co.aikar.commands.annotation.Dependency;
 import co.aikar.commands.annotation.Description;
 import co.aikar.commands.annotation.Name;
-import co.aikar.commands.annotation.Single;
 import co.aikar.commands.annotation.Subcommand;
 import net.endercraft.clanleague.ClanLeaguePlugin;
 import net.endercraft.clanleague.LeagueRole;
@@ -23,7 +22,7 @@ import java.time.format.DateTimeParseException;
 @CommandAlias("clanleague|clleague")
 public class LeagueAdminCommands extends BaseCommand {
 
-    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd-MM-yyyy-HH:mm");
 
     @Dependency
     private ClanLeaguePlugin plugin;
@@ -33,7 +32,7 @@ public class LeagueAdminCommands extends BaseCommand {
     @Description("{@@clanleague.command.season.create}")
     public void createSeason(CommandSender sender, @Name("slug") String slug,
                              @Name("start") String start, @Name("end") String end,
-                             @Single @Name("displayName") String displayName) {
+                             @Name("displayName") String[] displayNameParts) {
         if (plugin.getRole() != LeagueRole.CORE) {
             sendKey(sender, "clanleague.role.forbidden");
             return;
@@ -41,6 +40,11 @@ public class LeagueAdminCommands extends BaseCommand {
         LeagueManager manager = plugin.getManager();
         if (manager == null) {
             sendKey(sender, "clanleague.unavailable");
+            return;
+        }
+        String displayName = joinDisplayName(displayNameParts);
+        if (displayName.isEmpty()) {
+            sendKey(sender, "clanleague.season.name.invalid");
             return;
         }
         try {
@@ -75,7 +79,34 @@ public class LeagueAdminCommands extends BaseCommand {
     }
 
     private LocalDateTime parseDate(String value) {
-        return LocalDateTime.parse(value, DATE_TIME);
+        return LocalDateTime.parse(stripQuotes(value), DATE_TIME);
+    }
+
+    static String joinDisplayName(String[] parts) {
+        if (parts == null || parts.length == 0) {
+            return "";
+        }
+        StringBuilder builder = new StringBuilder();
+        for (int i = 0; i < parts.length; i++) {
+            if (i > 0) {
+                builder.append(' ');
+            }
+            builder.append(stripQuotes(parts[i]));
+        }
+        return builder.toString().trim();
+    }
+
+    private static String stripQuotes(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        if (trimmed.length() >= 2
+                && ((trimmed.startsWith("\"") && trimmed.endsWith("\""))
+                || (trimmed.startsWith("'") && trimmed.endsWith("'")))) {
+            return trimmed.substring(1, trimmed.length() - 1);
+        }
+        return trimmed;
     }
 
     private void sendKey(CommandSender sender, String key) {

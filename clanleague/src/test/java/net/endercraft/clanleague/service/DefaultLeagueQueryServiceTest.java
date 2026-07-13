@@ -54,7 +54,7 @@ public class DefaultLeagueQueryServiceTest {
     @Test
     public void getRankingReturnsStandings() {
         assertEquals(1, queryService.getRanking("monthly-2026-07", 10).size());
-        assertEquals(1, queryService.getRanking("monthly-2026-07", 10).size());
+        assertEquals(1, queryService.getRanking("monthly-2026-07", 10).get(0).getEntryCount());
     }
 
     @Test
@@ -62,6 +62,18 @@ public class DefaultLeagueQueryServiceTest {
         queryService.getRanking("monthly-2026-07", 10);
         queryService.invalidatePeriod("monthly-2026-07");
         assertTrue(queryService.getRanking("monthly-2026-07", 10).size() >= 0);
+    }
+
+    @Test
+    public void getCurrentMonthlyUsesReadOnlyLookupOnNode() {
+        ZoneId zone = ZoneId.of("America/Sao_Paulo");
+        LeagueManager nodeManager = new LeagueManager(Logger.getLogger("test"), LeagueRole.NODE, storage,
+                new LeaguePeriodCalculator(zone, Clock.fixed(Instant.parse("2026-07-15T12:00:00Z"), zone)),
+                "Mensal {year}-{month}", zone, null);
+        DefaultLeagueQueryService nodeQueries = new DefaultLeagueQueryService(storage, nodeManager);
+
+        assertTrue(nodeQueries.getCurrentMonthly().isPresent());
+        assertEquals("monthly-2026-07", nodeQueries.getCurrentMonthly().get().getSlug());
     }
 
     private static final class SqliteMemoryBackend implements LeagueStorage.Backend {

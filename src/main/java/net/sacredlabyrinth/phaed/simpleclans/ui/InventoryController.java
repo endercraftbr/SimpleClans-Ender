@@ -16,14 +16,14 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryType;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
-import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
+import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
+
 import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.COMMANDS_CLAN;
 
 /**
@@ -92,18 +92,11 @@ public class InventoryController implements Listener {
 
 		Runnable finalListener = listener;
 		Bukkit.getScheduler().runTask(SimpleClans.getInstance(), () -> {
-			ItemStack currentItem = event.getCurrentItem();
-			if (currentItem == null) return;
-
 			ComponentClickEvent componentClickEvent = new ComponentClickEvent(((Player) entity), frame, component);
 			Bukkit.getPluginManager().callEvent(componentClickEvent);
 			if (componentClickEvent.isCancelled()) {
 				return;
 			}
-
-			ItemMeta itemMeta = currentItem.getItemMeta();
-			Objects.requireNonNull(itemMeta).setLore(Collections.singletonList(lang("gui.loading", (Player) entity)));
-			currentItem.setItemMeta(itemMeta);
 
 			finalListener.run();
 		});
@@ -174,6 +167,11 @@ public class InventoryController implements Listener {
 	 * </p>
 	 */
 	public static void runSubcommand(@NotNull Player player, @NotNull String subcommand, boolean update, String... args) {
+		runSubcommand(player, subcommand, update, null, args);
+	}
+
+	public static void runSubcommand(@NotNull Player player, @NotNull String subcommand, boolean update,
+	                                 @Nullable Runnable after, String... args) {
 		SimpleClans plugin = SimpleClans.getInstance();
 		String baseCommand = plugin.getSettingsManager().getString(COMMANDS_CLAN);
 		String finalCommand = String.format("%s %s ", baseCommand, subcommand) + String.join(" ", args);
@@ -182,7 +180,9 @@ public class InventoryController implements Listener {
 			@Override
 			public void run() {
 				player.performCommand(finalCommand);
-				if (!update) {
+				if (after != null) {
+					after.run();
+				} else if (!update) {
 					player.closeInventory();
 				} else {
 					SCFrame currentFrame = frames.get(player.getUniqueId());
@@ -193,6 +193,13 @@ public class InventoryController implements Listener {
 				}
 			}
 		}.runTask(plugin);
+	}
+
+	@NotNull
+	public static String getClanSubcommand(@NotNull SettingsManager.ConfigField subcommandField) {
+		SettingsManager settings = SimpleClans.getInstance().getSettingsManager();
+		return getExecutableAlias(settings.getString(COMMANDS_CLAN)) + " "
+				+ getExecutableAlias(settings.getString(subcommandField));
 	}
 
 	@NotNull

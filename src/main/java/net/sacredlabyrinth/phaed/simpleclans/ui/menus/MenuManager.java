@@ -66,6 +66,7 @@ public final class MenuManager {
     }
 
     public void reload() {
+        copyDefaults();
         menus.clear();
         common.clear();
         loadCommon();
@@ -88,6 +89,10 @@ public final class MenuManager {
             } catch (Exception ex) {
                 plugin.getLogger().log(Level.SEVERE, "Failed to load menu " + file.getName(), ex);
             }
+        }
+        if (menus.isEmpty()) {
+            plugin.getLogger().severe("No menus loaded from " + menusFolder.getPath()
+                    + "; bundled menu resources may be missing from the plugin JAR");
         }
     }
 
@@ -118,8 +123,12 @@ public final class MenuManager {
             context.putPlaceholder("price", price == 0 ? getCommon("none") : CurrencyFormat.format(price));
         }
         if (plugin.getClanLeagueHook() != null && plugin.getClanLeagueHook().isAvailable()) {
-            MenuLeaguePlaceholderSupplier.populate(context, plugin.getClanLeagueHook(), context.getClan(),
-                    getCommon("none"));
+            try {
+                MenuLeaguePlaceholderSupplier.populate(context, plugin.getClanLeagueHook(), context.getClan(),
+                        getCommon("none"));
+            } catch (RuntimeException ex) {
+                plugin.getLogger().log(Level.WARNING, "Failed to load league placeholders for menu", ex);
+            }
         }
         return context;
     }
@@ -208,7 +217,7 @@ public final class MenuManager {
                 "confirmation.yml", "warning.yml", "clan-details.yml", "clan-profile.yml", "player-details.yml",
                 "clan-list.yml", "roster.yml", "profile-roster.yml", "invite.yml", "leaderboard.yml", "coords.yml",
                 "allies.yml", "profile-allies.yml", "add-ally.yml", "rivals.yml", "profile-rivals.yml", "add-rival.yml", "ranks.yml",
-                "permissions.yml", "add-permission.yml", "bank-history.yml",
+                "permissions.yml", "add-permission.yml", "bank.yml", "bank-history.yml",
                 "league-ranking.yml", "league-history.yml", "league-clan-details.yml",
                 "language-selector.yml", "staff-clan-list.yml",
                 "staff-clan-details.yml", "staff-player-list.yml", "staff-player-details.yml"
@@ -228,6 +237,7 @@ public final class MenuManager {
     private void copyResource(@NotNull String resourcePath, @NotNull File target) {
         InputStream stream = plugin.getResource(resourcePath);
         if (stream == null) {
+            plugin.getLogger().warning("Menu resource not found in plugin JAR: " + resourcePath);
             return;
         }
         File parent = target.getParentFile();

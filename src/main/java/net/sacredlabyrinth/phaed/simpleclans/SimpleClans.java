@@ -216,12 +216,18 @@ public class SimpleClans extends JavaPlugin {
         if (proxyManager instanceof RedisManager) {
             ((RedisManager) proxyManager).shutdown();
         }
-        if (getSettingsManager().is(PERFORMANCE_SAVE_PERIODICALLY)) {
-            getStorageManager().saveModified();
+        if (settingsManager != null && storageManager != null) {
+            if (settingsManager.is(PERFORMANCE_SAVE_PERIODICALLY)) {
+                storageManager.saveModified();
+            }
+            storageManager.closeConnection();
         }
-        getStorageManager().closeConnection();
-        getPermissionsManager().savePermissions();
-        getSettingsManager().loadAndSave();
+        if (permissionsManager != null) {
+            permissionsManager.savePermissions();
+        }
+        if (settingsManager != null) {
+            settingsManager.save();
+        }
     }
 
     /**

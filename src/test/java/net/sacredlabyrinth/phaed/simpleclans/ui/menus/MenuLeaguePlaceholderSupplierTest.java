@@ -129,6 +129,6 @@ class MenuLeaguePlaceholderSupplierTest {
 
     private static LeagueStandingView standing(int position, long clanId, String tag, String name, int points) {
         return new LeagueStandingView(position, "survival", clanId, tag, name, "Survival", points,
-                LocalDateTime.of(2026, 7, 1, 12, 0));
+                LocalDateTime.of(2026, 7, 1, 12, 0), 1);
     }
 }
