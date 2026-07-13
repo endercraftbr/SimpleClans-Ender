@@ -1,9 +1,9 @@
 package net.sacredlabyrinth.phaed.simpleclans.conversation;
 
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
-import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
-import net.sacredlabyrinth.phaed.simpleclans.events.CreateRankEvent;
 import net.sacredlabyrinth.phaed.simpleclans.events.PreCreateRankEvent;
+import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
+import net.sacredlabyrinth.phaed.simpleclans.utils.RankNames;
 import org.bukkit.Bukkit;
 import org.bukkit.conversations.ConversationContext;
 import org.bukkit.conversations.Prompt;
@@ -13,40 +13,51 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
-import static org.bukkit.ChatColor.AQUA;
 import static org.bukkit.ChatColor.RED;
 
-public class CreateRankNamePrompt extends StringPrompt {
+public class CreateRankIdPrompt extends StringPrompt {
+
+    static final String RANK_ID_KEY = "rank_id";
+
     @Override
     public @NotNull String getPromptText(@NotNull ConversationContext context) {
         Player forWhom = (Player) context.getForWhom();
-        return lang("insert.rank.name", forWhom, lang("cancel", forWhom));
+        return lang("insert.rank.id", forWhom, lang("cancel", forWhom));
     }
 
     @Override
     public @Nullable Prompt acceptInput(@NotNull ConversationContext context, @Nullable String input) {
-        SimpleClans plugin = (SimpleClans) context.getPlugin();
         Player player = (Player) context.getForWhom();
         Clan clan = (Clan) context.getSessionData("clan");
-        if (clan == null || plugin == null) return END_OF_CONVERSATION;
-        if (input == null) return this;
+        if (clan == null) {
+            return END_OF_CONVERSATION;
+        }
+        if (input == null) {
+            return this;
+        }
 
-        String rank = input.toLowerCase().replace(" ", "_");
-        PreCreateRankEvent event = new PreCreateRankEvent(player, clan, rank);
+        if (ChatUtils.containsFormatting(input)) {
+            return new MessagePromptImpl(RED + lang("rank.id.no.colors", player), this);
+        }
+
+        String rankId = RankNames.normalizeId(input);
+        if (!RankNames.isValidId(rankId)) {
+            return new MessagePromptImpl(RED + lang("rank.id.invalid", player), this);
+        }
+
+        PreCreateRankEvent event = new PreCreateRankEvent(player, clan, rankId);
         Bukkit.getServer().getPluginManager().callEvent(event);
-        rank = event.getRankName();
+        rankId = event.getRankName();
 
         if (event.isCancelled()) {
             return null;
         }
 
-        if (clan.hasRank(rank)) {
+        if (clan.hasRank(rankId)) {
             return new MessagePromptImpl(RED + lang("rank.already.exists", player), this);
         }
 
-        clan.createRank(rank);
-        Bukkit.getServer().getPluginManager().callEvent(new CreateRankEvent(player, clan, clan.getRank(rank)));
-        plugin.getStorageManager().updateClan(clan, true);
-        return new MessagePromptImpl(AQUA + lang("rank.created", player));
+        context.setSessionData(RANK_ID_KEY, rankId);
+        return new CreateRankDisplayNamePrompt();
     }
 }

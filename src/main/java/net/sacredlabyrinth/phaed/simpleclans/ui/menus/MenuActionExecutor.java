@@ -34,20 +34,21 @@ public final class MenuActionExecutor {
 
     public void execute(@NotNull String rawAction, @NotNull Player viewer, @Nullable SCFrame parent,
                         @NotNull MenuContext context, boolean subcommandUpdate) {
-        if (!rawAction.trim().startsWith("[") || !rawAction.contains("]")) {
+        String raw = rawAction.trim();
+        if (!raw.startsWith("[") || !raw.contains("]")) {
             return;
         }
-        String action = placeholderResolver.resolve(rawAction.trim(), viewer, context);
-        int end = action.indexOf(']');
-        String type = action.substring(1, end).trim().toUpperCase();
-        String payload = action.length() > end + 1 ? action.substring(end + 1).trim() : "";
+        int end = raw.indexOf(']');
+        String type = raw.substring(1, end).trim().toUpperCase();
+        String payload = raw.length() > end + 1 ? raw.substring(end + 1).trim() : "";
 
         switch (type) {
             case "CLOSE_INVENTORY":
                 viewer.closeInventory();
                 break;
             case "SUBCOMMAND":
-                InventoryController.runSubcommand(viewer, payload, subcommandUpdate);
+                InventoryController.runSubcommand(viewer,
+                        placeholderResolver.resolveForCommand(payload, viewer, context), subcommandUpdate);
                 break;
             case "COMMAND":
                 executeCommand(viewer, payload, context);
@@ -70,7 +71,7 @@ public final class MenuActionExecutor {
                 executeBuiltin(payload, viewer, parent, context);
                 break;
             default:
-                SimpleClans.getInstance().getLogger().warning("Unknown menu action: " + action);
+                SimpleClans.getInstance().getLogger().warning("Unknown menu action: " + raw);
         }
     }
 
@@ -160,7 +161,7 @@ public final class MenuActionExecutor {
             return;
         }
         String sender = parts[0].trim().toLowerCase();
-        String command = placeholderResolver.resolve(parts[1].trim(), viewer, context);
+        String command = placeholderResolver.resolveForCommand(parts[1].trim(), viewer, context);
         if ("console".equals(sender)) {
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
         } else {

@@ -12,13 +12,13 @@ items:
     permission: simpleclans.leader.rank.add
     click: LEFT
     actions:
-      - '[SUBCOMMAND] rank add'
+      - '[SUBCOMMAND] rank create'
 templates:
   rank_entry:
     material: NAME_TAG
-    display-name: '&fCargo: {rank_name}'
+    display-name: '&fCargo: {display_name}'
     lore:
-      - '&7Nome de exibição: &b{display_name}'
+      - '&8ID: {rank_id}'
       - '&7Clique com o botão direito para remover este cargo'
       - '&7Clique com o botão esquerdo para editar as permissões do cargo'
     clicks:
@@ -30,12 +30,12 @@ templates:
         permission: simpleclans.leader.rank.remove
         confirmation: true
         actions:
-          - '[SUBCOMMAND] rank remove {rank_id}'
+          - '[SUBCOMMAND] rank delete {rank_id}'
   rank_assign_entry:
     material: NAME_TAG
-    display-name: '&fCargo: {rank_name}'
+    display-name: '&fCargo: {display_name}'
     lore:
-      - '&7Nome de exibição: &b{display_name}'
+      - '&8ID: {rank_id}'
       - '&7Clique com o botão esquerdo para atribuir este cargo a {target_name}'
     permission: simpleclans.leader.rank.assign
     click: LEFT

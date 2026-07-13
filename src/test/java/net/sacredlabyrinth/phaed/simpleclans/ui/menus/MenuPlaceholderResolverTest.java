@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Collections;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -90,5 +91,20 @@ class MenuPlaceholderResolverTest {
         String resolved = resolver.resolve("&fClã: &b{clan_name}", viewer, context);
 
         assertTrue(resolved.contains("Ten Thousands"));
+    }
+
+    @Test
+    void resolveForCommandPreservesColorCodesInRankId() {
+        MenuPlaceholderResolver resolver = new MenuPlaceholderResolver(null, null);
+        Player viewer = mock(Player.class);
+        when(viewer.getName()).thenReturn("Viewer");
+
+        MenuContext context = new MenuContext(viewer);
+        context.putPlaceholder("rank_name", "&1frozen_soul");
+
+        String resolved = resolver.resolveForCommand(
+                "rank permissions add {rank_name} stats", viewer, context);
+
+        assertEquals("rank permissions add &1frozen_soul stats", resolved);
     }
 }

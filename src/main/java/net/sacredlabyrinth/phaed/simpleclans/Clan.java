@@ -13,6 +13,7 @@ import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import net.sacredlabyrinth.phaed.simpleclans.utils.CurrencyFormat;
 import net.sacredlabyrinth.phaed.simpleclans.utils.DateFormat;
+import net.sacredlabyrinth.phaed.simpleclans.utils.RankNames;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -1743,7 +1744,7 @@ public class Clan implements Serializable, Comparable<Clan> {
     public @Nullable Rank getRank(@Nullable String name) {
         if (name != null) {
             for (Rank r : ranks) {
-                if (r.getName().equals(name)) {
+                if (RankNames.matches(r.getName(), name)) {
                     return r;
                 }
             }

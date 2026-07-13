@@ -51,8 +51,13 @@ public final class MenuPlaceholderResolver {
 
     @NotNull
     public String resolve(@NotNull String text, @NotNull Player player, @NotNull MenuContext context) {
-        String resolved = replaceInternal(text, player, context);
+        String resolved = ChatUtils.parseColors(replacePlaceholders(text, player, context));
         return applyPlaceholderApi(player, resolved);
+    }
+
+    @NotNull
+    public String resolveForCommand(@NotNull String text, @NotNull Player player, @NotNull MenuContext context) {
+        return replacePlaceholders(text, player, context);
     }
 
     @NotNull
@@ -65,7 +70,7 @@ public final class MenuPlaceholderResolver {
     }
 
     @NotNull
-    private String replaceInternal(@NotNull String text, @NotNull Player player, @NotNull MenuContext context) {
+    private String replacePlaceholders(@NotNull String text, @NotNull Player player, @NotNull MenuContext context) {
         String result = text;
         if (result.contains("{server_name}") && settingsManager != null) {
             result = result.replace("{server_name}", settingsManager.getColored(SERVER_NAME));
@@ -98,7 +103,7 @@ public final class MenuPlaceholderResolver {
             result = result.replace("{rivals_count}", String.valueOf(clan.getRivals().size()));
             result = applyContextClanPapiPlaceholders(result, clan);
         }
-        return ChatUtils.parseColors(result);
+        return result;
     }
 
     @NotNull
