@@ -88,6 +88,9 @@ public final class MenuPlaceholderResolver {
         if (clan != null) {
             result = result.replace("{clan_tag}", clan.getColorTag());
             result = result.replace("{clan_name}", clan.getName());
+            if (settingsManager != null) {
+                result = result.replace("{tag_bracketed}", ChatUtils.formatBracketedTag(clan, settingsManager));
+            }
             result = result.replace("{tag}", clan.getTag());
             result = result.replace("{name}", clan.getName());
             result = result.replace("{members}", String.valueOf(clan.getSize()));

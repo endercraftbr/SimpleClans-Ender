@@ -4,6 +4,9 @@ servers: []
 
 instance:
   group-id: survival
+  # Run scheduled member-fee and upkeep tasks on this instance.
+  # Enable on exactly one server per group-id when sync is enabled.
+  collect-economy-tasks: false
 
 redis:
   host: localhost

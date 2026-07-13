@@ -26,7 +26,7 @@ templates:
   clan_center:
     slot: 13
     material: CLAN_BANNER
-    display-name: '&f[{tag}&f] {name}'
+    display-name: '&f{tag_bracketed} {name}'
     lore:
       - '&7Descrição: &b{description}'
       - '&7Estado: &b{status}'

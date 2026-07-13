@@ -15,7 +15,7 @@ items:
 templates:
   clan_entry:
     material: CLAN_BANNER
-    display-name: '&f[{tag}&f] {name}'
+    display-name: '&f{tag_bracketed} {name}'
     lore:
       - '&7Clique com o botão direito para remover este rival'
     click: RIGHT

@@ -72,7 +72,10 @@ public interface DBCore {
      */
     default boolean existsTable(String table) {
         try {
-            ResultSet tables = getConnection().getMetaData().getTables(null, null, table, null);
+            Connection connection = getConnection();
+            // Scope to the connected catalog so MySQL does not match sc_* tables from other databases.
+            String catalog = connection.getCatalog();
+            ResultSet tables = connection.getMetaData().getTables(catalog, null, table, new String[]{"TABLE"});
             return tables.next();
         } catch (SQLException ex) {
             log.log(Level.SEVERE, String.format("Error checking if table %s exists", table), ex);
@@ -89,7 +92,9 @@ public interface DBCore {
      */
     default boolean existsColumn(String table, String column) {
         try {
-            ResultSet col = getConnection().getMetaData().getColumns(null, null, table, column);
+            Connection connection = getConnection();
+            String catalog = connection.getCatalog();
+            ResultSet col = connection.getMetaData().getColumns(catalog, null, table, column);
             return col.next();
         } catch (Exception ex) {
             log.log(Level.SEVERE, String.format("Error checking if column %s exists in table %s", column, table), ex);

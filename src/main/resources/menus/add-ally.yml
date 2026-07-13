@@ -4,7 +4,7 @@ list-controls: true
 templates:
   clan_entry:
     material: CLAN_BANNER
-    display-name: '&f[{tag}&f] {name}'
+    display-name: '&f{tag_bracketed} {name}'
     lore:
       - '&7Clique com o botão esquerdo para se aliar a este clã'
     permission: simpleclans.leader.ally

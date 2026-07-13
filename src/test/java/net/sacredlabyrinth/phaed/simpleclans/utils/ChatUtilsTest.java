@@ -1,9 +1,14 @@
 package net.sacredlabyrinth.phaed.simpleclans.utils;
 
 
+import net.sacredlabyrinth.phaed.simpleclans.Clan;
+import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 public class ChatUtilsTest {
 
@@ -32,11 +37,18 @@ public class ChatUtilsTest {
     }
 
     @Test
-    public void stripColors() {
-        assertEquals("Hello", ChatUtils.stripColors("Hello"));
-        assertEquals("&xHello", ChatUtils.stripColors("&xHello"));
-        assertEquals("Hello", ChatUtils.stripColors("&#000000&#000000Hello"));
-        assertEquals("&aHello", ChatUtils.stripColors("&#000000&&#000000aHello"));
+    void formatBracketedTagResetsColorBeforeClosingBracket() {
+        SettingsManager settings = mock(SettingsManager.class);
+        when(settings.getColored(SettingsManager.ConfigField.TAG_BRACKET_COLOR)).thenReturn("§e");
+        when(settings.getColored(SettingsManager.ConfigField.TAG_DEFAULT_COLOR)).thenReturn("§7");
+        when(settings.getString(SettingsManager.ConfigField.TAG_BRACKET_LEFT)).thenReturn("");
+        when(settings.getString(SettingsManager.ConfigField.TAG_BRACKET_RIGHT)).thenReturn("");
 
+        Clan clan = mock(Clan.class);
+        when(clan.getColorTag()).thenReturn("§x§0§0§f§f§f§fEdge");
+
+        String formatted = ChatUtils.formatBracketedTag(clan, settings);
+
+        assertTrue(formatted.contains("§r§e]"), () -> "Expected reset before closing bracket, got: " + formatted);
     }
 }

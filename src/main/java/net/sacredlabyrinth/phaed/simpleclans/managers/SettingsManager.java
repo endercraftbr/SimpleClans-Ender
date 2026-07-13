@@ -103,6 +103,17 @@ public final class SettingsManager {
         return configurationFor(field).getBoolean(field.path, (Boolean) field.defaultValue);
     }
 
+    public boolean runsEconomyCollectionTasks() {
+        return resolveEconomyCollectionTasks(is(SYNC_ENABLED), is(SYNC_INSTANCE_COLLECT_ECONOMY_TASKS));
+    }
+
+    static boolean resolveEconomyCollectionTasks(boolean syncEnabled, boolean collectEconomyTasks) {
+        if (!syncEnabled) {
+            return true;
+        }
+        return collectEconomyTasks;
+    }
+
     /**
      * Reload configuration files from disk without saving.
      */
@@ -451,6 +462,7 @@ public final class SettingsManager {
         SYNC_ENABLED("enabled", false, ConfigSource.SYNC),
         SYNC_SERVER_NAME("server-name", "", ConfigSource.SYNC),
         SYNC_INSTANCE_GROUP_ID("instance.group-id", "", ConfigSource.SYNC),
+        SYNC_INSTANCE_COLLECT_ECONOMY_TASKS("instance.collect-economy-tasks", false, ConfigSource.SYNC),
         SYNC_SERVERS("servers", ConfigSource.SYNC),
         SYNC_REDIS_HOST("redis.host", "localhost", ConfigSource.SYNC),
         SYNC_REDIS_PORT("redis.port", 6379, ConfigSource.SYNC),

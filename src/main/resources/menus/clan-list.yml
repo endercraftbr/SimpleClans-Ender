@@ -4,7 +4,7 @@ list-controls: true
 templates:
   clan_entry:
     material: CLAN_BANNER
-    display-name: '&fClã: [{tag}&f] {name}'
+    display-name: '&fClã: {tag_bracketed} {name}'
     lore:
       - '&b#{position}'
       - '&7KDR: &b{kdr}'

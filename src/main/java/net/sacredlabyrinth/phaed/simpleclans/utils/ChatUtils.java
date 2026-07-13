@@ -180,7 +180,7 @@ public class ChatUtils {
     }
 
     @NotNull
-    public static String formatClanLine(@NotNull Clan clan, @NotNull SettingsManager settings) {
+    public static String formatBracketedTag(@NotNull Clan clan, @NotNull SettingsManager settings) {
         String bracketColor = settings.getColored(TAG_BRACKET_COLOR);
         String bracketLeft = settings.getString(TAG_BRACKET_LEFT);
         if (bracketLeft.isEmpty()) {
@@ -190,11 +190,15 @@ public class ChatUtils {
         if (bracketRight.isEmpty()) {
             bracketRight = "]";
         }
-        String nameColor = clan.isVerified() ? settings.getColored(PAGE_CLAN_NAME_COLOR) : GRAY.toString();
         return bracketColor + bracketLeft
                 + settings.getColored(TAG_DEFAULT_COLOR) + clan.getColorTag()
-                + ChatColor.RESET + bracketColor + bracketRight
-                + " " + nameColor + clan.getName();
+                + ChatColor.RESET + bracketColor + bracketRight;
+    }
+
+    @NotNull
+    public static String formatClanLine(@NotNull Clan clan, @NotNull SettingsManager settings) {
+        String nameColor = clan.isVerified() ? settings.getColored(PAGE_CLAN_NAME_COLOR) : GRAY.toString();
+        return formatBracketedTag(clan, settings) + " " + nameColor + clan.getName();
     }
 
 }

@@ -193,22 +193,39 @@ public class SimpleClans extends JavaPlugin {
     }
 
     private void startTasks() {
-        if (getSettingsManager().is(PERFORMANCE_SAVE_PERIODICALLY)) {
+        SettingsManager settingsManager = getSettingsManager();
+        if (settingsManager.is(PERFORMANCE_SAVE_PERIODICALLY)) {
             new SaveDataTask().start();
         }
-        if (getSettingsManager().is(ECONOMY_MEMBER_FEE_ENABLED)) {
+        boolean runEconomyTasks = settingsManager.runsEconomyCollectionTasks();
+        logEconomyCollectionTasksStatus(settingsManager, runEconomyTasks);
+        if (settingsManager.is(ECONOMY_MEMBER_FEE_ENABLED) && runEconomyTasks) {
             new CollectFeeTask().start();
         }
-        if (getSettingsManager().is(ECONOMY_UPKEEP_ENABLED)) {
+        if (settingsManager.is(ECONOMY_UPKEEP_ENABLED) && runEconomyTasks) {
             new CollectUpkeepTask().start();
             new UpkeepWarningTask().start();
         }
-        if (getSettingsManager().is(PERFORMANCE_HEAD_CACHING)) {
+        if (settingsManager.is(PERFORMANCE_HEAD_CACHING)) {
             new PlayerHeadCacheTask(this).start();
         }
-        if (getSettingsManager().is(ECONOMY_BANK_HISTORY_ENABLED)) {
+        if (settingsManager.is(ECONOMY_BANK_HISTORY_ENABLED)) {
             new BankHistoryCleanupTask().start();
         }
+    }
+
+    private void logEconomyCollectionTasksStatus(SettingsManager settingsManager, boolean runEconomyTasks) {
+        if (!settingsManager.is(SYNC_ENABLED)) {
+            return;
+        }
+        if (runEconomyTasks) {
+            String groupId = settingsManager.getString(SYNC_INSTANCE_GROUP_ID);
+            getLogger().info("This instance will run economy collection tasks for group '"
+                    + (groupId.isEmpty() ? "?" : groupId) + "'.");
+            return;
+        }
+        getLogger().info("Economy collection tasks skipped on this instance "
+                + "(instance.collect-economy-tasks=false). Enable on exactly one server per group-id.");
     }
 
     @Override

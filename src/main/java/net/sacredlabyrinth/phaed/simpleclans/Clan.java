@@ -1631,7 +1631,8 @@ public class Clan implements Serializable, Comparable<Clan> {
         String tagSeparatorColor = isLeader ? sm.getColored(TAG_SEPARATOR_LEADER_COLOR) : sm.getColored(TAG_SEPARATOR_COLOR);
         String tagSeparator = sm.getString(TAG_SEPARATOR_CHAR);
 
-        return bracketColor + bracketLeft + bracketDefaultColor + getColorTag() + bracketColor + bracketRight + tagSeparatorColor + tagSeparator;
+        return bracketColor + bracketLeft + bracketDefaultColor + getColorTag()
+                + RESET + bracketColor + bracketRight + tagSeparatorColor + tagSeparator;
     }
 
     /**

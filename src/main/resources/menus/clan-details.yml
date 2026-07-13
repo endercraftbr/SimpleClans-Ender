@@ -149,7 +149,7 @@ items:
       - ''
       - '&a&lCLIQUE &apara abrir'
     lore-permission: bank.balance
-    permission: simpleclans.member.bank
+    rank-permission: bank.balance
     click: LEFT
     actions:
       - '[OPEN_FRAME] bank'
@@ -203,7 +203,7 @@ templates:
   clan_center:
     slot: 13
     material: CLAN_BANNER
-    display-name: '&f[{tag}&f] {name}'
+    display-name: '&f{tag_bracketed} {name}'
     lore:
       - '&7Descrição: &b{description}'
       - '&7Estado: &b{status}'
