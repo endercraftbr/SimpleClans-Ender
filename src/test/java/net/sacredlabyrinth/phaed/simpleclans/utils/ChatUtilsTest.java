@@ -2,11 +2,11 @@ package net.sacredlabyrinth.phaed.simpleclans.utils;
 
 
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
+import net.sacredlabyrinth.phaed.simpleclans.Helper;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -34,6 +34,54 @@ public class ChatUtilsTest {
     public void parseColors() {
         assertEquals("Hello", ChatUtils.parseColors("Hello"));
         assertEquals("§aHello §x§a§a§a§a§a§aWorld", ChatUtils.parseColors("&aHello &#aaaaaaWorld"));
+    }
+
+    @Test
+    void parseColorsMiniMessageHex() {
+        String parsed = ChatUtils.parseColors("<#d919ff>TAG");
+        assertTrue(parsed.contains("TAG"), () -> "Expected TAG in: " + parsed);
+        assertNotEquals("TAG", parsed);
+        assertEquals("TAG", ChatUtils.stripColors(parsed));
+    }
+
+    @Test
+    void parseColorsMiniMessageColorAndDecoration() {
+        String parsed = ChatUtils.parseColors("<red><bold>Lider");
+        assertTrue(parsed.contains("Lider"), () -> "Expected Lider in: " + parsed);
+        assertTrue(parsed.contains("§c"), () -> "Expected red color in: " + parsed);
+        assertTrue(parsed.contains("§l"), () -> "Expected bold in: " + parsed);
+    }
+
+    @Test
+    void stripColorsMiniMessage() {
+        assertEquals("ABC", ChatUtils.stripColors("<gradient:red:blue>ABC"));
+    }
+
+    @Test
+    void cleanTagStripsMiniMessage() {
+        assertEquals("edge", Helper.cleanTag("<#d919ff>Edge"));
+    }
+
+    @Test
+    void containsFormatting() {
+        assertFalse(ChatUtils.containsFormatting("plain"));
+        assertTrue(ChatUtils.containsFormatting("&aColored"));
+        assertTrue(ChatUtils.containsFormatting("<red>Colored"));
+        assertFalse(ChatUtils.containsFormatting("angle < bracket"));
+    }
+
+    @Test
+    void isValidMiniMessage() {
+        assertTrue(ChatUtils.isValidMiniMessage("plain text"));
+        assertTrue(ChatUtils.isValidMiniMessage("<red>Valid"));
+        assertFalse(ChatUtils.isValidMiniMessage("<foo>Invalid"));
+    }
+
+    @Test
+    void parseColorsIgnoresCommandParameterPlaceholders() {
+        String parsed = ChatUtils.parseColors("&f<membro>");
+        assertTrue(parsed.contains("<membro>"), () -> "Expected placeholder preserved in: " + parsed);
+        assertTrue(parsed.contains("§f"), () -> "Expected white color in: " + parsed);
     }
 
     @Test

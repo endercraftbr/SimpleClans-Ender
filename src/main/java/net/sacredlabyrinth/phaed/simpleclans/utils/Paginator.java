@@ -45,6 +45,24 @@ public class Paginator {
 		}
 		return totalElements;
 	}
+
+	public void setTotalElements(int totalElements) {
+		if (totalElements < 0) {
+			throw new IllegalArgumentException("totalElements cannot be less than 0");
+		}
+		this.totalElements = totalElements;
+	}
+
+	public void clampCurrentPage() {
+		if (getTotalElements() == 0) {
+			currentPage = 0;
+			return;
+		}
+		int lastPage = (getTotalElements() - 1) / sizePerPage;
+		if (currentPage > lastPage) {
+			currentPage = lastPage;
+		}
+	}
 	
 	/**
 	 * author: RoinujNosde

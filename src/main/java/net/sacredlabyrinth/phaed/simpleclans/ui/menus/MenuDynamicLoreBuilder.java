@@ -1,6 +1,7 @@
 package net.sacredlabyrinth.phaed.simpleclans.ui.menus;
 
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
+import net.sacredlabyrinth.phaed.simpleclans.managers.RolesManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -25,7 +26,31 @@ public final class MenuDynamicLoreBuilder {
         if ("global-ff-status".equalsIgnoreCase(type)) {
             return appendGlobalFfStatus(baseLore, viewer);
         }
+        if ("rank-permission".equalsIgnoreCase(type)) {
+            return appendRankPermissionDescription(baseLore, context);
+        }
         return baseLore;
+    }
+
+    @NotNull
+    private List<String> appendRankPermissionDescription(@NotNull List<String> baseLore, @NotNull MenuContext context) {
+        String permissionId = context.getPlaceholder("permission");
+        if (permissionId == null || permissionId.isEmpty()) {
+            return baseLore;
+        }
+
+        RolesManager rolesManager = plugin.getRolesManager();
+        List<String> description = rolesManager.getDescriptionLines(permissionId);
+        if (description.isEmpty()) {
+            return baseLore;
+        }
+
+        List<String> lore = new ArrayList<>(description);
+        if (!baseLore.isEmpty()) {
+            lore.add("");
+        }
+        lore.addAll(baseLore);
+        return lore;
     }
 
     @NotNull

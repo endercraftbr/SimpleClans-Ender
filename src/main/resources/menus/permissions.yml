@@ -13,11 +13,16 @@ items:
       - '[OPEN_FRAME] add-permission'
 templates:
   permission_entry:
-    material: PAPER
-    display-name: '&f{permission}'
+    material: '{permission_material}'
+    display-name: '{permission_name}'
+    dynamic-lore: rank-permission
     lore:
+      - '&8Categoria: {permission_category}'
+      - '&8ID: {permission}'
+      - ''
       - '&7Clique com o botão direito para remover esta permissão do cargo'
     permission: simpleclans.leader.rank.permissions
     click: RIGHT
+    subcommand-update: true
     actions:
       - '[SUBCOMMAND] rank permissions remove {rank_name} {permission}'

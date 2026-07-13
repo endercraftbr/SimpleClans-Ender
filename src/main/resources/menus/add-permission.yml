@@ -3,11 +3,16 @@ size: 45
 list-controls: true
 templates:
   permission_entry:
-    material: PAPER
-    display-name: '&f{permission}'
+    material: '{permission_material}'
+    display-name: '{permission_name}'
+    dynamic-lore: rank-permission
     lore:
+      - '&8Categoria: {permission_category}'
+      - '&8ID: {permission}'
+      - ''
       - '&7Clique com o botão esquerdo para adicionar esta permissão ao cargo'
     permission: simpleclans.leader.rank.permissions
     click: LEFT
+    subcommand-update: true
     actions:
       - '[SUBCOMMAND] rank permissions add {rank_name} {permission}'

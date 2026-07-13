@@ -109,6 +109,11 @@ public final class MenuContext {
         }
     }
 
+    @Nullable
+    public String getPlaceholder(@NotNull String key) {
+        return placeholders.get(key);
+    }
+
     @NotNull
     public Map<String, String> placeholders() {
         return placeholders;

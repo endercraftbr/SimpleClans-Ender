@@ -19,6 +19,8 @@ import net.sacredlabyrinth.phaed.simpleclans.managers.RequestManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.StorageManager;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryDrawer;
+import net.sacredlabyrinth.phaed.simpleclans.ui.SCFrame;
+import net.sacredlabyrinth.phaed.simpleclans.ui.menus.ClanFrameFactory;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -136,13 +138,15 @@ public class GeneralCommands extends BaseCommand {
         k.send();
     }
 
-    @Subcommand("%profile")
+    @Subcommand("%info")
     @CommandPermission("simpleclans.anyone.profile")
     @CommandCompletion("@clans:hide_own")
-    @Description("{@@command.description.profile.other}")
-    public void profile(CommandSender sender, @Conditions("verified") @Name("clan") ClanInput clan) {
-        ClanProfile p = new ClanProfile(plugin, sender, clan.getClan());
-        p.send();
+    @Description("{@@command.description.info.other}")
+    public void info(Player player, @Conditions("verified") @Name("clan") ClanInput clan) {
+        SCFrame frame = ClanFrameFactory.createClanDetailsFrame(null, player, clan.getClan());
+        if (frame != null) {
+            InventoryDrawer.open(frame);
+        }
     }
 
     @Subcommand("%roster")

@@ -96,12 +96,12 @@ public class SimpleClansHelpFormatter extends CommandHelpFormatter {
         if (description != null && !description.trim().isEmpty()) {
             line.append(' ').append("&8- ").append("&7").append(description.trim());
         }
-        return ChatUtils.parseColors(line.toString());
+        return line.toString();
     }
 
     @NotNull
     static String formatPageFooter(int page, int totalPages) {
-        return ChatUtils.parseColors("&8Página &f" + page + "&8/&f" + totalPages);
+        return "&8Página &f" + page + "&8/&f" + totalPages;
     }
 
     @Nullable

@@ -6,6 +6,9 @@ import net.sacredlabyrinth.phaed.simpleclans.ChatBlock;
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.commands.data.*;
+import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryDrawer;
+import net.sacredlabyrinth.phaed.simpleclans.ui.SCFrame;
+import net.sacredlabyrinth.phaed.simpleclans.ui.menus.ClanFrameFactory;
 import net.sacredlabyrinth.phaed.simpleclans.utils.VanishUtils;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -37,12 +40,14 @@ public class DataCommands extends BaseCommand {
         stats.send();
     }
 
-    @Subcommand("%profile")
+    @Subcommand("%info")
     @CommandPermission("simpleclans.member.profile")
-    @Description("{@@command.description.profile}")
-    public void profile(CommandSender sender, Clan clan) {
-        ClanProfile p = new ClanProfile(plugin, sender, clan);
-        p.send();
+    @Description("{@@command.description.info}")
+    public void info(Player player, Clan clan) {
+        SCFrame frame = ClanFrameFactory.createClanDetailsFrame(null, player, clan);
+        if (frame != null) {
+            InventoryDrawer.open(frame);
+        }
     }
 
     @Subcommand("%roster")

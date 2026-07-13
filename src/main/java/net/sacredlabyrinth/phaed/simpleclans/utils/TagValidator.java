@@ -40,6 +40,9 @@ public class TagValidator {
      */
     public Optional<String> validate(@NotNull Player player, @NotNull String tag) {
         error = null;
+        if (!ChatUtils.isValidMiniMessage(tag)) {
+            return Optional.of(lang("invalid.minimessage.syntax", player));
+        }
         String cleanTag = Helper.cleanTag(tag);
         if (tag.length() > 255 && settings.is(MYSQL_ENABLE)) {
             return Optional.of(lang("your.clan.color.tag.cannot.be.longer.than.characters", player, 255));
@@ -49,7 +52,7 @@ public class TagValidator {
             if (settings.isDisallowedWord(cleanTag)) {
                 error = lang("that.tag.name.is.disallowed", player);
             }
-            if (!permissions.has(player, "simpleclans.leader.coloredtag") && tag.contains("&")) {
+            if (!permissions.has(player, "simpleclans.leader.coloredtag") && ChatUtils.containsFormatting(tag)) {
                 error = lang("your.tag.cannot.contain.color.codes", player);
             }
             int minLength = settings.getInt(TAG_MIN_LENGTH);

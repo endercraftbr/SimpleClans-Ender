@@ -5,6 +5,7 @@ import co.aikar.commands.annotation.CommandAlias;
 import co.aikar.commands.annotation.CommandCompletion;
 import co.aikar.commands.annotation.CommandPermission;
 import co.aikar.commands.annotation.Description;
+import co.aikar.commands.annotation.Name;
 import co.aikar.commands.annotation.Subcommand;
 import co.aikar.commands.annotation.Syntax;
 import net.endercraft.clanleague.api.LeagueClanRef;
@@ -15,9 +16,11 @@ import net.endercraft.clanleague.api.LeagueScope;
 import net.endercraft.clanleague.util.LeagueAppliedPeriods;
 import net.sacredlabyrinth.phaed.simpleclans.ChatBlock;
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
+import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.commands.ClanInput;
 import net.sacredlabyrinth.phaed.simpleclans.league.ClanLeagueHook;
+import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePlayerClanResolver;
 import net.sacredlabyrinth.phaed.simpleclans.managers.ClanManager;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -43,13 +46,27 @@ public class LeagueCommands extends BaseCommand {
     @CommandCompletion("@clans @nothing MONTHLY|SEASON|BOTH @nothing")
     @Syntax("<tag> <points> <scope> <reason...>")
     @Description("{@@command.description.league.addpoints}")
-    public void addPoints(CommandSender sender, @co.aikar.commands.annotation.Name("tag") ClanInput clanInput,
+    public void addPoints(CommandSender sender, @Name("tag") ClanInput clanInput,
                           int points, String scopeRaw, String[] reasonParts) {
         if (points == 0) {
             ChatBlock.sendMessage(sender, RED + lang("league.points.invalid", player(sender)));
             return;
         }
-        changePoints(sender, clanInput, Math.abs(points), scopeRaw, reasonParts);
+        changePoints(sender, clanInput.getClan(), Math.abs(points), scopeRaw, reasonParts);
+    }
+
+    @Subcommand("addpoints player")
+    @CommandPermission("simpleclans.admin.league")
+    @CommandCompletion("@players @nothing MONTHLY|SEASON|BOTH @nothing")
+    @Syntax("<player> <points> <scope> <reason...>")
+    @Description("{@@command.description.league.addpoints.player}")
+    public void addPointsByPlayer(CommandSender sender, @Name("player") String playerName,
+                                  int points, String scopeRaw, String[] reasonParts) {
+        if (points == 0) {
+            ChatBlock.sendMessage(sender, RED + lang("league.points.invalid", player(sender)));
+            return;
+        }
+        changePointsForPlayer(sender, playerName, Math.abs(points), scopeRaw, reasonParts);
     }
 
     @Subcommand("removepoints")
@@ -57,23 +74,52 @@ public class LeagueCommands extends BaseCommand {
     @CommandCompletion("@clans @nothing MONTHLY|SEASON|BOTH @nothing")
     @Syntax("<tag> <points> <scope> <reason...>")
     @Description("{@@command.description.league.removepoints}")
-    public void removePoints(CommandSender sender, @co.aikar.commands.annotation.Name("tag") ClanInput clanInput,
+    public void removePoints(CommandSender sender, @Name("tag") ClanInput clanInput,
                              int points, String scopeRaw, String[] reasonParts) {
         if (points == 0) {
             ChatBlock.sendMessage(sender, RED + lang("league.points.invalid", player(sender)));
             return;
         }
-        changePoints(sender, clanInput, -Math.abs(points), scopeRaw, reasonParts);
+        changePoints(sender, clanInput.getClan(), -Math.abs(points), scopeRaw, reasonParts);
     }
 
-    private void changePoints(CommandSender sender, ClanInput clanInput, int signedPoints,
+    @Subcommand("removepoints player")
+    @CommandPermission("simpleclans.admin.league")
+    @CommandCompletion("@players @nothing MONTHLY|SEASON|BOTH @nothing")
+    @Syntax("<player> <points> <scope> <reason...>")
+    @Description("{@@command.description.league.removepoints.player}")
+    public void removePointsByPlayer(CommandSender sender, @Name("player") String playerName,
+                                     int points, String scopeRaw, String[] reasonParts) {
+        if (points == 0) {
+            ChatBlock.sendMessage(sender, RED + lang("league.points.invalid", player(sender)));
+            return;
+        }
+        changePointsForPlayer(sender, playerName, -Math.abs(points), scopeRaw, reasonParts);
+    }
+
+    private void changePointsForPlayer(CommandSender sender, String playerName, int signedPoints,
+                                       String scopeRaw, String[] reasonParts) {
+        ClanPlayer clanPlayer = LeaguePlayerClanResolver.resolveClanPlayer(
+                clanManager, plugin.getStorageManager(), playerName);
+        if (clanPlayer == null) {
+            ChatBlock.sendMessage(sender, RED + lang("user.hasnt.played.before", player(sender)));
+            return;
+        }
+        Clan clan = clanPlayer.getClan();
+        if (clan == null) {
+            ChatBlock.sendMessage(sender, RED + lang("player.not.a.member.of.any.clan", player(sender)));
+            return;
+        }
+        changePoints(sender, clan, signedPoints, scopeRaw, reasonParts);
+    }
+
+    private void changePoints(CommandSender sender, Clan clan, int signedPoints,
                               String scopeRaw, String[] reasonParts) {
         ClanLeagueHook hook = plugin.getClanLeagueHook();
         if (hook == null || !hook.isAvailable()) {
             ChatBlock.sendMessage(sender, RED + lang("league.disabled", player(sender)));
             return;
         }
-        Clan clan = clanInput.getClan();
         LeagueScope scope;
         try {
             scope = LeagueScope.valueOf(scopeRaw.trim().toUpperCase(Locale.ROOT));

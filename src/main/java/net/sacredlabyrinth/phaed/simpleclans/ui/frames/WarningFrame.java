@@ -64,7 +64,8 @@ public class WarningFrame extends SCFrame {
 			RankPermission p = (RankPermission) permission;
 			String level = p.getPermissionLevel() == PermissionLevel.LEADER ? lang("leader",getViewer())
 					: lang("trusted",getViewer());
-			lore = Collections.singletonList(lang("gui.warning.no.permission.rank.lore",getViewer(), level, p.toString()));
+			String permissionName = plugin.getRolesManager().getDisplayName(p.toString());
+			lore = Collections.singletonList(lang("gui.warning.no.permission.rank.lore",getViewer(), level, permissionName));
 		}
 		SCComponent perm = new SCComponentImpl(lang("gui.warning.no.permission.title",getViewer()), lore,
 				XMaterial.BARRIER, slot);

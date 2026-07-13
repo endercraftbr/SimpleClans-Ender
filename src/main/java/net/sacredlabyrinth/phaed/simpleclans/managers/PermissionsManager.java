@@ -422,8 +422,9 @@ public final class PermissionsManager {
         }
 
         if (notify && !hasLevel && !hasRankPermission) {
+            String permissionName = plugin.getRolesManager().getDisplayName(permission.toString());
             ChatBlock.sendMessage(player, ChatColor.RED + MessageFormat.format(lang("you.must.be.0.or.have.the.permission.1.to.use.this", player),
-                    level == PermissionLevel.LEADER ? lang("leader", player) : lang("trusted", player), permission.toString()));
+                    level == PermissionLevel.LEADER ? lang("leader", player) : lang("trusted", player), permissionName));
         }
 
         return hasLevel || hasRankPermission;
@@ -471,8 +472,9 @@ public final class PermissionsManager {
         }
 
         if (notify && !hasLevel && !hasRankPermission) {
+            String permissionName = plugin.getRolesManager().getDisplayName(permission.toString());
             ChatBlock.sendMessage(player, ChatColor.RED + MessageFormat.format(lang("you.must.be.0.or.have.the.permission.1.to.use.this", player),
-                    permission.getPermissionLevel() == PermissionLevel.LEADER ? lang("leader", player) : lang("trusted", player), permission.toString()));
+                    permission.getPermissionLevel() == PermissionLevel.LEADER ? lang("leader", player) : lang("trusted", player), permissionName));
         }
 
         return hasLevel || hasRankPermission;

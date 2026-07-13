@@ -69,6 +69,7 @@ public class SimpleClans extends JavaPlugin {
 
     private BankLogger bankLogger;
     private MenuManager menuManager;
+    private RolesManager rolesManager;
     private TagValidator tagValidator;
     private @Nullable ClanLeagueHook clanLeagueHook;
 
@@ -125,6 +126,8 @@ public class SimpleClans extends JavaPlugin {
         registerEvents();
         permissionsManager.loadPermissions();
         commandManager = new SCCommandManager(this);
+        rolesManager = new RolesManager(this);
+        rolesManager.load();
         menuManager = new MenuManager(this);
         menuManager.load();
         clanLeagueHook = new ClanLeagueHook(this);
@@ -305,6 +308,11 @@ public class SimpleClans extends JavaPlugin {
 
     public MenuManager getMenuManager() {
         return menuManager;
+    }
+
+    @NotNull
+    public RolesManager getRolesManager() {
+        return rolesManager;
     }
 
     @Nullable

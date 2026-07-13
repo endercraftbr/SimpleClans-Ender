@@ -9,20 +9,26 @@ class SimpleClansHelpFormatterTest {
 
     @Test
     void formatsCompactCommandLineWithoutParameters() {
-        assertEquals(ChatUtils.parseColors("&7- &#d919ff/clan ajuda &8- &7Mostra os comandos de clã"),
+        assertEquals("&7- &#d919ff/clan ajuda &8- &7Mostra os comandos de clã",
                 SimpleClansHelpFormatter.formatCommandLine("/clan ajuda", "", "Mostra os comandos de clã"));
     }
 
     @Test
     void formatsCompactCommandLineWithParameters() {
-        assertEquals(ChatUtils.parseColors("&7- &#d919ff/clan criar &f<tag> <nome> &8- &7Cria um clã"),
+        assertEquals("&7- &#d919ff/clan criar &f<tag> <nome> &8- &7Cria um clã",
                 SimpleClansHelpFormatter.formatCommandLine("/clan criar", "<tag> <nome>", "Cria um clã"));
     }
 
     @Test
     void formatsShortPageFooter() {
-        assertEquals(ChatUtils.parseColors("&8Página &f2&8/&f4"),
-                SimpleClansHelpFormatter.formatPageFooter(2, 4));
+        assertEquals("&8Página &f2&8/&f4", SimpleClansHelpFormatter.formatPageFooter(2, 4));
+    }
+
+    @Test
+    void parsedCommandLineWithParametersSurvivesDoubleParse() {
+        String line = SimpleClansHelpFormatter.formatCommandLine("/clan confiar", "<membro>", "Confia em um membro");
+        String parsed = ChatUtils.parseColors(line);
+        assertEquals(parsed, ChatUtils.parseColors(parsed));
     }
 
     @Test

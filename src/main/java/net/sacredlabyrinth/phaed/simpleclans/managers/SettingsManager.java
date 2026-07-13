@@ -311,8 +311,8 @@ public final class SettingsManager {
      * @return whether the string contains the color code
      */
     public boolean hasDisallowedColor(String str) {
-        String loweredString = str.toLowerCase();
-        return getStringList(DISALLOWED_TAG_COLORS).stream().map(String::toLowerCase).anyMatch(color -> loweredString.contains("&" + color));
+        String legacy = ChatUtils.parseColors(str).toLowerCase();
+        return getStringList(DISALLOWED_TAG_COLORS).stream().map(String::toLowerCase).anyMatch(color -> legacy.contains("§" + color));
     }
 
     /**
@@ -613,6 +613,7 @@ public final class SettingsManager {
         CLAN_FF_ON_BY_DEFAULT("clan.ff-on-by-default", false),
         CLAN_MIN_TO_VERIFY("clan.min-to-verify", 1),
         CLAN_DEFAULT_RANK("clan.default-rank", "recruit"),
+        CLAN_RANK_MAX_DISPLAY_NAME_LENGTH("clan.rank-max-display-name-length", 16),
         /*
         ================
         > Tasks Settings

@@ -119,7 +119,7 @@ public final class MenuComponentFactory {
     @NotNull
     private ItemStack resolveItemStack(@NotNull MenuItemDefinition item, @NotNull Player viewer,
                                        @NotNull MenuContext context) {
-        String material = item.getMaterial().toUpperCase();
+        String material = placeholderResolver.resolve(item.getMaterial(), viewer, context).toUpperCase();
         ItemStack stack;
         switch (material) {
             case "CLAN_BANNER":

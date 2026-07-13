@@ -1,5 +1,8 @@
 package net.sacredlabyrinth.phaed.simpleclans.utils;
 
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryController;
@@ -15,6 +18,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static net.kyori.adventure.text.minimessage.tag.standard.StandardTags.*;
 import static net.md_5.bungee.api.ChatColor.COLOR_CHAR;
 import static net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND;
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
@@ -29,6 +33,13 @@ public class ChatUtils {
     private static final Pattern HEX_COLOR_PATTERN = Pattern.compile("&#([0-9A-Fa-f]{6})");
     private static final Pattern STRIP_COLOR_PATTERN = Pattern.compile("[&§][0-9a-fA-Fk-orK-OR]");
     private static final Pattern HEX_STRIP_COLOR_PATTERN = Pattern.compile("([&§]#[0-9A-Fa-f]{6})|([&§][0-9a-fA-Fk-orK-OR])|([&§]x([&§][a-fA-F0-9]){6})");
+    private static final Pattern MINI_MESSAGE_TAG_PATTERN = Pattern.compile("</?[a-z#][^>]*>", Pattern.CASE_INSENSITIVE);
+    private static final MiniMessage MINI_MESSAGE = MiniMessage.builder()
+            .tags(TagResolver.builder()
+                    .resolvers(color(), gradient(), decorations(), reset())
+                    .build())
+            .build();
+    private static final LegacyComponentSerializer LEGACY_SERIALIZER = LegacyComponentSerializer.legacySection();
 
     static {
         try {
@@ -48,6 +59,13 @@ public class ChatUtils {
     }
 
     public static String parseColors(@NotNull String text) {
+        if (containsMiniMessage(text)) {
+            try {
+                text = deserializeMiniMessage(text);
+            } catch (Exception ignored) {
+                // Placeholders like <membro> or already-legacy text are not MiniMessage.
+            }
+        }
         // Special thanks to the Spigot community!
         // https://www.spigotmc.org/threads/hex-color-code-translate.449748/#post-3867795
         if (HEX_COLOR_SUPPORT) {
@@ -62,6 +80,35 @@ public class ChatUtils {
     }
 
     public static String stripColors(String text) {
+        return stripLegacyColors(parseColors(text));
+    }
+
+    public static boolean containsMiniMessage(@NotNull String text) {
+        return MINI_MESSAGE_TAG_PATTERN.matcher(text).find();
+    }
+
+    public static boolean containsFormatting(@NotNull String text) {
+        return text.indexOf('&') >= 0 || text.indexOf('§') >= 0 || containsMiniMessage(text);
+    }
+
+    public static boolean isValidMiniMessage(@NotNull String text) {
+        if (!containsMiniMessage(text)) {
+            return true;
+        }
+        try {
+            MINI_MESSAGE.deserialize(text);
+            return !containsMiniMessage(MINI_MESSAGE.stripTags(text));
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    @NotNull
+    public static String deserializeMiniMessage(@NotNull String text) {
+        return LEGACY_SERIALIZER.serialize(MINI_MESSAGE.deserialize(text));
+    }
+
+    private static String stripLegacyColors(String text) {
         Pattern pattern = HEX_COLOR_SUPPORT ? HEX_STRIP_COLOR_PATTERN : STRIP_COLOR_PATTERN;
         Matcher matcher = pattern.matcher(text);
         StringBuffer buffer = new StringBuffer();

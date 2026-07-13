@@ -1,0 +1,213 @@
+categories:
+  bank:
+    display-name: "&6Banco"
+    order: 10
+  diplomacy:
+    display-name: "&bDiplomacia"
+    order: 20
+  home:
+    display-name: "&aBase"
+    order: 30
+  moderation:
+    display-name: "&cModeração"
+    order: 40
+  administration:
+    display-name: "&eAdministração"
+    order: 50
+  info:
+    display-name: "&7Informações"
+    order: 60
+
+permissions:
+  ally.add:
+    display-name: "&bAdicionar aliado"
+    description:
+      - "&7Forma aliança com outro clã"
+    category: diplomacy
+    material: EMERALD
+  ally.chat:
+    display-name: "&bChat de aliados"
+    description:
+      - "&7Usa o chat entre clãs aliados"
+    category: diplomacy
+    material: WRITABLE_BOOK
+  ally.remove:
+    display-name: "&bRemover aliado"
+    description:
+      - "&7Encerra aliança com outro clã"
+    category: diplomacy
+    material: BARRIER
+  bank.balance:
+    display-name: "&6Ver saldo"
+    description:
+      - "&7Consulta o saldo do banco do clã"
+    category: bank
+    material: GOLD_NUGGET
+  bank.deposit:
+    display-name: "&6Depositar"
+    description:
+      - "&7Deposita dinheiro no banco do clã"
+    category: bank
+    material: GOLD_INGOT
+  bank.withdraw:
+    display-name: "&6Sacar do banco"
+    description:
+      - "&7Retira dinheiro do banco do clã"
+    category: bank
+    material: GOLD_BLOCK
+  bb.add:
+    display-name: "&ePublicar no mural"
+    description:
+      - "&7Adiciona mensagens ao mural do clã"
+    category: administration
+    material: OAK_SIGN
+  bb.clear:
+    display-name: "&eLimpar mural"
+    description:
+      - "&7Remove todas as mensagens do mural"
+    category: administration
+    material: TNT
+  coords:
+    display-name: "&7Ver coordenadas"
+    description:
+      - "&7Visualiza coordenadas dos membros online"
+    category: info
+    material: COMPASS
+  fee.enable:
+    display-name: "&eAtivar taxa de membros"
+    description:
+      - "&7Liga ou desliga a cobrança de taxa dos membros"
+    category: administration
+    material: LEVER
+  fee.set:
+    display-name: "&eDefinir taxa"
+    description:
+      - "&7Altera o valor da taxa cobrada dos membros"
+    category: administration
+    material: GOLD_INGOT
+  fee.bypass:
+    display-name: "&eIsentar-se da taxa"
+    description:
+      - "&7Não paga a taxa de membros do clã"
+    category: administration
+    material: SHIELD
+  regroup.home:
+    display-name: "&aReagrupar na base"
+    description:
+      - "&7Teleporta todos os membros para a base"
+    category: home
+    material: ENDER_PEARL
+  regroup.me:
+    display-name: "&aReagrupar em você"
+    description:
+      - "&7Teleporta membros para a sua localização"
+    category: home
+    material: ENDER_EYE
+  home.set:
+    display-name: "&aDefinir base"
+    description:
+      - "&7Define a localização da base do clã"
+    category: home
+    material: RED_BED
+  home.tp:
+    display-name: "&aIr para a base"
+    description:
+      - "&7Teleporta para a base do clã"
+    category: home
+    material: ENDER_PEARL
+  invite:
+    display-name: "&aConvidar membros"
+    description:
+      - "&7Convida jogadores para o clã"
+    category: moderation
+    material: PLAYER_HEAD
+  kick:
+    display-name: "&cExpulsar membros"
+    description:
+      - "&7Remove jogadores do clã"
+    category: moderation
+    material: IRON_AXE
+  modtag:
+    display-name: "&eAlterar tag"
+    description:
+      - "&7Modifica a tag do clã"
+    category: administration
+    material: NAME_TAG
+  rank.displayname:
+    display-name: "&eRenomear cargo"
+    description:
+      - "&7Altera o nome de exibição de um cargo"
+    category: administration
+    material: ANVIL
+  rank.list:
+    display-name: "&7Listar cargos"
+    description:
+      - "&7Visualiza os cargos do clã"
+    category: administration
+    material: BOOK
+  rival.add:
+    display-name: "&cDeclarar rival"
+    description:
+      - "&7Adiciona um clã como rival"
+    category: diplomacy
+    material: IRON_SWORD
+  rival.remove:
+    display-name: "&cRemover rival"
+    description:
+      - "&7Remove um clã da lista de rivais"
+    category: diplomacy
+    material: SHEARS
+  war.end:
+    display-name: "&cEncerrar guerra"
+    description:
+      - "&7Finaliza uma guerra em andamento"
+    category: diplomacy
+    material: WHITE_BANNER
+  war.start:
+    display-name: "&cIniciar guerra"
+    description:
+      - "&7Declara guerra contra um clã rival"
+    category: diplomacy
+    material: RED_BANNER
+  stats:
+    display-name: "&7Ver estatísticas"
+    description:
+      - "&7Consulta estatísticas do clã"
+    category: info
+    material: PAPER
+  vitals:
+    display-name: "&7Ver vitais"
+    description:
+      - "&7Visualiza vida e fome dos membros online"
+    category: info
+    material: APPLE
+  kills:
+    display-name: "&7Ver abates"
+    description:
+      - "&7Consulta abates de membros"
+    category: info
+    material: DIAMOND_SWORD
+  description:
+    display-name: "&eAlterar descrição"
+    description:
+      - "&7Modifica a descrição do clã"
+    category: administration
+    material: WRITABLE_BOOK
+  mostkilled:
+    display-name: "&7Mais abatidos"
+    description:
+      - "&7Consulta quem mais abateu membros do clã"
+    category: info
+    material: SKELETON_SKULL
+  friendlyfire:
+    display-name: "&eFogo amigo"
+    description:
+      - "&7Liga ou desliga dano entre membros"
+    category: administration
+    material: FIRE_CHARGE
+  setbanner:
+    display-name: "&eDefinir bandeira"
+    description:
+      - "&7Altera a bandeira do clã"
+    category: administration
+    material: WHITE_BANNER

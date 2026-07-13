@@ -10,17 +10,20 @@ import net.sacredlabyrinth.phaed.simpleclans.conversation.SCConversation;
 import net.sacredlabyrinth.phaed.simpleclans.events.DeleteRankEvent;
 import net.sacredlabyrinth.phaed.simpleclans.events.PlayerRankUpdateEvent;
 import net.sacredlabyrinth.phaed.simpleclans.managers.PermissionsManager;
+import net.sacredlabyrinth.phaed.simpleclans.managers.RolesManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.StorageManager;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
+import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.CLAN_RANK_MAX_DISPLAY_NAME_LENGTH;
 import static org.bukkit.ChatColor.AQUA;
 import static org.bukkit.ChatColor.RED;
 
@@ -129,8 +132,17 @@ public class RankCommand extends BaseCommand {
     @CommandCompletion("@ranks @nothing")
     @Description("{@@command.description.rank.setdisplayname}")
     public void setDisplayName(Player player, Clan clan, @Name("rank") Rank rank, @Name("displayname") String displayName) {
-        if (displayName.contains("&") && !permissions.has(player, "simpleclans.leader.coloredrank")) {
+        if (!ChatUtils.isValidMiniMessage(displayName)) {
+            ChatBlock.sendMessage(player, RED + lang("invalid.minimessage.syntax", player));
+            return;
+        }
+        if (ChatUtils.containsFormatting(displayName) && !permissions.has(player, "simpleclans.leader.coloredrank")) {
             ChatBlock.sendMessage(player, RED + lang("you.cannot.set.colored.ranks", player));
+            return;
+        }
+        int maxLength = plugin.getSettingsManager().getInt(CLAN_RANK_MAX_DISPLAY_NAME_LENGTH);
+        if (ChatUtils.stripColors(displayName).length() > maxLength) {
+            ChatBlock.sendMessage(player, RED + lang("rank.displayname.cannot.be.longer.than.characters", player, maxLength));
             return;
         }
         rank.setDisplayName(displayName);
@@ -157,14 +169,17 @@ public class RankCommand extends BaseCommand {
 
     @Subcommand("%permissions")
     public class PermissionsCommand extends BaseCommand {
-        private final String validPermissionsToMessage = String.join(",", Helper.fromPermissionArray());
 
         @Default
         @CommandPermission("simpleclans.leader.rank.permissions.available")
         @Description("{@@command.description.rank.permissions.available}")
         public void availablePermissions(Player player) {
             ChatBlock.sendMessage(player, AQUA + lang("available.rank.permissions", player));
-            ChatBlock.sendMessage(player, AQUA + validPermissionsToMessage);
+            RolesManager rolesManager = plugin.getRolesManager();
+            Arrays.stream(RankPermission.values())
+                    .sorted(rolesManager.permissionComparator())
+                    .map(RankPermission::toString)
+                    .forEach(permission -> ChatBlock.sendMessage(player, rolesManager.formatPermissionLine(permission)));
         }
 
         @Default
@@ -178,7 +193,15 @@ public class RankCommand extends BaseCommand {
                 return;
             }
             ChatBlock.sendMessage(player, AQUA + lang("rank.0.permissions", player, rank.getDisplayName()));
-            ChatBlock.sendMessage(player, AQUA + String.join(",", permissions));
+            RolesManager rolesManager = plugin.getRolesManager();
+            permissions.stream()
+                    .sorted(Comparator.comparing((String permissionId) -> {
+                        RankPermission rankPermission = RankPermission.fromId(permissionId);
+                        return rankPermission == null ? Integer.MAX_VALUE
+                                : rolesManager.getCategoryOrder(rolesManager.getCategoryId(permissionId));
+                    }).thenComparing(permissionId -> rolesManager.getDisplayName(permissionId), String.CASE_INSENSITIVE_ORDER)
+                            .thenComparing(String::toString))
+                    .forEach(permission -> ChatBlock.sendMessage(player, rolesManager.formatPermissionLine(permission)));
         }
 
         @Subcommand("%add")
@@ -191,8 +214,8 @@ public class RankCommand extends BaseCommand {
                         @Values("@rank_permissions") @Name("permission") String permission) {
             Set<String> permissions = rank.getPermissions();
             permissions.add(permission);
-            ChatBlock.sendMessage(player, AQUA + lang("permission.0.added.to.rank.1", player, permission,
-                    rank.getDisplayName()));
+            ChatBlock.sendMessage(player, AQUA + lang("permission.0.added.to.rank.1", player,
+                    plugin.getRolesManager().getDisplayName(permission), rank.getDisplayName()));
             storage.updateClan(clan, true);
         }
 
@@ -207,7 +230,7 @@ public class RankCommand extends BaseCommand {
             Set<String> permissions = rank.getPermissions();
             permissions.remove(permission);
             ChatBlock.sendMessage(player, AQUA + lang("permission.0.removed.from.rank.1", player,
-                    permission, rank.getDisplayName()));
+                    plugin.getRolesManager().getDisplayName(permission), rank.getDisplayName()));
             storage.updateClan(clan, true);
         }
     }

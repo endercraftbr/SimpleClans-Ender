@@ -175,6 +175,7 @@ clan:
             display-name: "&6Treasurer"
             permissions: [ bank.balance, bank.deposit, bank.withdraw ]
     default-rank: "recruit"
+    rank-max-display-name-length: 16
 
 tasks:
     collect-upkeep:
