@@ -371,9 +371,11 @@ public class ClanCommands extends BaseCommand {
         if (clan.isPermanent() || !clan.isLeader(player) || clan.getLeaders().size() > 1) {
             clan.addBb(player.getName(), lang("0.has.resigned", player.getName()));
             cp.addResignTime(clan.getTag());
-            clan.removePlayerFromClan(player.getUniqueId());
-
-            ChatBlock.sendMessage(cp, AQUA + lang("resign.success", player));
+            if (clan.removePlayerFromClan(player.getUniqueId())) {
+                ChatBlock.sendMessage(cp, AQUA + lang("resign.success", player));
+            } else {
+                ChatBlock.sendMessage(cp, RED + lang("not.a.member.of.any.clan", player));
+            }
         } else if (clan.isLeader(player) && clan.getLeaders().size() == 1) {
             clan.disband(player, true, false);
             ChatBlock.sendMessage(cp, RED + lang("clan.has.been.disbanded", player, clan.getName()));

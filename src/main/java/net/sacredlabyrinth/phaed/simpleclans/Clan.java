@@ -9,6 +9,7 @@ import net.sacredlabyrinth.phaed.simpleclans.hooks.papi.Placeholder;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankLog;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankLogger;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankOperator;
+import net.sacredlabyrinth.phaed.simpleclans.managers.ClanManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import net.sacredlabyrinth.phaed.simpleclans.utils.CurrencyFormat;
@@ -1032,6 +1033,19 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Add a new player to the clan
      */
     public void addPlayerToClan(ClanPlayer cp) {
+        ClanManager clanManager = SimpleClans.getInstance().getClanManager();
+        Clan currentClan = cp.getClan();
+        if (currentClan != null && currentClan != this) {
+            currentClan.removePlayerFromClan(cp.getUniqueId());
+        }
+        for (Clan clan : clanManager.getClans()) {
+            if (clan != this && clan.isMember(cp.getUniqueId())) {
+                clan.removeMember(cp.getUniqueId());
+                SimpleClans.getInstance().getStorageManager().updateClan(clan, false);
+            }
+        }
+        clanManager.importClanPlayer(cp);
+
         cp.removePastClan(getColorTag());
         cp.setClan(this);
         cp.setLeader(false);
@@ -1043,7 +1057,7 @@ public class Clan implements Serializable, Comparable<Clan> {
 
         importMember(cp);
 
-        SimpleClans.getInstance().getStorageManager().updateClanPlayer(cp);
+        SimpleClans.getInstance().getStorageManager().updateClanPlayer(cp, true);
         SimpleClans.getInstance().getStorageManager().updateClan(this);
 
         // add clan permission
@@ -1065,11 +1079,13 @@ public class Clan implements Serializable, Comparable<Clan> {
 
     /**
      * Remove a player from a clan
+     *
+     * @return whether the player was removed from this clan
      */
-    public void removePlayerFromClan(UUID playerUniqueId) {
-        ClanPlayer cp = SimpleClans.getInstance().getClanManager().getClanPlayer(playerUniqueId);
+    public boolean removePlayerFromClan(UUID playerUniqueId) {
+        ClanPlayer cp = SimpleClans.getInstance().getClanManager().getAnyClanPlayer(playerUniqueId);
         if (cp == null || !isMember(playerUniqueId)) {
-            return;
+            return false;
         }
 
         // remove clan group-permission
@@ -1086,7 +1102,7 @@ public class Clan implements Serializable, Comparable<Clan> {
         cp.setRank(null);
         removeMember(playerUniqueId);
 
-        SimpleClans.getInstance().getStorageManager().updateClanPlayer(cp);
+        SimpleClans.getInstance().getStorageManager().updateClanPlayer(cp, true);
         SimpleClans.getInstance().getStorageManager().updateClan(this);
 
         Player matched = SimpleClans.getInstance().getServer().getPlayer(playerUniqueId);
@@ -1095,6 +1111,7 @@ public class Clan implements Serializable, Comparable<Clan> {
             SimpleClans.getInstance().getClanManager().updateDisplayName(matched);
         }
         Bukkit.getPluginManager().callEvent(new PlayerKickedClanEvent(this, cp));
+        return true;
     }
 
     @SuppressWarnings("deprecation")
@@ -1447,16 +1464,19 @@ public class Clan implements Serializable, Comparable<Clan> {
 
         SimpleClans.getInstance().getPermissionsManager().removeClanPermissions(this);
         for (ClanPlayer cp : clanPlayers) {
-            if (cp.getTag().equals(getTag())) {
-                cp.setClan(null);
-                cp.setJoinDate(0);
-                cp.setRank(null);
-                if (isVerified()) {
-                    cp.addPastClan(getColorTag() + (cp.isLeader() ? DARK_RED + "*" : ""));
-                }
-
-                cp.setLeader(false);
+            if (!isMember(cp.getUniqueId()) && !getTag().equals(cp.getTag())) {
+                continue;
             }
+            removeMember(cp.getUniqueId());
+            cp.setClan(null);
+            cp.setJoinDate(0);
+            cp.setRank(null);
+            if (isVerified()) {
+                cp.addPastClan(getColorTag() + (cp.isLeader() ? DARK_RED + "*" : ""));
+            }
+
+            cp.setLeader(false);
+            SimpleClans.getInstance().getStorageManager().updateClanPlayer(cp, true);
         }
 
         Bukkit.getPluginManager().callEvent(new DisbandClanEvent(sender, this));

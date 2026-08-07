@@ -18,9 +18,10 @@ public class ResignPrompt extends ConfirmationPrompt {
         if (clan.isPermanent() || !sender.isLeader() || clan.getLeaders().size() > 1) {
             clan.addBb(sender.getName(), lang("0.has.resigned", sender.getName()));
             sender.addResignTime(clan.getTag());
-            clan.removePlayerFromClan(sender.getUniqueId());
-
-            return new MessagePromptImpl(AQUA + lang("resign.success", sender));
+            if (clan.removePlayerFromClan(sender.getUniqueId())) {
+                return new MessagePromptImpl(AQUA + lang("resign.success", sender));
+            }
+            return new MessagePromptImpl(RED + lang("not.a.member.of.any.clan", sender));
         } else if (sender.isLeader() && clan.getLeaders().size() == 1) {
             clan.disband(sender.toPlayer(), true, false);
             return new MessagePromptImpl(RED + lang("clan.has.been.disbanded", sender, clan.getName()));

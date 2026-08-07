@@ -886,12 +886,24 @@ public final class StorageManager {
      *
      */
     public void updateClanPlayer(ClanPlayer cp) {
+        updateClanPlayer(cp, false);
+    }
+
+    /**
+     * Update a clan player to the database, optionally bypassing the periodic save buffer.
+     * Membership changes must be persisted immediately to avoid cross-server desync.
+     */
+    public void updateClanPlayer(ClanPlayer cp, boolean immediate) {
         cp.updateLastSeen();
         plugin.getProxyManager().sendUpdate(cp);
-        if (plugin.getSettingsManager().is(PERFORMANCE_SAVE_PERIODICALLY)) {
+        if (!immediate && plugin.getSettingsManager().is(PERFORMANCE_SAVE_PERIODICALLY)) {
             modifiedClanPlayers.add(cp);
             return;
         }
+        persistClanPlayer(cp);
+    }
+
+    private void persistClanPlayer(ClanPlayer cp) {
         try (PreparedStatement st = prepareUpdateClanPlayerStatement(core.getConnection())) {
             setValues(st, cp);
             st.executeUpdate();

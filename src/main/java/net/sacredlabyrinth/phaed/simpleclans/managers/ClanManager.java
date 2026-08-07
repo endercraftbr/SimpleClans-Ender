@@ -394,21 +394,19 @@ public final class ClanManager {
 
         ClanPlayer cp = new ClanPlayer(uuid);
 
-        boolean save = true;
         for (ClanPlayer other : getAllClanPlayers()) {
             if (other.getName().equals(cp.getName())) {
-                save = false;
-                break;
+                if (plugin.getSettingsManager().is(DEBUG)) {
+                    plugin.getLogger().log(Level.WARNING, String.format(
+                            "There already is a ClanPlayer with the name %s, reusing UUID %s",
+                            cp.getName(), other.getUniqueId()), new Exception());
+                }
+                return other;
             }
         }
-        if (save) {
-            plugin.getStorageManager().insertClanPlayer(cp);
-            importClanPlayer(cp);
-        } else if (plugin.getSettingsManager().is(DEBUG)) {
-            plugin.getLogger().log(Level.WARNING, String.format("There already is a ClanPlayer with the name %s",
-                    cp.getName()), new Exception());
-        }
 
+        plugin.getStorageManager().insertClanPlayer(cp);
+        importClanPlayer(cp);
         return cp;
     }
 
@@ -464,7 +462,12 @@ public final class ClanManager {
                 Clan clan = cp.getClan();
 
                 if (clan != null) {
-                    fullName = clan.getTagLabel(cp.isLeader()) + lastColor + fullName + ChatColor.WHITE;
+                    String tagLabel = clan.getTagLabel(cp.isLeader());
+                    if (ChatUtils.isClanTagPresentInChat("", prefix, null, tagLabel, clan.getColorTag())) {
+                        fullName = lastColor + fullName + ChatColor.WHITE;
+                    } else {
+                        fullName = tagLabel + lastColor + fullName + ChatColor.WHITE;
+                    }
                 }
 
                 player.setDisplayName(fullName);

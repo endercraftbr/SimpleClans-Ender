@@ -323,6 +323,7 @@ public final class RequestManager {
                 }
 
                 processRename(req);
+                target = requestClan.getTag();
                 break;
             default:
                 return;
@@ -334,11 +335,15 @@ public final class RequestManager {
     }
 
     private void processRename(Request request) {
+        Clan clan = request.getClan();
         if (request.getDenies().isEmpty()) {
-            request.getClan().setName(request.getTarget());
+            String clanName = request.getTarget();
+            clan.setName(clanName);
+            plugin.getStorageManager().updateClan(clan);
+            clan.leaderAnnounce(lang("you.have.successfully.renamed.your.clan", clanName));
         } else {
             String deniers = String.join(", ", request.getDenies());
-            request.getClan().leaderAnnounce(RED + lang("rename.refused", deniers));
+            clan.leaderAnnounce(RED + lang("rename.refused", deniers));
         }
     }
 

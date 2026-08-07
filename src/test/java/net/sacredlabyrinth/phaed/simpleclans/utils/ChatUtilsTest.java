@@ -85,6 +85,41 @@ public class ChatUtilsTest {
     }
 
     @Test
+    void isClanTagPresentInChatDetectsPlaceholders() {
+        assertTrue(ChatUtils.isClanTagPresentInChat(
+                "%simpleclans_tag_label% %player%: %message%", "", "", "§cDRAGON", "§cDRAGON"));
+        assertTrue(ChatUtils.isClanTagPresentInChat(
+                "%simpleclans_clan_color_tag% %player%: %message%", "", "", "§cDRAGON", "§cDRAGON"));
+        assertTrue(ChatUtils.isClanTagPresentInChat(
+                "{clan} %player%: %message%", "", "", "§cDRAGON", "§cDRAGON"));
+    }
+
+    @Test
+    void isClanTagPresentInChatDetectsResolvedPrefix() {
+        String gradientTag = ChatUtils.parseColors("<gradient:red:blue>DRAGON");
+        assertTrue(ChatUtils.isClanTagPresentInChat(
+                "%1$s: %2$s", gradientTag, "VinizeiJr_", gradientTag + " .", gradientTag));
+    }
+
+    @Test
+    void isClanTagPresentInChatDetectsUnresolvedPrefixPlaceholder() {
+        assertTrue(ChatUtils.isClanTagPresentInChat(
+                "%1$s: %2$s", "%simpleclans_clan_color_tag% ", "VinizeiJr_", "§cDRAGON .", "§cDRAGON"));
+    }
+
+    @Test
+    void isClanTagPresentInChatDetectsResolvedPrefixOnly() {
+        String colorTag = ChatUtils.parseColors("<gradient:red:blue>DRAGON");
+        assertTrue(ChatUtils.isClanTagPresentInChat("", colorTag, null, colorTag + " .", colorTag));
+    }
+
+    @Test
+    void isClanTagPresentInChatAllowsPrependWhenAbsent() {
+        assertFalse(ChatUtils.isClanTagPresentInChat(
+                "%1$s: %2$s", "§7[g] §fTEK KNIGHT", "VinizeiJr_", "§cDRAGON .", "§cDRAGON"));
+    }
+
+    @Test
     void formatBracketedTagResetsColorBeforeClosingBracket() {
         SettingsManager settings = mock(SettingsManager.class);
         when(settings.getColored(SettingsManager.ConfigField.TAG_BRACKET_COLOR)).thenReturn("§e");

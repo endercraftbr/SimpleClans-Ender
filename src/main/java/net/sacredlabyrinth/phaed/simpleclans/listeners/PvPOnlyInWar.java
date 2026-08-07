@@ -3,6 +3,7 @@ package net.sacredlabyrinth.phaed.simpleclans.listeners;
 import net.sacredlabyrinth.phaed.simpleclans.ChatBlock;
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
+import net.sacredlabyrinth.phaed.simpleclans.hooks.enderplugin.EnderPluginX1Hook;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -39,6 +40,10 @@ public class PvPOnlyInWar extends SCListener {
 
     private void process(EntityDamageEvent event, Player attacker, Player victim, @Nullable Clan attackerClan,
                          @Nullable Clan victimClan) {
+        if (EnderPluginX1Hook.isDuelBetween(attacker.getUniqueId(), victim.getUniqueId())) {
+            return;
+        }
+
         if (attackerClan == null || victimClan == null) {
             ChatBlock.sendMessageKey(attacker, "must.be.in.clan.to.pvp", victim.getName());
             event.setCancelled(true);

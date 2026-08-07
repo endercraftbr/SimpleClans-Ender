@@ -248,4 +248,45 @@ public class ChatUtils {
         return formatBracketedTag(clan, settings) + " " + nameColor + clan.getName();
     }
 
+    /**
+     * Checks whether the clan tag is already represented in chat formatting.
+     * Used to avoid prepending the tag when Vault/LuckPerms prefixes or format
+     * placeholders already inject it (which causes per-character ghosting with gradients).
+     */
+    public static boolean isClanTagPresentInChat(@NotNull String format, @Nullable String prefix,
+                                                 @Nullable String displayName, @NotNull String tagLabel,
+                                                 @NotNull String colorTag) {
+        if (format.contains("{clan}")) {
+            return true;
+        }
+
+        String strippedTagLabel = stripColors(tagLabel);
+        String strippedColorTag = stripColors(colorTag);
+        for (String source : new String[]{format, prefix, displayName}) {
+            if (source == null || source.isEmpty()) {
+                continue;
+            }
+            for (String placeholder : CLAN_TAG_CHAT_PLACEHOLDERS) {
+                if (source.contains(placeholder)) {
+                    return true;
+                }
+            }
+            String strippedSource = stripColors(source);
+            if (!strippedTagLabel.isEmpty() && strippedSource.contains(strippedTagLabel)) {
+                return true;
+            }
+            if (!strippedColorTag.isEmpty() && strippedSource.contains(strippedColorTag)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static final String[] CLAN_TAG_CHAT_PLACEHOLDERS = {
+            "%simpleclans_tag_label%",
+            "%simpleclans_clan_color_tag%",
+            "{simpleclans_tag_label}",
+            "{simpleclans_clan_color_tag}"
+    };
+
 }

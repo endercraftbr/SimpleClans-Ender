@@ -10,6 +10,8 @@ import net.sacredlabyrinth.phaed.simpleclans.events.EconomyTransactionEvent.Caus
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.permissions.PermissionAttachment;
 import org.bukkit.plugin.RegisteredServiceProvider;
@@ -69,18 +71,38 @@ public final class PermissionsManager {
     public void loadPermissions() {
         permissions.clear();
         for (Clan clan : plugin.getClanManager().getClans()) {
-            permissions.put(clan.getTag(), SimpleClans.getInstance().getSettingsManager().getConfig().
-                    getStringList("permissions." + clan.getTag()));
+            List<String> clanPermissions = SimpleClans.getInstance().getSettingsManager().getConfig()
+                    .getStringList("permissions." + clan.getTag());
+            if (!clanPermissions.isEmpty()) {
+                permissions.put(clan.getTag(), clanPermissions);
+            }
         }
     }
 
     /**
-     * Saves the permissions for each clan from the config
+     * Saves clan permission entries that have at least one permission defined.
      */
     public void savePermissions() {
+        FileConfiguration config = SimpleClans.getInstance().getSettingsManager().getConfig();
         for (Clan clan : plugin.getClanManager().getClans()) {
-            if (permissions.containsKey(clan.getTag())) {
-                SimpleClans.getInstance().getSettingsManager().getConfig().set("permissions." + clan.getTag(), getPermissions(clan));
+            String path = "permissions." + clan.getTag();
+            List<String> clanPermissions = permissions.get(clan.getTag());
+            if (clanPermissions != null && !clanPermissions.isEmpty()) {
+                config.set(path, clanPermissions);
+            } else {
+                config.set(path, null);
+            }
+        }
+
+        if (config.isConfigurationSection("permissions")) {
+            ConfigurationSection section = config.getConfigurationSection("permissions");
+            for (String key : section.getKeys(false)) {
+                if ("auto-group-groupname".equals(key)) {
+                    continue;
+                }
+                if (config.getStringList("permissions." + key).isEmpty()) {
+                    config.set("permissions." + key, null);
+                }
             }
         }
     }

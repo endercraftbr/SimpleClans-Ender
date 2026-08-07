@@ -4,6 +4,7 @@ import net.sacredlabyrinth.phaed.simpleclans.ChatBlock;
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
+import net.sacredlabyrinth.phaed.simpleclans.hooks.enderplugin.EnderPluginX1Hook;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -52,6 +53,10 @@ public class FriendlyFire extends SCListener {
                          @Nullable ClanPlayer vcp,
                          @Nullable Clan victimClan,
                          @Nullable Clan attackerClan) {
+        if (EnderPluginX1Hook.isDuelBetween(attacker.getUniqueId(), event.getEntity().getUniqueId())) {
+            return;
+        }
+
         if (vcp == null || victimClan == null || attackerClan == null) {
             if (plugin.getSettingsManager().is(SAFE_CIVILIANS)) {
                 ChatBlock.sendMessageKey(attacker, "cannot.attack.civilians");

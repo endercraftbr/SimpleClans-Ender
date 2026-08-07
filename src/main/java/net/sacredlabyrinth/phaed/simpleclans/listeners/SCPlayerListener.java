@@ -5,6 +5,7 @@ import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer.Channel;
 import net.sacredlabyrinth.phaed.simpleclans.managers.PermissionsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.ProxyManager;
+import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -69,7 +70,11 @@ public class SCPlayerListener extends SCListener {
                     event.setFormat(event.getFormat().replace("{clan}", tagLabel));
                 } else {
                     String format = event.getFormat();
-                    event.setFormat(tagLabel + format);
+                    String prefix = plugin.getPermissionsManager().getPrefix(player);
+                    String colorTag = Objects.requireNonNull(cp.getClan()).getColorTag();
+                    if (!ChatUtils.isClanTagPresentInChat(format, prefix, player.getDisplayName(), tagLabel, colorTag)) {
+                        event.setFormat(tagLabel + format);
+                    }
                 }
             } else {
                 event.setFormat(event.getFormat().replace("{clan}", ""));
