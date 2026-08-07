@@ -4,6 +4,7 @@ import net.sacredlabyrinth.phaed.simpleclans.RankPermission;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -121,10 +122,13 @@ class RolesManagerTest {
 
     @Test
     void loadsBundledDefaultsWhenRolesFileMissing() {
-        RolesManager manager = new RolesManager(null, tempDir.resolve("roles.yml").toFile(),
-                Logger.getLogger("RolesManagerTest"));
+        File rolesFile = tempDir.resolve("roles.yml").toFile();
+        assertFalse(rolesFile.exists());
+
+        RolesManager manager = new RolesManager(null, rolesFile, Logger.getLogger("RolesManagerTest"));
         manager.load();
 
+        assertTrue(rolesFile.exists(), "Bundled roles.yml should be copied when missing");
         assertFalse(manager.getDisplayName("bank.withdraw").equals("bank.withdraw"));
         assertFalse(manager.getDescriptionLines("bank.withdraw").isEmpty());
     }

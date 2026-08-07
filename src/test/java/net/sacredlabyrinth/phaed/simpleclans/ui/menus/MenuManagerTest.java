@@ -29,8 +29,6 @@ class MenuManagerTest {
         when(plugin.getLogger()).thenReturn(Logger.getLogger("MenuManagerTest"));
         when(plugin.getSettingsManager()).thenReturn(mock(SettingsManager.class));
         when(plugin.getClanManager()).thenReturn(mock(ClanManager.class));
-        when(plugin.getResource(org.mockito.ArgumentMatchers.anyString())).thenAnswer(invocation ->
-                SimpleClans.class.getClassLoader().getResourceAsStream(invocation.getArgument(0)));
         setInstance(plugin);
     }
 

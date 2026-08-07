@@ -235,20 +235,40 @@ public final class MenuManager {
     }
 
     private void copyResource(@NotNull String resourcePath, @NotNull File target) {
-        InputStream stream = plugin.getResource(resourcePath);
-        if (stream == null) {
-            plugin.getLogger().warning("Menu resource not found in plugin JAR: " + resourcePath);
-            return;
-        }
-        File parent = target.getParentFile();
-        if (parent != null && !parent.exists()) {
-            parent.mkdirs();
-        }
-        try (InputStream in = stream) {
+        try (InputStream in = openBundledResource(resourcePath)) {
+            if (in == null) {
+                plugin.getLogger().warning("Menu resource not found in plugin JAR: " + resourcePath);
+                return;
+            }
+            File parent = target.getParentFile();
+            if (parent != null && !parent.exists()) {
+                parent.mkdirs();
+            }
             YamlConfiguration defaults = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
             defaults.save(target);
         } catch (IOException ex) {
             plugin.getLogger().log(Level.WARNING, "Could not copy menu resource " + resourcePath, ex);
         }
+    }
+
+    @Nullable
+    private InputStream openBundledResource(@NotNull String resourcePath) {
+        InputStream stream = plugin.getResource(resourcePath);
+        if (stream != null) {
+            return stream;
+        }
+        for (ClassLoader loader : new ClassLoader[]{
+                MenuManager.class.getClassLoader(),
+                Thread.currentThread().getContextClassLoader()
+        }) {
+            if (loader == null) {
+                continue;
+            }
+            stream = loader.getResourceAsStream(resourcePath);
+            if (stream != null) {
+                return stream;
+            }
+        }
+        return null;
     }
 }

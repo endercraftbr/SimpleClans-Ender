@@ -10,10 +10,11 @@ import net.sacredlabyrinth.phaed.simpleclans.hooks.discord.DiscordHook;
 import net.sacredlabyrinth.phaed.simpleclans.hooks.discord.exceptions.DiscordHookException;
 import net.sacredlabyrinth.phaed.simpleclans.managers.*;
 import net.sacredlabyrinth.phaed.simpleclans.utils.CurrencyFormat;
-import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
+import net.sacredlabyrinth.phaed.simpleclans.utils.NameValidator;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
@@ -198,22 +199,11 @@ public class LeaderCommands extends BaseCommand {
     @CommandCompletion("@nothing")
     @Description("{@@command.description.rename}")
     public void rename(Player player, ClanPlayer cp, Clan clan, @Name("name") String clanName) {
-        if (clanName.contains("&")) {
-            ChatBlock.sendMessageKey(cp, "your.clan.name.cannot.contain.color.codes");
+        NameValidator validator = new NameValidator(plugin.getSettingsManager(), plugin.getPermissionsManager());
+        Optional<String> error = validator.validate(player, clanName);
+        if (error.isPresent()) {
+            ChatBlock.sendMessage(player, RED + error.get());
             return;
-        }
-        boolean bypass = plugin.getPermissionsManager().has(player, "simpleclans.mod.bypass");
-        if (!bypass) {
-            if (ChatUtils.stripColors(clanName).length() > plugin.getSettingsManager().getInt(CLAN_MAX_LENGTH)) {
-                ChatBlock.sendMessage(player, RED + lang("your.clan.name.cannot.be.longer.than.characters",
-                        player, plugin.getSettingsManager().getInt(CLAN_MAX_LENGTH)));
-                return;
-            }
-            if (ChatUtils.stripColors(clanName).length() <= plugin.getSettingsManager().getInt(CLAN_MIN_LENGTH)) {
-                ChatBlock.sendMessage(player, RED + lang("your.clan.name.must.be.longer.than.characters",
-                        player, plugin.getSettingsManager().getInt(CLAN_MIN_LENGTH)));
-                return;
-            }
         }
 
         if (clan.getLeaders().size() != 1) {
@@ -225,7 +215,7 @@ public class LeaderCommands extends BaseCommand {
         clan.setName(clanName);
         storage.updateClan(clan);
 
-        ChatBlock.sendMessageKey(cp, "you.have.successfully.renamed.your.clan", clanName);
+        ChatBlock.sendMessageKey(cp, "you.have.successfully.renamed.your.clan", clan.getName());
     }
 
     @Subcommand("%discord %create")

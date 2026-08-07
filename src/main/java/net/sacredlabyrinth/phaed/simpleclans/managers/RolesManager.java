@@ -244,9 +244,29 @@ public class RolesManager {
     @Nullable
     private InputStream openBundledDefaults() {
         if (plugin != null) {
-            return plugin.getResource(ROLES_FILE);
+            InputStream stream = plugin.getResource(ROLES_FILE);
+            if (stream != null) {
+                return stream;
+            }
         }
-        return RolesManager.class.getResourceAsStream("/" + ROLES_FILE);
+        return openClasspathResource(ROLES_FILE);
+    }
+
+    @Nullable
+    private static InputStream openClasspathResource(@NotNull String resourcePath) {
+        for (ClassLoader loader : new ClassLoader[]{
+                RolesManager.class.getClassLoader(),
+                Thread.currentThread().getContextClassLoader()
+        }) {
+            if (loader == null) {
+                continue;
+            }
+            InputStream stream = loader.getResourceAsStream(resourcePath);
+            if (stream != null) {
+                return stream;
+            }
+        }
+        return RolesManager.class.getResourceAsStream("/" + resourcePath);
     }
 
     private void copyBundledRolesFile() {

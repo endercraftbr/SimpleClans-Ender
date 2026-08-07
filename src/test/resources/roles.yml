@@ -1,0 +1,12 @@
+categories:
+  bank:
+    display-name: "&6Banco"
+    order: 10
+
+permissions:
+  bank.withdraw:
+    display-name: "&6Sacar do banco"
+    description:
+      - "&7Retira dinheiro do banco do clã"
+    category: bank
+    material: GOLD_BLOCK

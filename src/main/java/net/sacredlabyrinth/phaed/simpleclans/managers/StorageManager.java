@@ -311,6 +311,16 @@ public final class StorageManager {
         }
     }
 
+    private void loadClanName(@NotNull Clan clan, @NotNull String rawName, @NotNull String tag,
+                              @NotNull List<Clan> clansNeedingNameUpdate) {
+        clan.setName(rawName);
+        if (!rawName.equals(clan.getName())) {
+            plugin.getLogger().warning(String.format(
+                    "Sanitized clan name for [%s]: '%s' -> '%s'", tag, rawName, clan.getName()));
+            clansNeedingNameUpdate.add(clan);
+        }
+    }
+
     private void purgeClans(List<Clan> clans) {
         List<Clan> purge = new ArrayList<>();
 
@@ -371,6 +381,7 @@ public final class StorageManager {
      */
     public List<Clan> retrieveClans() {
         List<Clan> out = new ArrayList<>();
+        List<Clan> clansNeedingNameUpdate = new ArrayList<>();
 
         String query = "SELECT * FROM `" + getPrefixedTable("clans") + "`;";
         ResultSet res = core.select(query);
@@ -411,7 +422,7 @@ public final class StorageManager {
                         clan.setFriendlyFire(friendly_fire);
                         clan.setTag(tag);
                         clan.setColorTag(color_tag);
-                        clan.setName(name);
+                        loadClanName(clan, name, tag, clansNeedingNameUpdate);
                         clan.setDescription(description);
                         clan.setPackedAllies(packed_allies);
                         clan.setPackedRivals(packed_rivals);
@@ -437,6 +448,10 @@ public final class StorageManager {
             }
         }
 
+        for (Clan clan : clansNeedingNameUpdate) {
+            updateClan(clan, false);
+        }
+
         return out;
     }
 
@@ -446,6 +461,7 @@ public final class StorageManager {
      */
     public @Nullable Clan retrieveOneClan(String tagClan) {
         Clan out = null;
+        List<Clan> clansNeedingNameUpdate = new ArrayList<>();
 
         String query = "SELECT * FROM  `" + getPrefixedTable("clans") + "` WHERE `tag` = '" + tagClan + "';";
         ResultSet res = core.select(query);
@@ -486,7 +502,7 @@ public final class StorageManager {
                         clan.setFriendlyFire(friendly_fire);
                         clan.setTag(tag);
                         clan.setColorTag(color_tag);
-                        clan.setName(name);
+                        loadClanName(clan, name, tag, clansNeedingNameUpdate);
                         clan.setDescription(description);
                         clan.setPackedAllies(packed_allies);
                         clan.setPackedRivals(packed_rivals);
@@ -510,6 +526,10 @@ public final class StorageManager {
                 plugin.getLogger().severe(String.format("An Error occurred: %s", ex.getErrorCode()));
                 plugin.getLogger().log(Level.SEVERE, null, ex);
             }
+        }
+
+        for (Clan clan : clansNeedingNameUpdate) {
+            updateClan(clan, false);
         }
 
         return out;

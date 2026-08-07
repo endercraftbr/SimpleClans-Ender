@@ -16,6 +16,7 @@ import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.StorageManager;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryController;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
+import net.sacredlabyrinth.phaed.simpleclans.utils.NameValidator;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -374,11 +375,18 @@ public class StaffCommands extends BaseCommand {
     @CommandPermission("simpleclans.mod.rename")
     @Description("{@@command.description.mod.rename}")
     public void rename(CommandSender sender, @Name("clan") ClanInput clanInput, @Name("name") String clanName) {
+        NameValidator validator = new NameValidator(plugin.getSettingsManager(), permissions);
+        Optional<String> error = validator.validate(sender, clanName);
+        if (error.isPresent()) {
+            ChatBlock.sendMessage(sender, ChatColor.RED + error.get());
+            return;
+        }
+
         Clan clan = clanInput.getClan();
         clan.setName(clanName);
         storage.updateClan(clan);
 
-        ChatBlock.sendMessageKey(sender, "you.have.successfully.renamed.the.clan", clanName);
+        ChatBlock.sendMessageKey(sender, "you.have.successfully.renamed.the.clan", clan.getName());
     }
 
     @Subcommand("%mod %locale")

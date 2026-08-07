@@ -232,7 +232,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param name the name to set
      */
     public void setName(String name) {
-        this.name = name;
+        this.name = ChatUtils.stripColors(name);
     }
 
     /**

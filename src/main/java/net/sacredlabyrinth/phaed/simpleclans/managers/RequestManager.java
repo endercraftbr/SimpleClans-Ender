@@ -5,6 +5,7 @@ import net.sacredlabyrinth.phaed.simpleclans.events.RequestEvent;
 import net.sacredlabyrinth.phaed.simpleclans.events.RequestFinishedEvent;
 import net.sacredlabyrinth.phaed.simpleclans.events.WarEndEvent;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
+import net.sacredlabyrinth.phaed.simpleclans.utils.NameValidator;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -338,9 +339,15 @@ public final class RequestManager {
         Clan clan = request.getClan();
         if (request.getDenies().isEmpty()) {
             String clanName = request.getTarget();
+            NameValidator validator = new NameValidator(plugin.getSettingsManager(), plugin.getPermissionsManager());
+            Optional<String> error = validator.validate(null, clanName);
+            if (error.isPresent()) {
+                clan.leaderAnnounce(RED + error.get());
+                return;
+            }
             clan.setName(clanName);
             plugin.getStorageManager().updateClan(clan);
-            clan.leaderAnnounce(lang("you.have.successfully.renamed.your.clan", clanName));
+            clan.leaderAnnounce(lang("you.have.successfully.renamed.your.clan", clan.getName()));
         } else {
             String deniers = String.join(", ", request.getDenies());
             clan.leaderAnnounce(RED + lang("rename.refused", deniers));
