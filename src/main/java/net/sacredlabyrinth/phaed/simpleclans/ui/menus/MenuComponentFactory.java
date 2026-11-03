@@ -146,7 +146,7 @@ public final class MenuComponentFactory {
                 meta.setCustomModelData(item.getCustomModelData());
             }
             if (item.isGlow()) {
-                meta.addEnchant(Enchantment.DURABILITY, 1, true);
+                meta.addEnchant(Enchantment.UNBREAKING, 1, true);
                 meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
             }
             if (!item.isHideAttributes()) {

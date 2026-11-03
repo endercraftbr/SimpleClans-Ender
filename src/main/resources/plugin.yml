@@ -11,7 +11,7 @@ softdepend:
 loadbefore:
   - GriefPrevention
   - PlotSquared
-api-version: '1.13'
+api-version: '26.3'
 authors:
   - Phaed
   - RoinujNosde
@@ -363,4 +363,4 @@ permissions:
       simpleclans.leader.rank.permissions.add: true
       simpleclans.leader.rank.permissions.remove: true
       simpleclans.leader.rank.permissions.list: true
-      simpleclans.leader.discord.create: true
+      simpleclans.leader.discord.create: true
