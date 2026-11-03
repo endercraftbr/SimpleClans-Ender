@@ -116,8 +116,8 @@ public interface DBCore {
                 }
             }
         };
-        if (plugin.getSettingsManager().is(ConfigField.PERFORMANCE_USE_THREADS)) {
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, executeUpdate);
+        if (plugin.getSettingsManager().is(ConfigField.PERFORMANCE_USE_THREADS) && plugin.isEnabled()) {
+            net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler.runAsync(plugin, executeUpdate);
         } else {
             executeUpdate.run();
         }

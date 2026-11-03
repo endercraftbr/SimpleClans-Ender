@@ -6,6 +6,7 @@ import net.sacredlabyrinth.phaed.simpleclans.managers.PermissionsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.ProxyManager;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
+import net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -117,7 +118,14 @@ public class SCPlayerListener extends SCListener {
         if (clan != null && (home = clan.getHomeLocation()) != null) {
             String homeServer = new Flags(clan.getFlags()).getString("homeServer", "");
             if (homeServer.isEmpty() || plugin.getProxyManager().getServerName().equals(homeServer)) {
-                event.setRespawnLocation(plugin.getTeleportManager().getSafe(home));
+                if (Bukkit.isOwnedByCurrentRegion(home)) {
+                    event.setRespawnLocation(plugin.getTeleportManager().getSafe(home));
+                } else {
+                    // Folia: the home is in another region, its blocks cannot be read from here.
+                    // Let the player respawn normally and send them home on their own thread.
+                    Scheduler.runForEntityLater(plugin, player,
+                            () -> plugin.getTeleportManager().teleportToHome(player, clan), 1);
+                }
             }
         }
     }
@@ -127,7 +135,7 @@ public class SCPlayerListener extends SCListener {
         ClanPlayer cp = plugin.getClanManager().getClanPlayer(event.getPlayer());
         if (cp != null) {
             Clan clan = Objects.requireNonNull(cp.getClan());
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            Scheduler.runGlobal(plugin, () -> {
                 if (clan.getOnlineMembers().isEmpty()) {
                     plugin.getProtectionManager().setWarExpirationTime(cp.getClan(),
                             settingsManager.getMinutes(WAR_DISCONNECT_EXPIRATION_TIME));

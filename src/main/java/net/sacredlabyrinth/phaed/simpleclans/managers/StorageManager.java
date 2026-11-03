@@ -15,7 +15,7 @@ import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.scheduler.BukkitRunnable;
+import net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -44,9 +44,9 @@ public final class StorageManager {
 
     private final SimpleClans plugin;
     private DBCore core;
-    private final HashMap<String, ChatBlock> chatBlocks = new HashMap<>();
-    private final Set<Clan> modifiedClans = new HashSet<>();
-    private final Set<ClanPlayer> modifiedClanPlayers = new HashSet<>();
+    private final Map<String, ChatBlock> chatBlocks = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Set<Clan> modifiedClans = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final Set<ClanPlayer> modifiedClanPlayers = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final List<Clan> clansPendingNameUpdate = new ArrayList<>();
 
     /**
@@ -784,12 +784,7 @@ public final class StorageManager {
      */
     @Deprecated
     public void updateClanAsync(final Clan clan) {
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                updateClan(clan);
-            }
-        }.runTaskAsynchronously(plugin);
+        Scheduler.runAsync(plugin, () -> updateClan(clan));
     }
 
     /**
@@ -798,12 +793,7 @@ public final class StorageManager {
      * @param cp to update
      */
     public void updatePlayerNameAsync(final @NotNull ClanPlayer cp) {
-    	new BukkitRunnable() {
-			@Override
-			public void run() {
-                updatePlayerName(cp);
-			}
-		}.runTaskAsynchronously(plugin);
+    	Scheduler.runAsync(plugin, () -> updatePlayerName(cp));
     }
 
     /**
@@ -922,12 +912,7 @@ public final class StorageManager {
      */
     @Deprecated
     public void updateClanPlayerAsync(final ClanPlayer cp) {
-    	new BukkitRunnable() {
-			@Override
-			public void run() {
-                updateClanPlayer(cp);
-			}
-		}.runTaskAsynchronously(plugin);
+    	Scheduler.runAsync(plugin, () -> updateClanPlayer(cp));
     }
 
     /**
@@ -1123,13 +1108,7 @@ public final class StorageManager {
      * @param callback the callback
      */
     public void getMostKilled(DataCallback<Map<String, Integer>> callback) {
-    	new BukkitRunnable() {
-
-			@Override
-			public void run() {
-				callback.onResultReady(getMostKilled());
-			}
-		}.runTaskAsynchronously(plugin);
+    	Scheduler.runAsync(plugin, () -> callback.onResultReady(getMostKilled()));
     }
 
     /**
@@ -1137,12 +1116,7 @@ public final class StorageManager {
      *
      */
     public void getKillsPerPlayer(final String playerName, final DataCallback<Map<String, Integer>> callback) {
-    	new BukkitRunnable() {
-			@Override
-			public void run() {
-				callback.onResultReady(getKillsPerPlayer(playerName));
-			}
-		}.runTaskAsynchronously(plugin);
+    	Scheduler.runAsync(plugin, () -> callback.onResultReady(getKillsPerPlayer(playerName)));
     }
 
     /**
@@ -1515,26 +1489,28 @@ public final class StorageManager {
         try (PreparedStatement pst = prepareUpdateClanPlayerStatement(core.getConnection())) {
             //removing purged players
             modifiedClanPlayers.retainAll(plugin.getClanManager().getAllClanPlayers());
-            for (ClanPlayer cp : modifiedClanPlayers) {
+            List<ClanPlayer> batch = new ArrayList<>(modifiedClanPlayers);
+            for (ClanPlayer cp : batch) {
                 setValues(pst, cp);
                 pst.addBatch();
             }
             pst.executeBatch();
 
-            modifiedClanPlayers.clear();
+            batch.forEach(modifiedClanPlayers::remove);
         } catch (SQLException ex) {
             plugin.getLogger().log(Level.SEVERE, "Error saving modified ClanPlayers:", ex);
         }
         try (PreparedStatement pst = prepareUpdateClanStatement(core.getConnection())) {
             //removing disbanded clans
             modifiedClans.retainAll(plugin.getClanManager().getClans());
-            for (Clan clan : modifiedClans) {
+            List<Clan> batch = new ArrayList<>(modifiedClans);
+            for (Clan clan : batch) {
                 setValues(pst, clan);
                 pst.addBatch();
             }
             pst.executeBatch();
 
-            modifiedClans.clear();
+            batch.forEach(modifiedClans::remove);
         } catch (SQLException ex) {
             plugin.getLogger().log(Level.SEVERE, "Error saving modified Clans:", ex);
         }

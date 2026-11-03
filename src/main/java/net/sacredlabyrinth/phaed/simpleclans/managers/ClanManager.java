@@ -28,6 +28,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler;
 import java.util.function.LongConsumer;
 import java.util.logging.Level;
 
@@ -45,7 +46,7 @@ public final class ClanManager {
     private final ConcurrentHashMap<String, Clan> clans = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, ClanPlayer> clanPlayers = new ConcurrentHashMap<>();
     private final Set<UUID> loadedFromDatabase = ConcurrentHashMap.newKeySet();
-    private final HashMap<ClanPlayer, List<Kill>> kills = new HashMap<>();
+    private final Map<ClanPlayer, List<Kill>> kills = new ConcurrentHashMap<>();
 
     /**
      *
@@ -139,12 +140,12 @@ public final class ClanManager {
             return;
         }
         String tag = clan.getTag();
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        Scheduler.runAsync(plugin, () -> {
             Clan fromDb = storage.retrieveOneClan(tag);
             final long resolvedId = fromDb != null && fromDb.getDatabaseId() > 0
                     ? fromDb.getDatabaseId()
                     : clan.getDatabaseId();
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            Scheduler.runGlobal(plugin, () -> {
                 if (resolvedId > 0) {
                     clan.setDatabaseId(resolvedId);
                 }

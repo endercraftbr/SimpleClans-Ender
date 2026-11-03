@@ -16,7 +16,7 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryType;
-import org.bukkit.scheduler.BukkitRunnable;
+import net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,7 +32,7 @@ import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.Con
  *
  */
 public class InventoryController implements Listener {
-	private static final Map<UUID, SCFrame> frames = new HashMap<>();
+	private static final Map<UUID, SCFrame> frames = new java.util.concurrent.ConcurrentHashMap<>();
 
 	@EventHandler(ignoreCancelled = true)
 	public void onClose(InventoryCloseEvent event) {
@@ -91,7 +91,7 @@ public class InventoryController implements Listener {
 		}
 
 		Runnable finalListener = listener;
-		Bukkit.getScheduler().runTask(SimpleClans.getInstance(), () -> {
+		Scheduler.runForEntity(SimpleClans.getInstance(), entity, () -> {
 			ComponentClickEvent componentClickEvent = new ComponentClickEvent(((Player) entity), frame, component);
 			Bukkit.getPluginManager().callEvent(componentClickEvent);
 			if (componentClickEvent.isCancelled()) {
@@ -175,24 +175,20 @@ public class InventoryController implements Listener {
 		SimpleClans plugin = SimpleClans.getInstance();
 		String baseCommand = plugin.getSettingsManager().getString(COMMANDS_CLAN);
 		String finalCommand = String.format("%s %s ", baseCommand, subcommand) + String.join(" ", args);
-		new BukkitRunnable() {
-
-			@Override
-			public void run() {
-				player.performCommand(finalCommand);
-				if (after != null) {
-					after.run();
-				} else if (!update) {
-					player.closeInventory();
-				} else {
-					SCFrame currentFrame = frames.get(player.getUniqueId());
-					if (currentFrame instanceof ConfirmationFrame) {
-						currentFrame = currentFrame.getParent();
-					}
-					InventoryDrawer.open(currentFrame);
+		Scheduler.runForEntity(plugin, player, () -> {
+			player.performCommand(finalCommand);
+			if (after != null) {
+				after.run();
+			} else if (!update) {
+				player.closeInventory();
+			} else {
+				SCFrame currentFrame = frames.get(player.getUniqueId());
+				if (currentFrame instanceof ConfirmationFrame) {
+					currentFrame = currentFrame.getParent();
 				}
+				InventoryDrawer.open(currentFrame);
 			}
-		}.runTask(plugin);
+		});
 	}
 
 	@NotNull

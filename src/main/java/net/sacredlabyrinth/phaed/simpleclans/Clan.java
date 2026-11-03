@@ -1516,7 +1516,7 @@ public class Clan implements Serializable, Comparable<Clan> {
 
         SimpleClans.getInstance().getRequestManager().removeRequest(getTag());
 
-        SimpleClans.getInstance().getServer().getScheduler().scheduleSyncDelayedTask(SimpleClans.getInstance(), () -> {
+        net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler.runGlobalLater(SimpleClans.getInstance(), () -> {
             SimpleClans.getInstance().getClanManager().removeClan(getTag());
             SimpleClans.getInstance().getStorageManager().deleteClan(this);
         }, 1);

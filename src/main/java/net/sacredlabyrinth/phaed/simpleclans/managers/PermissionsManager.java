@@ -7,6 +7,7 @@ import net.milkbowl.vault.permission.Permission;
 import net.sacredlabyrinth.phaed.simpleclans.*;
 import net.sacredlabyrinth.phaed.simpleclans.events.EconomyTransactionEvent;
 import net.sacredlabyrinth.phaed.simpleclans.events.EconomyTransactionEvent.Cause;
+import net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
@@ -21,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 import java.text.MessageFormat;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -42,7 +44,7 @@ public final class PermissionsManager {
     private @Nullable Chat chat;
 
     private final HashMap<String, List<String>> permissions = new HashMap<>();
-    private final HashMap<Player, PermissionAttachment> permAttaches = new HashMap<>();
+    private final Map<Player, PermissionAttachment> permAttaches = new java.util.concurrent.ConcurrentHashMap<>();
 
     public PermissionsManager() {
         plugin = SimpleClans.getInstance();
@@ -378,10 +380,10 @@ public final class PermissionsManager {
             return;
         }
 
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        Scheduler.runAsync(plugin, () -> {
             boolean hasPermission = permission.playerHas((String) null, offline, perm);
             SimpleClans.debug(String.format("Permission %s is %s for %s", perm, hasPermission, offline.getName()));
-            Bukkit.getScheduler().runTask(plugin, () -> callback.accept(hasPermission));
+            Scheduler.runGlobal(plugin, () -> callback.accept(hasPermission));
         });
     }
 

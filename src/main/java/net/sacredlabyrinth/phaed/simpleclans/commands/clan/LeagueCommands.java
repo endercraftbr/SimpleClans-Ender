@@ -145,7 +145,7 @@ public class LeagueCommands extends BaseCommand {
             LeaguePointsRequest request = new LeaguePointsRequest(clanRef, signedPoints, scope, reason, createdBy, operationKey);
             CompletionStage<LeaguePointsResult> stage = hook.points().submit(request);
             int displayPoints = Math.abs(signedPoints);
-            stage.whenComplete((result, error) -> plugin.getServer().getScheduler().runTask(plugin, () -> {
+            stage.whenComplete((result, error) -> net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler.runGlobal(plugin, () -> {
                 if (error != null || result == null) {
                     ChatBlock.sendMessage(sender, RED + lang("league.points.transient", player(sender)));
                     return;

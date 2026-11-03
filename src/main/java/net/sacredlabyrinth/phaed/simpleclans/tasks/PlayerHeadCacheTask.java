@@ -3,20 +3,22 @@ package net.sacredlabyrinth.phaed.simpleclans.tasks;
 import com.cryptomorin.xseries.XMaterial;
 import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.Bukkit;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
-import org.bukkit.scheduler.BukkitRunnable;
+import net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
-public class PlayerHeadCacheTask extends BukkitRunnable {
+public class PlayerHeadCacheTask implements Runnable {
 
     private final SimpleClans plugin;
+    private volatile ScheduledTask task;
 
     public PlayerHeadCacheTask(@NotNull SimpleClans plugin) {
         this.plugin = plugin;
@@ -27,7 +29,7 @@ public class PlayerHeadCacheTask extends BukkitRunnable {
      */
     public void start() {
         int hour = 3600;
-        this.runTaskTimerAsynchronously(plugin, 0, (hour + 60) * 20);
+        task = Scheduler.runAsyncTimer(plugin, this, 0, (hour + 60) * 20);
     }
 
     @Override
@@ -39,7 +41,7 @@ public class PlayerHeadCacheTask extends BukkitRunnable {
         players.sort(Comparator.comparing(ClanPlayer::getName));
 
         for (ClanPlayer player : players) {
-            if (isCancelled()) {
+            if (task != null && task.isCancelled()) {
                 plugin.getLogger().info("Player heads caching task cancelled!");
                 return;
             }

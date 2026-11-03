@@ -26,7 +26,8 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.scheduler.BukkitTask;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler;
 import org.jetbrains.annotations.NotNull;
 import redis.clients.jedis.DefaultJedisClientConfig;
 import redis.clients.jedis.HostAndPort;
@@ -78,8 +79,8 @@ public final class RedisManager implements ProxyManager, Listener {
     private JedisPool jedisPool;
     private JedisPubSub subscriber;
     private Thread subscribeThread;
-    private BukkitTask heartbeatTask;
-    private BukkitTask cacheRefreshTask;
+    private ScheduledTask heartbeatTask;
+    private ScheduledTask cacheRefreshTask;
     private boolean enabled;
     private String serverName = "";
     private String groupId = "";
@@ -123,11 +124,11 @@ public final class RedisManager implements ProxyManager, Listener {
             connect();
             startSubscriber();
             Bukkit.getPluginManager().registerEvents(this, plugin);
-            heartbeatTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            heartbeatTask = Scheduler.runGlobalTimer(plugin, () -> {
                 List<Player> online = new ArrayList<>(Bukkit.getOnlinePlayers());
-                Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> writeOnlineSet(online));
-            }, 0L, HEARTBEAT_TICKS);
-            cacheRefreshTask = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::refreshNetworkOnlineCache, 0L, CACHE_REFRESH_TICKS);
+                Scheduler.runAsync(plugin, () -> writeOnlineSet(online));
+            }, 1L, HEARTBEAT_TICKS);
+            cacheRefreshTask = Scheduler.runAsyncTimer(plugin, this::refreshNetworkOnlineCache, 0L, CACHE_REFRESH_TICKS);
             enabled = true;
             plugin.getLogger().info("Redis sync enabled for server: " + serverName);
         } catch (Exception ex) {
@@ -216,7 +217,7 @@ public final class RedisManager implements ProxyManager, Listener {
             return;
         }
 
-        Bukkit.getScheduler().runTask(plugin, () -> listener.accept(envelope.getData()));
+        Scheduler.runGlobal(plugin, () -> listener.accept(envelope.getData()));
     }
 
     private boolean isServerAllowed(@NotNull String originServer) {
@@ -400,7 +401,7 @@ public final class RedisManager implements ProxyManager, Listener {
             return;
         }
         Player player = event.getPlayer();
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> addOnlinePlayer(player));
+        Scheduler.runAsync(plugin, () -> addOnlinePlayer(player));
     }
 
     @EventHandler
@@ -408,7 +409,7 @@ public final class RedisManager implements ProxyManager, Listener {
         if (!enabled) {
             return;
         }
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> removeOnlinePlayer(event.getPlayer()));
+        Scheduler.runAsync(plugin, () -> removeOnlinePlayer(event.getPlayer()));
     }
 
     private void removeOnlinePlayer(Player player) {

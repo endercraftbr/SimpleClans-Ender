@@ -8,7 +8,7 @@ import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import net.sacredlabyrinth.phaed.simpleclans.utils.NameValidator;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitRunnable;
+import net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,7 +24,7 @@ import static org.bukkit.ChatColor.RED;
  */
 public final class RequestManager {
     private final SimpleClans plugin;
-    private final HashMap<String, Request> requests = new HashMap<>();
+    private final Map<String, Request> requests = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      *
@@ -482,26 +482,22 @@ public final class RequestManager {
      * Starts the task that asks for the votes of all requests
      */
     public void askerTask() {
-        new BukkitRunnable() {
+        Scheduler.runAsyncTimer(plugin, () -> {
+            for (Iterator<Map.Entry<String, Request>> iter = requests.entrySet().iterator(); iter.hasNext(); ) {
+                Request req = iter.next().getValue();
 
-            @Override
-            public void run() {
-                for (Iterator<Map.Entry<String, Request>> iter = requests.entrySet().iterator(); iter.hasNext(); ) {
-                    Request req = iter.next().getValue();
-
-                    if (req == null) {
-                        continue;
-                    }
-
-                    if (req.reachedRequestLimit()) {
-                        iter.remove();
-                    }
-
-                    ask(req);
-                    req.incrementAskCount();
+                if (req == null) {
+                    continue;
                 }
+
+                if (req.reachedRequestLimit()) {
+                    iter.remove();
+                }
+
+                ask(req);
+                req.incrementAskCount();
             }
-        }.runTaskTimerAsynchronously(plugin, 0, plugin.getSettingsManager().getSeconds(REQUEST_FREQUENCY));
+        }, 0, plugin.getSettingsManager().getSeconds(REQUEST_FREQUENCY));
     }
 
     /**
@@ -533,6 +529,6 @@ public final class RequestManager {
             }
         }
 
-        Bukkit.getScheduler().runTask(plugin, () -> Bukkit.getPluginManager().callEvent(new RequestEvent(req)));
+        Scheduler.runGlobal(plugin, () -> Bukkit.getPluginManager().callEvent(new RequestEvent(req)));
     }
 }

@@ -6,7 +6,7 @@ import net.sacredlabyrinth.phaed.simpleclans.chat.ChatHandler;
 import net.sacredlabyrinth.phaed.simpleclans.chat.SCMessage;
 import net.sacredlabyrinth.phaed.simpleclans.events.ChatEvent;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
-import org.bukkit.scheduler.BukkitRunnable;
+import net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler;
 
 import static net.sacredlabyrinth.phaed.simpleclans.chat.SCMessage.Source.*;
 import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField;
@@ -21,31 +21,29 @@ public class SpigotChatHandler implements ChatHandler {
         /*
           TODO: Make it async, change Type to Channel in 3.0
         */
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                ChatEvent event = new ChatEvent(message.getContent(), message.getSender(), message.getReceivers(),
-                        ChatEvent.Type.valueOf(message.getChannel().name()));
+        // global region thread (the main thread on Paper): ChatEvent is a synchronous event
+        Scheduler.runGlobal(plugin, () -> {
+            ChatEvent event = new ChatEvent(message.getContent(), message.getSender(), message.getReceivers(),
+                    ChatEvent.Type.valueOf(message.getChannel().name()));
 
-                getPluginManager().callEvent(event);
-                if (event.isCancelled()) {
-                    return;
-                }
-                message.setContent(stripColorsAndFormatsPerPermission(message.getSender(),event.getMessage()));
-
-                ConfigField configField = ConfigField.valueOf(String.format("%sCHAT_FORMAT",
-                        message.getSource() == DISCORD ? "DISCORD" : message.getChannel()));
-
-                String format = settingsManager.getString(configField);
-                String formattedMessage = chatManager.parseChatFormat(format, message, event.getPlaceholders());
-
-                plugin.getLogger().info(ChatUtils.stripColors(formattedMessage));
-
-                for (ClanPlayer cp : message.getReceivers()) {
-                    ChatBlock.sendMessage(cp, formattedMessage);
-                }
+            getPluginManager().callEvent(event);
+            if (event.isCancelled()) {
+                return;
             }
-        }.runTask(plugin);
+            message.setContent(stripColorsAndFormatsPerPermission(message.getSender(),event.getMessage()));
+
+            ConfigField configField = ConfigField.valueOf(String.format("%sCHAT_FORMAT",
+                    message.getSource() == DISCORD ? "DISCORD" : message.getChannel()));
+
+            String format = settingsManager.getString(configField);
+            String formattedMessage = chatManager.parseChatFormat(format, message, event.getPlaceholders());
+
+            plugin.getLogger().info(ChatUtils.stripColors(formattedMessage));
+
+            for (ClanPlayer cp : message.getReceivers()) {
+                ChatBlock.sendMessage(cp, formattedMessage);
+            }
+        });
     }
 
     private String stripColorsAndFormatsPerPermission(ClanPlayer sender, String message) {

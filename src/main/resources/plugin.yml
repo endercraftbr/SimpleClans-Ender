@@ -12,6 +12,7 @@ loadbefore:
   - GriefPrevention
   - PlotSquared
 api-version: '26.3'
+folia-supported: true
 authors:
   - Phaed
   - RoinujNosde

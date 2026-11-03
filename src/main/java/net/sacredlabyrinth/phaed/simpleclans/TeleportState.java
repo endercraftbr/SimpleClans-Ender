@@ -13,7 +13,7 @@ public class TeleportState {
     private final Location destination;
     private int counter;
     private final String clanName;
-    private boolean processing;
+    private volatile boolean processing;
 
     public TeleportState(Player player, Location destination, String clanName, int counter) {
         this.offlinePlayer = player;

@@ -1,7 +1,7 @@
 package net.sacredlabyrinth.phaed.simpleclans.tasks;
 
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
-import org.bukkit.scheduler.BukkitRunnable;
+import net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler;
 
 import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.PERFORMANCE_SAVE_INTERVAL;
 
@@ -11,7 +11,7 @@ import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.Con
  * @since 2.10.2
  *
  */
-public class SaveDataTask extends BukkitRunnable {
+public class SaveDataTask implements Runnable {
 	SimpleClans plugin = SimpleClans.getInstance();
 
     /**
@@ -19,7 +19,7 @@ public class SaveDataTask extends BukkitRunnable {
      */
 	public void start() {
 		long interval = plugin.getSettingsManager().getMinutes(PERFORMANCE_SAVE_INTERVAL);
-		runTaskTimerAsynchronously(plugin, interval, interval);
+		Scheduler.runAsyncTimer(plugin, this, interval, interval);
 	}
 
 	@Override

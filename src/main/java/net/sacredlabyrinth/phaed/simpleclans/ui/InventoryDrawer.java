@@ -5,6 +5,7 @@ import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.events.FrameOpenEvent;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.utils.WordWrapper;
+import net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -43,13 +44,13 @@ public class InventoryDrawer {
             return;
 	}
 	OPENING.put(uuid, frame);
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        Scheduler.runAsync(plugin, () -> {
 	    Inventory inventory = prepareInventory(frame);
 
             if (!frame.equals(OPENING.get(uuid))) {
                 return;
             }
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            Scheduler.runForEntity(plugin, frame.getViewer(), () -> {
                 frame.getViewer().openInventory(inventory);
                 InventoryController.register(frame);
                 OPENING.remove(uuid);
@@ -125,11 +126,12 @@ public class InventoryDrawer {
     }
 
     private static void runHelpCommand(@NotNull Player player) {
-        Bukkit.getScheduler().runTask(plugin, () -> plugin.getServer().getConsoleSender().sendMessage(lang("gui.not.supported")));
+        plugin.getServer().getConsoleSender().sendMessage(lang("gui.not.supported"));
         SettingsManager settingsManager = plugin.getSettingsManager();
         settingsManager.set(ENABLE_GUI, false);
         String commandClan = settingsManager.getString(COMMANDS_CLAN);
-        player.performCommand(commandClan);
+        // this runs off the player's thread (frames are prepared asynchronously)
+        Scheduler.runForEntity(plugin, player, () -> player.performCommand(commandClan));
     }
 
     private static void checkLorePermission(@NotNull SCFrame frame, @NotNull SCComponent component) {

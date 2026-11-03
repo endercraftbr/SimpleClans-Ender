@@ -236,6 +236,7 @@ public class SimpleClans extends JavaPlugin {
         if (proxyManager instanceof RedisManager) {
             ((RedisManager) proxyManager).shutdown();
         }
+        net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler.cancelAll(this);
         if (settingsManager != null && storageManager != null) {
             if (settingsManager.is(PERFORMANCE_SAVE_PERIODICALLY)) {
                 storageManager.saveModified();

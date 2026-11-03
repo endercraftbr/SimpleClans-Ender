@@ -247,7 +247,8 @@ public class StaffCommands extends BaseCommand {
     public void purge(CommandSender sender, @Name("player") ClanPlayerInput player) {
         Player onlinePlayer = player.getClanPlayer().toPlayer();
         if (onlinePlayer != null && InventoryController.isRegistered(onlinePlayer)) {
-            onlinePlayer.closeInventory();
+            net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler.executeForEntity(plugin, onlinePlayer,
+                    onlinePlayer::closeInventory);
         }
 
         Clan clan = player.getClanPlayer().getClan();

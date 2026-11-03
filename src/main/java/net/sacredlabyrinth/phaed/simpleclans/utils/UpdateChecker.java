@@ -4,7 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
-import org.bukkit.scheduler.BukkitRunnable;
+import net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -37,7 +37,7 @@ public class UpdateChecker {
 	 * 
 	 */
 	public void check() {
-		new BukkitRunnable() {
+		Scheduler.runAsync(plugin, new Runnable() {
 
 			@Override
 			public void run() {
@@ -65,7 +65,7 @@ public class UpdateChecker {
 					plugin.getLogger().log(Level.WARNING, "Error checking the plugin version...");
 				}
 			}
-		}.runTaskAsynchronously(plugin);
+		});
 	}
 
 	public static int compareVersions(@NotNull String a, @NotNull String b) {

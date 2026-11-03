@@ -5,7 +5,7 @@ import net.sacredlabyrinth.phaed.simpleclans.Helper;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitRunnable;
+import net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Map;
@@ -27,19 +27,16 @@ public class Kills extends Sendable {
 
     @Override
     public void send() {
-        plugin.getStorageManager().getKillsPerPlayer(polled, data -> new BukkitRunnable() {
-            @Override
-            public void run() {
-                if (data.isEmpty()) {
-                    ChatBlock.sendMessage(player, ChatColor.RED + lang("nokillsfound", player));
-                    return;
-                }
-                configureAndSendHeader();
-                addLines(data);
-
-                sendBlock();
+        plugin.getStorageManager().getKillsPerPlayer(polled, data -> Scheduler.runForEntity(plugin, player, () -> {
+            if (data.isEmpty()) {
+                ChatBlock.sendMessage(player, ChatColor.RED + lang("nokillsfound", player));
+                return;
             }
-        }.runTask(plugin));
+            configureAndSendHeader();
+            addLines(data);
+
+            sendBlock();
+        }));
     }
 
     private void addLines(Map<String, Integer> data) {

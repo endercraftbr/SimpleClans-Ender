@@ -1,23 +1,24 @@
 package net.sacredlabyrinth.phaed.simpleclans.managers;
 
-import io.papermc.lib.PaperLib;
 import net.sacredlabyrinth.phaed.simpleclans.*;
 import net.sacredlabyrinth.phaed.simpleclans.events.ClanPlayerTeleportEvent;
+import net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler;
 import net.sacredlabyrinth.phaed.simpleclans.utils.VanishUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
@@ -30,7 +31,7 @@ import static org.bukkit.ChatColor.RED;
  */
 public final class TeleportManager {
     private final SimpleClans plugin;
-    private final HashMap<String, TeleportState> waitingPlayers = new HashMap<>();
+    private final Map<String, TeleportState> waitingPlayers = new ConcurrentHashMap<>();
 
     public TeleportManager() {
         plugin = SimpleClans.getInstance();
@@ -80,12 +81,22 @@ public final class TeleportManager {
     }
 
     public void teleportToHome(@NotNull Player player, @NotNull Location destination, @NotNull String clanName) {
-        PaperLib.teleportAsync(player, getSafe(destination), PlayerTeleportEvent.TeleportCause.COMMAND).thenAccept(result -> {
-            if (result) {
-                ChatBlock.sendMessage(player, AQUA + lang("now.at.homebase", player, clanName));
-            } else {
-                plugin.getLogger().log(Level.WARNING, "An error occurred while teleporting a player");
-            }
+        Location target = destination.clone();
+        if (target.getWorld() == null) {
+            return;
+        }
+        // Folia: the destination may belong to another region, so the safe spot is computed on the thread that
+        // owns it, and the teleport itself is started from the player's thread.
+        Scheduler.runAtLocation(plugin, target, () -> {
+            Location safe = getSafe(target);
+            Scheduler.runForEntity(plugin, player, () ->
+                    player.teleportAsync(safe, PlayerTeleportEvent.TeleportCause.COMMAND).thenAccept(result -> {
+                        if (result) {
+                            ChatBlock.sendMessage(player, AQUA + lang("now.at.homebase", player, clanName));
+                        } else {
+                            plugin.getLogger().log(Level.WARNING, "An error occurred while teleporting a player");
+                        }
+                    }));
         });
     }
 
@@ -151,31 +162,43 @@ public final class TeleportManager {
     }
 
     private void startCounter() {
-        plugin.getServer().getScheduler().scheduleSyncRepeatingTask(plugin, () -> {
-            waitingPlayers.values().removeIf(ts -> ts.getPlayer() == null);
-            for (Iterator<TeleportState> iter = waitingPlayers.values().iterator(); iter.hasNext(); ) {
-                TeleportState state = iter.next();
+        // the global tick only dispatches; each countdown step runs on the thread that owns the player
+        Scheduler.runGlobalTimer(plugin, () -> {
+            for (Map.Entry<String, TeleportState> entry : waitingPlayers.entrySet()) {
+                String key = entry.getKey();
+                TeleportState state = entry.getValue();
                 Player player = state.getPlayer();
-                if (state.isProcessing() || player == null) {
+                if (player == null) {
+                    waitingPlayers.remove(key, state);
+                    continue;
+                }
+                if (state.isProcessing()) {
                     continue;
                 }
                 state.setProcessing(true);
-
-                if (!isSameBlock(player.getLocation(), state.getLocation())) {
-                    ChatBlock.sendMessage(player, RED + lang("you.moved.teleport.cancelled", player));
-                    iter.remove();
-                    continue;
+                if (Scheduler.runForEntity(plugin, player, () -> countdown(key, state, player)) == null) {
+                    waitingPlayers.remove(key, state);
                 }
-                if (state.isTeleportTime()) {
-                    teleport(state);
-                    iter.remove();
-                } else {
-                    ChatBlock.sendMessage(player, AQUA + "" + state.getCounter());
-                }
-
-                state.setProcessing(false);
             }
-        }, 0, 20L);
+        }, 1L, 20L);
+    }
+
+    private void countdown(String key, TeleportState state, Player player) {
+        if (waitingPlayers.get(key) != state) {
+            return; // cancelled or replaced by a newer request
+        }
+        if (!isSameBlock(player.getLocation(), state.getLocation())) {
+            ChatBlock.sendMessage(player, RED + lang("you.moved.teleport.cancelled", player));
+            waitingPlayers.remove(key, state);
+            return;
+        }
+        if (state.isTeleportTime()) {
+            waitingPlayers.remove(key, state);
+            teleport(state);
+            return;
+        }
+        ChatBlock.sendMessage(player, AQUA + "" + state.getCounter());
+        state.setProcessing(false);
     }
 
     private void teleport(TeleportState state) {
@@ -196,20 +219,16 @@ public final class TeleportManager {
         teleportToHome(player, loc, state.getClanName());
     }
 
-    @SuppressWarnings("deprecation")
     private void sendTeleportBlocks(Player player, Location loc) {
         int x = loc.getBlockX();
         int z = loc.getBlockZ();
 
         if (plugin.getSettingsManager().is(TELEPORT_BLOCKS)) {
-            player.sendBlockChange(new Location(loc.getWorld(), x + 1, loc.getBlockY() - 1, z + 1),
-                    Material.GLASS, (byte) 0);
-            player.sendBlockChange(new Location(loc.getWorld(), x - 1, loc.getBlockY() - 1, z - 1),
-                    Material.GLASS, (byte) 0);
-            player.sendBlockChange(new Location(loc.getWorld(), x + 1, loc.getBlockY() - 1, z - 1),
-                    Material.GLASS, (byte) 0);
-            player.sendBlockChange(new Location(loc.getWorld(), x - 1, loc.getBlockY() - 1, z + 1),
-                    Material.GLASS, (byte) 0);
+            BlockData glass = Material.GLASS.createBlockData();
+            player.sendBlockChange(new Location(loc.getWorld(), x + 1, loc.getBlockY() - 1, z + 1), glass);
+            player.sendBlockChange(new Location(loc.getWorld(), x - 1, loc.getBlockY() - 1, z - 1), glass);
+            player.sendBlockChange(new Location(loc.getWorld(), x + 1, loc.getBlockY() - 1, z - 1), glass);
+            player.sendBlockChange(new Location(loc.getWorld(), x - 1, loc.getBlockY() - 1, z + 1), glass);
         }
     }
 

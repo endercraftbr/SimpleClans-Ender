@@ -163,7 +163,10 @@ public final class MenuActionExecutor {
         String sender = parts[0].trim().toLowerCase();
         String command = placeholderResolver.resolveForCommand(parts[1].trim(), viewer, context);
         if ("console".equals(sender)) {
-            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
+            // Folia: console commands must be dispatched from the global region thread
+            net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler.runGlobal(
+                    net.sacredlabyrinth.phaed.simpleclans.SimpleClans.getInstance(),
+                    () -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command));
         } else {
             viewer.performCommand(command);
         }

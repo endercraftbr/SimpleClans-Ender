@@ -7,7 +7,7 @@ import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.utils.CurrencyFormat;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
-import org.bukkit.scheduler.BukkitRunnable;
+import net.sacredlabyrinth.phaed.simpleclans.utils.Scheduler;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
 import static net.sacredlabyrinth.phaed.simpleclans.events.ClanBalanceUpdateEvent.Cause;
@@ -19,7 +19,7 @@ import static org.bukkit.ChatColor.AQUA;
  *
  * @author roinujnosde
  */
-public class CollectFeeTask extends BukkitRunnable {
+public class CollectFeeTask implements Runnable {
 	private final SimpleClans plugin;
     
 	public CollectFeeTask() {
@@ -36,7 +36,7 @@ public class CollectFeeTask extends BukkitRunnable {
     	int minute = sm.getInt(TASKS_COLLECT_FEE_MINUTE);
         long delay = Helper.getDelayTo(hour, minute);
         
-        this.runTaskTimer(plugin, delay * 20, 86400 * 20);
+        Scheduler.runGlobalTimer(plugin, this, delay * 20, 86400 * 20);
     }
     
     /**

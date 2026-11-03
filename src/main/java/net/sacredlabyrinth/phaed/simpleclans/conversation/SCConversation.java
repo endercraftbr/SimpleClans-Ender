@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public class SCConversation extends Conversation {
-    private static final Map<UUID, SCConversation> conversations = new HashMap<>();
+    private static final Map<UUID, SCConversation> conversations = new java.util.concurrent.ConcurrentHashMap<>();
 
     public SCConversation(@NotNull Plugin plugin, @NotNull Conversable forWhom, @Nullable Prompt firstPrompt) {
         this(plugin, forWhom, firstPrompt, new HashMap<>(), 10);
