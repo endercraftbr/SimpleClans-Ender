@@ -4,7 +4,7 @@ import com.google.gson.Gson;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class SyncEnvelopeTest {
 
@@ -22,11 +22,11 @@ class SyncEnvelopeTest {
     }
 
     @Test
-    void legacyEnvelopeWithoutGroupIdIsSupported() {
+    void legacyEnvelopeWithoutGroupIdIsRejectedBySyncPolicy() {
         SyncEnvelope envelope = new SyncEnvelope("survival", "payload");
 
         SyncEnvelope restored = gson.fromJson(gson.toJson(envelope), SyncEnvelope.class);
 
-        assertTrue(restored.getGroupId() == null || restored.getGroupId().isEmpty());
+        assertFalse(SyncGroupPolicy.accepts("survival", restored.getGroupId()));
     }
 }

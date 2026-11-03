@@ -330,13 +330,22 @@ public class ClanCommands extends BaseCommand {
     @CommandPermission("simpleclans.leader.ally")
     @Description("{@@command.description.ally.remove}")
     @CommandCompletion("@allied_clans")
-    public void removeAlly(Player player, Clan issuerClan, @Conditions("different|allied_clan") @Name("clan") ClanInput ally) {
-        Clan allyInput = ally.getClan();
-        issuerClan.removeAlly(allyInput);
-        allyInput.addBb(player.getName(), lang("has.broken.the.alliance", issuerClan.getName(),
-                allyInput.getName()), false);
-        issuerClan.addBb(player.getName(), lang("has.broken.the.alliance", player.getName(),
-                allyInput.getName()));
+    public void removeAlly(Player player, Clan issuerClan, @Name("clan") String allyTag) {
+        String cleanTag = Helper.cleanTag(allyTag);
+        if (!issuerClan.isAlly(cleanTag) && !issuerClan.isAlly(allyTag)) {
+            ChatBlock.sendMessage(player, RED + lang("your.clans.are.not.allies", player));
+            return;
+        }
+        Clan allyClan = cm.getClan(cleanTag);
+        issuerClan.removeAlly(cleanTag);
+        if (allyClan != null) {
+            allyClan.addBb(player.getName(), lang("has.broken.the.alliance", issuerClan.getName(),
+                    allyClan.getName()), false);
+            issuerClan.addBb(player.getName(), lang("has.broken.the.alliance", player.getName(),
+                    allyClan.getName()));
+        } else {
+            issuerClan.addBb(player.getName(), lang("has.broken.the.alliance", player.getName(), cleanTag));
+        }
     }
 
     @Subcommand("%kick")

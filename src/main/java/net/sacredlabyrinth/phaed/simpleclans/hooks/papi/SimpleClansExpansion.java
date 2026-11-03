@@ -120,21 +120,24 @@ public class SimpleClansExpansion extends PlaceholderExpansion implements Relati
         if (player != null) {
             cp = clanManager.getAnyClanPlayer(player.getUniqueId());
         }
-        if (cp == null) {
-            return "";
-        }
-        Clan clan = cp.getClan();
+        Clan clan = cp != null ? cp.getClan() : null;
+
         Matcher matcher = TOP_CLANS_PATTERN.matcher(params);
         if (matcher.find()) {
             int position = Integer.parseInt(matcher.group("position"));
             clan = getFromPosition(clanManager.getClans(), position, clanManager::sortClansByKDR);
             params = params.replace(matcher.group("strip"), "");
+            return getValue(player, null, clan, params);
         }
         matcher = TOP_PLAYERS_PATTERN.matcher(params);
         if (matcher.find()) {
             int position = Integer.parseInt(matcher.group("position"));
             cp = getFromPosition(clanManager.getAllClanPlayers(), position, clanManager::sortClanPlayersByKDR);
             params = params.replace(matcher.group("strip"), "");
+            return getValue(player, cp, null, params);
+        }
+        if (cp == null) {
+            return "";
         }
         return getValue(player, cp, clan, params);
     }

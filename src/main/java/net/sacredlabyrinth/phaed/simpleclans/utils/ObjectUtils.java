@@ -48,6 +48,10 @@ public final class ObjectUtils {
         if (isPrimitive(field)) {
             return;
         }
+        // Membership is authoritative via ClanPlayer sync, not UpdateClan payloads.
+        if ("members".equals(field.getName())) {
+            return;
+        }
         if (originValue instanceof Collection) {
             Collection<?> destColl = (Collection<?>) destValue;
             destColl.clear();

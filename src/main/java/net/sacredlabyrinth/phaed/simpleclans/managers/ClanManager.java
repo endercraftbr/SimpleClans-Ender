@@ -44,6 +44,7 @@ public final class ClanManager {
     private final SimpleClans plugin;
     private final ConcurrentHashMap<String, Clan> clans = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, ClanPlayer> clanPlayers = new ConcurrentHashMap<>();
+    private final Set<UUID> loadedFromDatabase = ConcurrentHashMap.newKeySet();
     private final HashMap<ClanPlayer, List<Kill>> kills = new HashMap<>();
 
     /**
@@ -209,6 +210,18 @@ public final class ClanManager {
     }
 
     /**
+     * Delete a player data from memory and from every clan member list.
+     */
+    public void forgetClanPlayer(UUID playerUniqueId) {
+        for (Clan clan : getClans()) {
+            if (clan.isMember(playerUniqueId)) {
+                clan.removeMember(playerUniqueId);
+            }
+        }
+        deleteClanPlayerFromMemory(playerUniqueId);
+    }
+
+    /**
      * Delete a player data from memory
      */
     public void deleteClanPlayerFromMemory(UUID playerUniqueId) {
@@ -216,10 +229,186 @@ public final class ClanManager {
     }
 
     /**
+     * Collapses same-name records loaded from the database so a ghost ficha cannot keep a clan slot.
+     */
+    public void dedupeLoadedPlayers(@NotNull StorageManager storage) {
+        List<ClanPlayer> snapshot = getAllClanPlayers();
+        for (ClanPlayer ghost : ClanPlayerDuplicates.ghostNamedRecords(snapshot)) {
+            if (clanPlayers.containsKey(ghost.getUniqueId())) {
+                retireDuplicate(ghost, null, storage);
+            }
+        }
+
+        Map<String, List<ClanPlayer>> byName = new HashMap<>();
+        for (ClanPlayer cp : getAllClanPlayers()) {
+            if (cp.getName() == null || cp.getName().isEmpty()) {
+                continue;
+            }
+            byName.computeIfAbsent(cp.getName().toLowerCase(Locale.ROOT), key -> new ArrayList<>()).add(cp);
+        }
+        for (List<ClanPlayer> group : byName.values()) {
+            if (group.size() < 2) {
+                continue;
+            }
+            ClanPlayer canonical = ClanPlayerDuplicates.chooseCanonical(group, null);
+            if (canonical == null) {
+                continue;
+            }
+            for (ClanPlayer duplicate : ClanPlayerDuplicates.toRetire(group, null)) {
+                ClanPlayerDuplicates.mergeStats(canonical, duplicate);
+                retireDuplicate(duplicate, canonical, storage);
+            }
+            ensureMemberOfOwnClan(canonical, storage);
+            storage.updateClanPlayer(canonical);
+        }
+    }
+
+    /**
+     * Binds the joining session UUID as the only record for that name.
+     * A brand-new UUID inherits the clan of an offline-name ficha. An existing UUID keeps its own clan.
+     */
+    public @NotNull ClanPlayer adoptOnlineIdentity(@NotNull Player player) {
+        UUID uuid = player.getUniqueId();
+        boolean existed = clanPlayers.containsKey(uuid);
+        ClanPlayer canonical = existed ? clanPlayers.get(uuid) : new ClanPlayer(uuid);
+        canonical.setName(player.getName());
+
+        List<ClanPlayer> sameName = new ArrayList<>();
+        sameName.add(canonical);
+        UUID offline = ClanPlayerDuplicates.offlineUuid(player.getName());
+        for (ClanPlayer other : getAllClanPlayers()) {
+            if (other.getUniqueId() == null || uuid.equals(other.getUniqueId())) {
+                continue;
+            }
+            boolean sameDisplayName = other.getName() != null && other.getName().equalsIgnoreCase(player.getName());
+            boolean offlineOfThisName = offline.equals(other.getUniqueId());
+            boolean renamedToThisUuid = other.getName() != null && other.getName().equalsIgnoreCase(uuid.toString());
+            if (sameDisplayName || offlineOfThisName || renamedToThisUuid) {
+                sameName.add(other);
+            }
+        }
+
+        boolean persisted = loadedFromDatabase.contains(uuid);
+        Clan inherited = !persisted && canonical.getClan() == null ? clanToInherit(player.getName(), sameName) : null;
+        for (ClanPlayer duplicate : ClanPlayerDuplicates.toRetire(sameName, uuid)) {
+            ClanPlayerDuplicates.mergeStats(canonical, duplicate);
+            if (canonical.getClan() != null && canonical.getClan().equals(duplicate.getClan()) && duplicate.isLeader()) {
+                canonical.setLeader(true);
+            }
+            retireDuplicate(duplicate, canonical, plugin.getStorageManager());
+        }
+
+        if (!existed) {
+            importClanPlayer(canonical);
+            plugin.getStorageManager().insertClanPlayer(canonical);
+        } else {
+            plugin.getStorageManager().updateClanPlayer(canonical);
+        }
+        if (inherited != null && canonical.getClan() == null) {
+            inherited.addPlayerToClan(canonical);
+        } else {
+            ensureMemberOfOwnClan(canonical, plugin.getStorageManager());
+        }
+        return canonical;
+    }
+
+    public @Nullable ClanPlayer resolveNamedPlayer(@NotNull String playerName, @Nullable Clan preferClan) {
+        return ClanPlayerDuplicates.selectForCommand(getClanPlayersByName(playerName), preferClan);
+    }
+
+    public @NotNull List<ClanPlayer> getClanPlayersByName(@NotNull String playerName) {
+        List<ClanPlayer> matches = new ArrayList<>();
+        for (ClanPlayer cp : getAllClanPlayers()) {
+            if (cp.getName() != null && cp.getName().equalsIgnoreCase(playerName)) {
+                matches.add(cp);
+            }
+        }
+        return matches;
+    }
+
+    private @Nullable Clan clanToInherit(@NotNull String name, @NotNull List<ClanPlayer> sameName) {
+        UUID offline = ClanPlayerDuplicates.offlineUuid(name);
+        Clan fallback = null;
+        long fallbackSeen = Long.MIN_VALUE;
+        for (ClanPlayer cp : sameName) {
+            if (cp.getClan() == null) {
+                continue;
+            }
+            if (offline.equals(cp.getUniqueId())) {
+                return cp.getClan();
+            }
+            if (cp.getLastSeen() >= fallbackSeen) {
+                fallback = cp.getClan();
+                fallbackSeen = cp.getLastSeen();
+            }
+        }
+        return fallback;
+    }
+
+    private void ensureMemberOfOwnClan(@NotNull ClanPlayer canonical, @NotNull StorageManager storage) {
+        Clan clan = canonical.getClan();
+        if (clan != null && !clan.isMember(canonical.getUniqueId())) {
+            clan.importMember(canonical);
+            storage.updateClan(clan, false);
+        }
+    }
+
+    private void retireDuplicate(@NotNull ClanPlayer duplicate, @Nullable ClanPlayer canonical,
+                                 @NotNull StorageManager storage) {
+        UUID uuid = duplicate.getUniqueId();
+        if (uuid == null) {
+            return;
+        }
+        plugin.getLogger().warning(String.format("Retired duplicate clan player %s (%s)%s",
+                duplicate.getName(), uuid,
+                canonical == null ? "" : ", kept " + canonical.getUniqueId()));
+        for (Clan clan : getClans()) {
+            if (!clan.isMember(uuid)) {
+                continue;
+            }
+            if (duplicate.isLeader() && clan.getLeaders().size() == 1) {
+                for (ClanPlayer other : clan.getNonLeaders()) {
+                    if (!uuid.equals(other.getUniqueId())) {
+                        other.setLeader(true);
+                        other.setTrusted(true);
+                        storage.updateClanPlayer(other);
+                        break;
+                    }
+                }
+            }
+            clan.removeMember(uuid);
+            storage.updateClan(clan, false);
+        }
+        plugin.getPermissionsManager().removeClanPlayerPermissions(duplicate);
+        plugin.getPermissionsManager().removeClanPermissions(duplicate);
+        duplicate.setClan(null);
+        deleteClanPlayerFromMemory(uuid);
+        storage.deleteClanPlayer(duplicate);
+    }
+
+    /**
      * Remove a clan from memory
      */
     public void removeClan(String tag) {
         clans.remove(tag);
+    }
+
+    /**
+     * Remove ally, rival, and war links pointing at a disbanded or purged clan.
+     */
+    public void clearClanRelations(String tag) {
+        String cleanTag = Helper.cleanTag(tag);
+        for (Clan clan : getClans()) {
+            if (cleanTag.equals(clan.getTag())) {
+                continue;
+            }
+            boolean changed = clan.removeAllyTag(cleanTag)
+                    || clan.removeRivalTag(cleanTag)
+                    || clan.removeWarringClanTag(cleanTag);
+            if (changed) {
+                plugin.getStorageManager().updateClan(clan, false);
+            }
+        }
     }
 
     /**
@@ -362,12 +551,11 @@ public final class ClanManager {
     @SuppressWarnings("deprecation")
     @Nullable
     public ClanPlayer getAnyClanPlayer(String playerName) {
-        for (ClanPlayer cp : getAllClanPlayers()) {
-            if (cp.getName().equalsIgnoreCase(playerName)) {
-                return cp;
-            }
-        }
-        return null;
+        return ClanPlayerDuplicates.chooseCanonical(getClanPlayersByName(playerName), null);
+    }
+
+    public void rememberLoadedPlayer(@NotNull UUID uuid) {
+        loadedFromDatabase.add(uuid);
     }
 
     /**
@@ -393,16 +581,14 @@ public final class ClanManager {
         }
 
         ClanPlayer cp = new ClanPlayer(uuid);
-
-        for (ClanPlayer other : getAllClanPlayers()) {
-            if (other.getName().equals(cp.getName())) {
-                if (plugin.getSettingsManager().is(DEBUG)) {
-                    plugin.getLogger().log(Level.WARNING, String.format(
-                            "There already is a ClanPlayer with the name %s, reusing UUID %s",
-                            cp.getName(), other.getUniqueId()), new Exception());
-                }
-                return other;
+        ClanPlayer sameName = cp.getName() == null ? null : getAnyClanPlayer(cp.getName());
+        if (sameName != null && !uuid.equals(sameName.getUniqueId())) {
+            if (plugin.getSettingsManager().is(DEBUG)) {
+                plugin.getLogger().warning(String.format(
+                        "ClanPlayer %s already exists as %s; not creating %s until login adoption",
+                        cp.getName(), sameName.getUniqueId(), uuid));
             }
+            return sameName;
         }
 
         plugin.getStorageManager().insertClanPlayer(cp);
@@ -413,6 +599,10 @@ public final class ClanManager {
     @SuppressWarnings("deprecation")
     @NotNull
     public ClanPlayer getCreateClanPlayer(String playerName) {
+        ClanPlayer existing = getAnyClanPlayer(playerName);
+        if (existing != null) {
+            return existing;
+        }
         return getCreateClanPlayer(Bukkit.getOfflinePlayer(playerName).getUniqueId());
     }
 

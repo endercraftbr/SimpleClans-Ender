@@ -3,6 +3,7 @@ package net.sacredlabyrinth.phaed.simpleclans;
 import net.sacredlabyrinth.phaed.simpleclans.hooks.papi.Placeholder;
 import net.sacredlabyrinth.phaed.simpleclans.managers.ProtectionManager.Action;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
+import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import net.sacredlabyrinth.phaed.simpleclans.utils.DateFormat;
 import net.sacredlabyrinth.phaed.simpleclans.utils.VanishUtils;
 import org.bukkit.Bukkit;
@@ -813,7 +814,6 @@ public class ClanPlayer implements Serializable, Comparable<ClanPlayer> {
         return false;
     }
 
-    @Placeholder("rank_displayname")
     public String getRankDisplayName() {
         if (clan != null) {
             Rank r = clan.getRank(getRankId());
@@ -822,6 +822,15 @@ public class ClanPlayer implements Serializable, Comparable<ClanPlayer> {
             }
         }
         return "";
+    }
+
+    /**
+     * Rank display name ready to be shown by other plugins: colors converted to legacy codes and
+     * malformed MiniMessage tags (a player configuration mistake) stripped.
+     */
+    @Placeholder("rank_displayname")
+    public @NotNull String getFormattedRankDisplayName() {
+        return ChatUtils.parseColorsSafe(getRankDisplayName());
     }
 
     @Placeholder("has_rank")
