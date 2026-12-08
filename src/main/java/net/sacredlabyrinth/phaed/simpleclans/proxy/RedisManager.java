@@ -206,8 +206,8 @@ public final class RedisManager implements ProxyManager, Listener {
             debug(String.format("Server not allowed: %s", envelope.getServer()));
             return;
         }
-        if (channelName(CHAT).equals(channel) && !isSameGroup(envelope)) {
-            debug(String.format("Chat group not allowed: %s", envelope.getGroupId()));
+        if (!isSameGroup(envelope)) {
+            debug(String.format("Sync group not allowed: %s", envelope.getGroupId()));
             return;
         }
 
@@ -228,14 +228,7 @@ public final class RedisManager implements ProxyManager, Listener {
     }
 
     private boolean isSameGroup(@NotNull SyncEnvelope envelope) {
-        String originGroupId = envelope.getGroupId();
-        if (originGroupId == null || originGroupId.isEmpty()) {
-            return true;
-        }
-        if (groupId.isEmpty()) {
-            return true;
-        }
-        return groupId.equals(originGroupId);
+        return SyncGroupPolicy.accepts(groupId, envelope.getGroupId());
     }
 
     private void publish(String channelSuffix, String data) {

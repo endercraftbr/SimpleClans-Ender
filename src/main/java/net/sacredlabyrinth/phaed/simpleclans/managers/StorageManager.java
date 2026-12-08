@@ -47,6 +47,7 @@ public final class StorageManager {
     private final HashMap<String, ChatBlock> chatBlocks = new HashMap<>();
     private final Set<Clan> modifiedClans = new HashSet<>();
     private final Set<ClanPlayer> modifiedClanPlayers = new HashSet<>();
+    private final List<Clan> clansPendingNameUpdate = new ArrayList<>();
 
     /**
      *
@@ -281,10 +282,26 @@ public final class StorageManager {
                 tm.importMember(cp);
             }
             plugin.getClanManager().importClanPlayer(cp);
+            if (cp.getUniqueId() != null) {
+                plugin.getClanManager().rememberLoadedPlayer(cp.getUniqueId());
+            }
         }
+
+        plugin.getClanManager().dedupeLoadedPlayers(this);
 
         if (!cps.isEmpty()) {
         	plugin.getLogger().info(MessageFormat.format(lang("clan.players"), cps.size()));
+        }
+
+        for (Clan clan : clansPendingNameUpdate) {
+            updateClan(clan, false, true);
+        }
+        clansPendingNameUpdate.clear();
+
+        for (Clan clan : clans) {
+            if (clan.validateAlliesAndRivals()) {
+                updateClan(clan, false);
+            }
         }
     }
 
@@ -343,6 +360,7 @@ public final class StorageManager {
 
         for (Clan clan : purge) {
         	plugin.getLogger().info(lang("purging.clan", clan.getName()));
+            plugin.getClanManager().clearClanRelations(clan.getTag());
             for (ClanPlayer member : clan.getMembers()) {
                 clan.removePlayerFromClan(member.getUniqueId());
             }
@@ -448,9 +466,7 @@ public final class StorageManager {
             }
         }
 
-        for (Clan clan : clansNeedingNameUpdate) {
-            updateClan(clan, false);
-        }
+        clansPendingNameUpdate.addAll(clansNeedingNameUpdate);
 
         return out;
     }
@@ -529,7 +545,7 @@ public final class StorageManager {
         }
 
         for (Clan clan : clansNeedingNameUpdate) {
-            updateClan(clan, false);
+            updateClan(clan, false, false);
         }
 
         return out;
@@ -816,10 +832,23 @@ public final class StorageManager {
      * @param updateLastUsed should the clan's last used time be updated as well?
      */
     public void updateClan(Clan clan, boolean updateLastUsed) {
+        updateClan(clan, updateLastUsed, true);
+    }
+
+    /**
+     * Update a clan to the database
+     *
+     * @param clan clan to update
+     * @param updateLastUsed should the clan's last used time be updated as well?
+     * @param sendProxy whether to broadcast the update to other servers
+     */
+    public void updateClan(Clan clan, boolean updateLastUsed, boolean sendProxy) {
         if (updateLastUsed) {
             clan.updateLastUsed();
         }
-        plugin.getProxyManager().sendUpdate(clan);
+        if (sendProxy) {
+            plugin.getProxyManager().sendUpdate(clan);
+        }
         if (plugin.getSettingsManager().is(PERFORMANCE_SAVE_PERIODICALLY)) {
             modifiedClans.add(clan);
             return;

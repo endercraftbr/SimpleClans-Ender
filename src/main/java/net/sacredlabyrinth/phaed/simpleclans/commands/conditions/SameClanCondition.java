@@ -2,6 +2,7 @@ package net.sacredlabyrinth.phaed.simpleclans.commands.conditions;
 
 import co.aikar.commands.*;
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
+import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.commands.ClanPlayerInput;
 import org.jetbrains.annotations.NotNull;
@@ -25,10 +26,17 @@ public class SameClanCondition extends AbstractParameterCondition<ClanPlayerInpu
                                   ClanPlayerInput value) throws InvalidCommandArgument {
         BukkitCommandIssuer issuer = context.getIssuer();
         Clan clan = Conditions.assertClanMember(clanManager, issuer);
-        if (value == null || value.getClanPlayer().getClan() == null ||
-                !value.getClanPlayer().getClan().equals(clan)) {
+        if (value == null || value.getClanPlayer() == null || !isSameClan(clan, value)) {
             throw new ConditionFailedException(lang("the.player.is.not.a.member.of.your.clan", issuer));
         }
+    }
+
+    private static boolean isSameClan(Clan clan, ClanPlayerInput value) {
+        ClanPlayer cp = value.getClanPlayer();
+        if (cp.getUniqueId() != null && clan.isMember(cp.getUniqueId())) {
+            return true;
+        }
+        return cp.getClan() != null && cp.getClan().equals(clan);
     }
 
     @Override

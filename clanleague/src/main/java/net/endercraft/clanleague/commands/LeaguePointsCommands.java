@@ -20,7 +20,7 @@ import net.endercraft.clanleague.api.LeaguePointsStatus;
 import net.endercraft.clanleague.api.LeagueScope;
 import net.endercraft.clanleague.util.LeagueAppliedPeriods;
 import net.endercraft.clanleague.util.LeagueMessages;
-import org.bukkit.Bukkit;
+import net.endercraft.clanleague.util.LeagueScheduler;
 import org.bukkit.command.CommandSender;
 
 import java.util.UUID;
@@ -85,7 +85,7 @@ public class LeaguePointsCommands extends BaseCommand {
         pointsService.submit(request).whenComplete(new java.util.function.BiConsumer<LeaguePointsResult, Throwable>() {
             @Override
             public void accept(LeaguePointsResult result, Throwable error) {
-                Bukkit.getScheduler().runTask(plugin, new Runnable() {
+                LeagueScheduler.runSync(plugin, new Runnable() {
                     @Override
                     public void run() {
                         reply(sender, tag, signedPoints, scope, result, error);

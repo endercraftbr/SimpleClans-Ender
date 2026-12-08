@@ -91,9 +91,8 @@ public class SCPlayerListener extends SCListener {
         if (isBlacklistedWorld(player)) {
             return;
         }
-        ClanPlayer cp = plugin.getClanManager().getCreateClanPlayer(player.getUniqueId());
+        ClanPlayer cp = plugin.getClanManager().adoptOnlineIdentity(player);
 
-        updatePlayerName(player);
         plugin.getClanManager().updateLastSeen(player);
         plugin.getClanManager().updateDisplayName(player);
 
@@ -236,29 +235,6 @@ public class SCPlayerListener extends SCListener {
         }
         proxyManager.markNetworkSession(uuid);
         return true;
-    }
-
-    private void updatePlayerName(@NotNull final Player player) {
-        final ClanPlayer cp = plugin.getClanManager().getAnyClanPlayer(player.getUniqueId());
-
-        ClanPlayer duplicate = null;
-        for (ClanPlayer other : plugin.getClanManager().getAllClanPlayers()) {
-            if (other.getName().equals(player.getName()) && !other.getUniqueId().equals(player.getUniqueId())) {
-                duplicate = other;
-                break;
-            }
-        }
-
-        if (duplicate != null) {
-            plugin.getLogger().warning(String.format("Found duplicate for %s, UUIDs: %s, %s", player.getName(),
-                    player.getUniqueId(), duplicate.getUniqueId()));
-            duplicate.setName(duplicate.getUniqueId().toString());
-            plugin.getStorageManager().updatePlayerName(duplicate);
-        }
-        if (cp != null) {
-            cp.setName(player.getName());
-            plugin.getStorageManager().updatePlayerName(cp);
-        }
     }
 
 }

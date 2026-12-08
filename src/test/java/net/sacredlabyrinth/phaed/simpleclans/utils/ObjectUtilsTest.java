@@ -5,6 +5,8 @@ import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -37,5 +39,18 @@ public class ObjectUtilsTest {
     @Test
     public void updateFieldsDifferentType() {
         assertThrows(IllegalArgumentException.class, () -> ObjectUtils.updateFields(clanOrigin, cpOrigin));
+    }
+
+    @Test
+    public void updateFieldsPreservesMembers() throws IllegalAccessException {
+        ClanPlayer member = new ClanPlayer();
+        member.setUniqueId(UUID.randomUUID());
+        member.setName("Member");
+        clanDest.importMember(member);
+
+        ObjectUtils.updateFields(clanOrigin, clanDest);
+
+        assertEquals(1, clanDest.getSize());
+        assertEquals(member, clanDest.getMembers().get(0));
     }
 }

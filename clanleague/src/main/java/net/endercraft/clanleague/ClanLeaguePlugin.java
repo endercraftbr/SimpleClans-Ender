@@ -20,12 +20,13 @@ import org.bukkit.Bukkit;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.ZoneId;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 public final class ClanLeaguePlugin extends JavaPlugin {
@@ -49,7 +50,7 @@ public final class ClanLeaguePlugin extends JavaPlugin {
     @Nullable
     private LeagueRedisBus redisBus;
     @Nullable
-    private BukkitTask maintenanceTask;
+    private ScheduledExecutorService maintenanceTask;
     @Nullable
     private PaperCommandManager commandManager;
     private LeagueSettings settings;
@@ -243,12 +244,25 @@ public final class ClanLeaguePlugin extends JavaPlugin {
         if (manager == null) {
             return;
         }
-        maintenanceTask = Bukkit.getScheduler().runTaskTimerAsynchronously(this, new Runnable() {
+        final LeagueManager leagueManager = manager;
+        maintenanceTask = Executors.newSingleThreadScheduledExecutor(new java.util.concurrent.ThreadFactory() {
+            @Override
+            public Thread newThread(Runnable runnable) {
+                Thread thread = new Thread(runnable, "ClanLeague-Maintenance");
+                thread.setDaemon(true);
+                return thread;
+            }
+        });
+        maintenanceTask.scheduleWithFixedDelay(new Runnable() {
             @Override
             public void run() {
-                manager.promoteScheduledSeasons();
+                try {
+                    leagueManager.promoteScheduledSeasons();
+                } catch (RuntimeException ex) {
+                    getLogger().log(Level.SEVERE, "League maintenance failed", ex);
+                }
             }
-        }, 20L * 60L, 20L * 60L * 3L);
+        }, 60L, 180L, TimeUnit.SECONDS);
     }
 
     private void startRedisIfEnabled() {
@@ -292,7 +306,7 @@ public final class ClanLeaguePlugin extends JavaPlugin {
     void shutdown() {
         available = false;
         if (maintenanceTask != null) {
-            maintenanceTask.cancel();
+            maintenanceTask.shutdownNow();
             maintenanceTask = null;
         }
         unregisterServices();

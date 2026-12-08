@@ -15,7 +15,7 @@ public class DeleteClanPlayer extends MessageListener {
     @Override
     public void accept(String payload) {
         UUID uuid = UUID.fromString(payload);
-        getClanManager().deleteClanPlayerFromMemory(uuid);
+        getClanManager().forgetClanPlayer(uuid);
         debug(String.format("Deleted cp %s", uuid));
     }
 

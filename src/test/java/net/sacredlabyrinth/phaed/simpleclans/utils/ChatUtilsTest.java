@@ -71,10 +71,31 @@ public class ChatUtilsTest {
     }
 
     @Test
+    void parseColorsSafeStripsMalformedGradient() {
+        // missing ':' between the two colors
+        assertEquals("Moderador", ChatUtils.parseColorsSafe("<gradient:#000000#FFFFFF>Moderador</gradient>"));
+    }
+
+    @Test
+    void parseColorsSafeStripsUnknownTags() {
+        assertEquals("Lider", ChatUtils.parseColorsSafe("<foo>Lider</foo>"));
+    }
+
+    @Test
+    void parseColorsSafeKeepsValidFormatting() {
+        assertEquals(ChatUtils.parseColors("<gradient:red:blue>Lider"),
+                ChatUtils.parseColorsSafe("<gradient:red:blue>Lider"));
+        assertEquals("§cLider", ChatUtils.parseColorsSafe("&cLider"));
+        assertEquals("plain", ChatUtils.parseColorsSafe("plain"));
+    }
+
+    @Test
     void isValidMiniMessage() {
         assertTrue(ChatUtils.isValidMiniMessage("plain text"));
         assertTrue(ChatUtils.isValidMiniMessage("<red>Valid"));
         assertFalse(ChatUtils.isValidMiniMessage("<foo>Invalid"));
+        assertFalse(ChatUtils.isValidMiniMessage("<gradient:#000000#FFFFFF>Invalid</gradient>"));
+        assertTrue(ChatUtils.isValidMiniMessage("<gradient:#000000:#FFFFFF>Valid</gradient>"));
     }
 
     @Test

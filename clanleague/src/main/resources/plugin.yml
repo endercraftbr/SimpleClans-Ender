@@ -2,6 +2,7 @@ name: ClanLeague
 main: net.endercraft.clanleague.ClanLeaguePlugin
 version: '${project.version}'
 api-version: '1.13'
+folia-supported: true
 commands:
   clanleague:
     description: Clan league administration

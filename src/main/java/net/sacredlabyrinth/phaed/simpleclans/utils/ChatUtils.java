@@ -79,6 +79,17 @@ public class ChatUtils {
         return ChatColor.translateAlternateColorCodes('&', text);
     }
 
+    /**
+     * Like {@link #parseColors(String)}, but for player-written text that may hold broken MiniMessage
+     * (e.g. {@code <gradient:#000000#FFFFFF>}). Invalid tags are removed instead of being left as raw text.
+     */
+    public static String parseColorsSafe(@NotNull String text) {
+        if (!isValidMiniMessage(text)) {
+            text = MINI_MESSAGE_TAG_PATTERN.matcher(text).replaceAll("");
+        }
+        return parseColors(text);
+    }
+
     public static String stripColors(String text) {
         return stripLegacyColors(parseColors(text));
     }
@@ -96,8 +107,9 @@ public class ChatUtils {
             return true;
         }
         try {
-            MINI_MESSAGE.deserialize(text);
-            return !containsMiniMessage(MINI_MESSAGE.stripTags(text));
+            // Tags with known names but invalid arguments (e.g. <gradient:#000000#FFFFFF>) are not parsed
+            // and survive deserialization as raw text, so check the result instead of the input.
+            return !containsMiniMessage(deserializeMiniMessage(text));
         } catch (Exception ignored) {
             return false;
         }

@@ -475,13 +475,11 @@ public class Clan implements Serializable, Comparable<Clan> {
         allies.add(tag);
     }
 
-    private boolean removeAlly(String ally) {
-        if (!allies.contains(ally)) {
-            return false;
+    public boolean removeAllyTag(String ally) {
+        if (allies.remove(ally)) {
+            return true;
         }
-
-        allies.remove(ally);
-        return true;
+        return allies.remove(Helper.cleanTag(ally));
     }
 
     /**
@@ -574,9 +572,11 @@ public class Clan implements Serializable, Comparable<Clan> {
      * (used internally)
      */
     public void importMember(ClanPlayer cp) {
-        if (!members.contains(cp)) {
-            members.add(cp);
+        if (cp == null || cp.getUniqueId() == null) {
+            return;
         }
+        members.removeIf(existing -> cp.getUniqueId().equals(existing.getUniqueId()));
+        members.add(cp);
     }
 
     /**
@@ -608,8 +608,11 @@ public class Clan implements Serializable, Comparable<Clan> {
         rivals.add(tag);
     }
 
-    private boolean removeRival(String rival) {
-        return rivals.remove(rival);
+    public boolean removeRivalTag(String rival) {
+        if (rivals.remove(rival)) {
+            return true;
+        }
+        return rivals.remove(Helper.cleanTag(rival));
     }
 
     /**
@@ -860,6 +863,20 @@ public class Clan implements Serializable, Comparable<Clan> {
     @Placeholder(value = "leader_size", resolver = "list_size")
     public List<ClanPlayer> getLeaders() {
         return members.stream().filter(ClanPlayer::isLeader).collect(Collectors.toList());
+    }
+
+    /**
+     * Returns the name of the first leader in the clan.
+     *
+     * @return the first leader's name, or an empty string if there are no leaders
+     */
+    @Placeholder("leader_name")
+    public String getFirstLeaderName() {
+        List<ClanPlayer> leaders = getLeaders();
+        if (leaders.isEmpty()) {
+            return "";
+        }
+        return leaders.get(0).getName();
     }
 
     /**
@@ -1161,10 +1178,10 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Add an ally to a clan, and the clan to the ally
      */
     public void addAlly(Clan ally) {
-        removeRival(ally.getTag());
+        removeRivalTag(ally.getTag());
         addAlly(ally.getTag());
 
-        ally.removeRival(getTag());
+        ally.removeRivalTag(getTag());
         ally.addAlly(getTag());
 
         SimpleClans.getInstance().getStorageManager().updateClan(this);
@@ -1177,21 +1194,34 @@ public class Clan implements Serializable, Comparable<Clan> {
      */
     public void removeAlly(Clan ally) {
         removeAlly(ally.getTag());
-        ally.removeAlly(getTag());
+    }
 
+    /**
+     * Remove an ally by tag. Works even when the other clan no longer exists.
+     */
+    public void removeAlly(String tag) {
+        if (!removeAllyTag(tag)) {
+            return;
+        }
+
+        String cleanTag = Helper.cleanTag(tag);
+        Clan other = SimpleClans.getInstance().getClanManager().getClan(cleanTag);
+        if (other != null) {
+            other.removeAllyTag(getTag());
+            SimpleClans.getInstance().getStorageManager().updateClan(other);
+            Bukkit.getPluginManager().callEvent(new AllyClanRemoveEvent(this, other));
+        }
         SimpleClans.getInstance().getStorageManager().updateClan(this);
-        SimpleClans.getInstance().getStorageManager().updateClan(ally);
-        Bukkit.getPluginManager().callEvent(new AllyClanRemoveEvent(this, ally));
     }
 
     /**
      * Add a rival to the clan, and the clan to the rival
      */
     public void addRival(Clan rival) {
-        removeAlly(rival.getTag());
+        removeAllyTag(rival.getTag());
         addRival(rival.getTag());
 
-        rival.removeAlly(getTag());
+        rival.removeAllyTag(getTag());
         rival.addRival(getTag());
 
         SimpleClans.getInstance().getStorageManager().updateClan(this);
@@ -1203,8 +1233,8 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Removes a rival from the clan, the clan from the rival
      */
     public void removeRival(Clan rival) {
-        removeRival(rival.getTag());
-        rival.removeRival(getTag());
+        removeRivalTag(rival.getTag());
+        rival.removeRivalTag(getTag());
 
         SimpleClans.getInstance().getStorageManager().updateClan(this);
         SimpleClans.getInstance().getStorageManager().updateClan(rival);
@@ -1482,21 +1512,7 @@ public class Clan implements Serializable, Comparable<Clan> {
         Bukkit.getPluginManager().callEvent(new DisbandClanEvent(sender, this));
         clans.remove(this);
 
-        for (Clan c : clans) {
-            String disbanded = lang("clan.disbanded");
-
-            if (c.removeWarringClan(this)) {
-                c.addBb(disbanded, lang("you.are.no.longer.at.war", c.getName(), getColorTag()));
-            }
-
-            if (c.removeRival(getTag())) {
-                c.addBb(disbanded, lang("has.been.disbanded.rivalry.ended", getName()));
-            }
-
-            if (c.removeAlly(getTag())) {
-                c.addBb(disbanded, lang("has.been.disbanded.alliance.ended", getName()));
-            }
-        }
+        SimpleClans.getInstance().getClanManager().clearClanRelations(getTag());
 
         SimpleClans.getInstance().getRequestManager().removeRequest(getTag());
 
@@ -1609,6 +1625,41 @@ public class Clan implements Serializable, Comparable<Clan> {
             }
         }
         flags.put(WARRING_KEY, warring);
+    }
+
+    /**
+     * Remove ally and rival tags that no longer resolve to a live clan.
+     *
+     * @return true if any tag was removed
+     */
+    public boolean validateAlliesAndRivals() {
+        boolean changed = false;
+        Iterator<String> allyIterator = allies.iterator();
+        while (allyIterator.hasNext()) {
+            String clanTag = allyIterator.next();
+            if (SimpleClans.getInstance().getClanManager().getClan(clanTag) == null) {
+                allyIterator.remove();
+                changed = true;
+            }
+        }
+        Iterator<String> rivalIterator = rivals.iterator();
+        while (rivalIterator.hasNext()) {
+            String clanTag = rivalIterator.next();
+            if (SimpleClans.getInstance().getClanManager().getClan(clanTag) == null) {
+                rivalIterator.remove();
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    public boolean removeWarringClanTag(String tag) {
+        List<String> warring = flags.getStringList(WARRING_KEY);
+        if (warring.remove(Helper.cleanTag(tag))) {
+            flags.put(WARRING_KEY, warring);
+            return true;
+        }
+        return false;
     }
 
     public void setHomeLocation(@Nullable Location home) {

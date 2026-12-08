@@ -14,6 +14,7 @@ public class DeleteClan extends MessageListener {
     @Override
     public void accept(String payload) {
         String tag = payload;
+        getClanManager().clearClanRelations(tag);
         getClanManager().removeClan(tag);
         for (ClanPlayer cp : getClanManager().getAllClanPlayers()) {
             if (tag.equals(cp.getTag())) {

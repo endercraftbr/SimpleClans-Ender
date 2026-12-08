@@ -19,7 +19,7 @@ public final class LeagueDateFormat {
         if (value == null) {
             return "";
         }
-        String pattern = "HH:mm - dd/MM/yyyy";
+        String pattern = "dd/MM/yyyy HH:mm";
         SimpleClans plugin = SimpleClans.getInstance();
         if (plugin != null && plugin.getSettingsManager() != null) {
             pattern = plugin.getSettingsManager().getString(DATE_TIME_PATTERN);
@@ -28,7 +28,7 @@ public final class LeagueDateFormat {
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern(pattern);
             return value.atZone(ZoneId.systemDefault()).format(formatter);
         } catch (IllegalArgumentException | DateTimeParseException ex) {
-            return DateTimeFormatter.ofPattern("HH:mm - dd/MM/yyyy")
+            return DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
                     .format(value.atZone(ZoneId.systemDefault()));
         }
     }
