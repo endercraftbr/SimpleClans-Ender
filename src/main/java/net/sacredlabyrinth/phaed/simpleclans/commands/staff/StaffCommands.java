@@ -69,7 +69,7 @@ public class StaffCommands extends BaseCommand {
                 return;
             } else {
                 oldClan.addBb(oldCp.getName(), lang("0.has.resigned", oldCp.getName()));
-                oldClan.removePlayerFromClan(uuid);
+                oldClan.removePlayerFromClan(uuid, false);
             }
         }
 

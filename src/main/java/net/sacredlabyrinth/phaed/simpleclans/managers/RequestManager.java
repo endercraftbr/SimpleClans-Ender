@@ -252,6 +252,12 @@ public final class RequestManager {
 
         if (vote.equals(VoteResult.ACCEPT)) {
             ClanPlayer cp = plugin.getClanManager().getCreateClanPlayer(invited.getUniqueId());
+            long minutesBeforeSwitch = plugin.getClanManager().getMinutesBeforeClanSwitch(cp);
+            if (minutesBeforeSwitch != 0) {
+                ChatBlock.sendMessage(invited, RED + lang("you.must.wait.0.before.joining.another.clan", invited,
+                        ClanManager.formatCooldown(minutesBeforeSwitch)));
+                return;
+            }
             int maxMembers = !clan.isVerified() ? plugin.getSettingsManager().getInt(CLAN_UNVERIFIED_MAX_MEMBERS) : plugin.getSettingsManager().getInt(CLAN_MAX_MEMBERS);
 
             if (maxMembers > 0 && maxMembers > clan.getSize()) {

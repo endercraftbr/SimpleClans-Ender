@@ -157,6 +157,13 @@ public class ClanCommands extends BaseCommand {
                 return;
             }
 
+            long minutesBeforeSwitch = cm.getMinutesBeforeClanSwitch(invitedCp);
+            if (minutesBeforeSwitch != 0) {
+                ChatBlock.sendMessage(sender, RED + lang("the.player.must.wait.0.before.joining.another.clan", sender,
+                        ClanManager.formatCooldown(minutesBeforeSwitch)));
+                return;
+            }
+
             if (clan.getSize() >= settings.getInt(CLAN_MAX_MEMBERS) && settings.getInt(CLAN_MAX_MEMBERS) > 0) {
                 ChatBlock.sendMessage(sender, RED + lang("the.clan.members.reached.limit", sender));
                 return;

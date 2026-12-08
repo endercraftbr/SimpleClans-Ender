@@ -1053,7 +1053,7 @@ public class Clan implements Serializable, Comparable<Clan> {
         ClanManager clanManager = SimpleClans.getInstance().getClanManager();
         Clan currentClan = cp.getClan();
         if (currentClan != null && currentClan != this) {
-            currentClan.removePlayerFromClan(cp.getUniqueId());
+            currentClan.removePlayerFromClan(cp.getUniqueId(), false);
         }
         for (Clan clan : clanManager.getClans()) {
             if (clan != this && clan.isMember(cp.getUniqueId())) {
@@ -1100,6 +1100,16 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @return whether the player was removed from this clan
      */
     public boolean removePlayerFromClan(UUID playerUniqueId) {
+        return removePlayerFromClan(playerUniqueId, true);
+    }
+
+    /**
+     * Remove a player from a clan
+     *
+     * @param applyCooldown whether the global clan switch cooldown starts for the player
+     * @return whether the player was removed from this clan
+     */
+    public boolean removePlayerFromClan(UUID playerUniqueId, boolean applyCooldown) {
         ClanPlayer cp = SimpleClans.getInstance().getClanManager().getAnyClanPlayer(playerUniqueId);
         if (cp == null || !isMember(playerUniqueId)) {
             return false;
@@ -1117,6 +1127,9 @@ public class Clan implements Serializable, Comparable<Clan> {
         cp.setTrusted(false);
         cp.setJoinDate(0);
         cp.setRank(null);
+        if (applyCooldown) {
+            SimpleClans.getInstance().getClanManager().startClanSwitchCooldown(cp);
+        }
         removeMember(playerUniqueId);
 
         SimpleClans.getInstance().getStorageManager().updateClanPlayer(cp, true);
@@ -1506,6 +1519,7 @@ public class Clan implements Serializable, Comparable<Clan> {
             }
 
             cp.setLeader(false);
+            SimpleClans.getInstance().getClanManager().startClanSwitchCooldown(cp);
             SimpleClans.getInstance().getStorageManager().updateClanPlayer(cp, true);
         }
 

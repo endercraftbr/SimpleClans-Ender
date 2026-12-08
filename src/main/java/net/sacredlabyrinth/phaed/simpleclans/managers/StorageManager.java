@@ -362,7 +362,7 @@ public final class StorageManager {
         	plugin.getLogger().info(lang("purging.clan", clan.getName()));
             plugin.getClanManager().clearClanRelations(clan.getTag());
             for (ClanPlayer member : clan.getMembers()) {
-                clan.removePlayerFromClan(member.getUniqueId());
+                clan.removePlayerFromClan(member.getUniqueId(), false);
             }
             deleteClan(clan);
             clans.remove(clan);

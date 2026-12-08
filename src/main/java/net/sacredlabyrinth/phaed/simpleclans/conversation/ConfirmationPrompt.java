@@ -36,7 +36,15 @@ abstract public class ConfirmationPrompt extends StringPrompt {
         Player player = (Player) context.getForWhom();
         List<String> options = Arrays.asList(lang("yes", player), lang("cancel", player));
 
-        return RED + lang(getPromptTextKey(), player, options);
+        String warning = getPromptWarning(player);
+        return (warning != null ? warning + "\n" : "") + RED + lang(getPromptTextKey(), player, options);
+    }
+
+    /**
+     * An extra line displayed before the confirmation question
+     */
+    protected @Nullable String getPromptWarning(@NotNull Player player) {
+        return null;
     }
 
     @Override

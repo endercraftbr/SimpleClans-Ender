@@ -41,6 +41,10 @@ public class ClanPlayer implements Serializable, Comparable<ClanPlayer> {
     private long lastSeen;
     private long joinDate;
     private final Set<String> pastClans = new LinkedHashSet<>();
+    /**
+     * Reserved key of the resign times map for the global clan switch cooldown
+     */
+    public static final String CLAN_SWITCH_KEY = "*";
     private final Map<String, Long> resignTimes = new HashMap<>();
     private @Nullable VoteResult vote;
     private Flags flags = new Flags(null);
@@ -619,14 +623,31 @@ public class ClanPlayer implements Serializable, Comparable<ClanPlayer> {
      */
     public void setResignTimes(@Nullable Map<String, Long> resignTimes) {
         if (resignTimes != null) {
-            final int cooldown = SimpleClans.getInstance().getSettingsManager().getInt(REJOIN_COOLDOWN);
+            final long cooldown = SimpleClans.getInstance().getSettingsManager().getInt(REJOIN_COOLDOWN);
+            final long switchCooldown = SimpleClans.getInstance().getSettingsManager().getInt(CLAN_SWITCH_COOLDOWN_HOURS) * 60L;
             resignTimes.forEach((k, v) -> {
                 long timePassed = Instant.ofEpochMilli(v).until(Instant.now(), ChronoUnit.MINUTES);
-                if (timePassed < cooldown) {
+                if (timePassed < (CLAN_SWITCH_KEY.equals(k) ? switchCooldown : cooldown)) {
                     this.resignTimes.put(k, v);
                 }
             });
         }
+    }
+
+    /**
+     * Returns the time in millis when the player last left any clan (global clan switch cooldown)
+     *
+     * @return the time in millis, or null if none is stored
+     */
+    public @Nullable Long getClanSwitchTime() {
+        return resignTimes.get(CLAN_SWITCH_KEY);
+    }
+
+    /**
+     * Starts the global clan switch cooldown (does not update to db)
+     */
+    public void addClanSwitchTime() {
+        resignTimes.put(CLAN_SWITCH_KEY, System.currentTimeMillis());
     }
 
     /**

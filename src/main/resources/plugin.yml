@@ -53,6 +53,8 @@ permissions:
     description: Can teleport to all clans homes
   simpleclans.mod.bypass:
     description: Can bypass restrictions
+  simpleclans.mod.bypass-rejoin:
+    description: Can join or create a clan without waiting for the clan switch cooldown
   simpleclans.mod.nopvpinwar:
     description: Can bypass pvp in wars
   simpleclans.anyone.list:
@@ -363,4 +365,4 @@ permissions:
       simpleclans.leader.rank.permissions.add: true
       simpleclans.leader.rank.permissions.remove: true
       simpleclans.leader.rank.permissions.list: true
-      simpleclans.leader.discord.create: true
+      simpleclans.leader.discord.create: true

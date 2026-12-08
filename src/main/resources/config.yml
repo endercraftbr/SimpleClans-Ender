@@ -50,6 +50,11 @@ settings:
     allow-reset-kdr: false
     rejoin-cooldown: 60
     rejoin-cooldown-enabled: false
+    # Global cooldown: after leaving a clan (resign, kick or disband) the player must wait
+    # this many hours before joining or creating any other clan.
+    # Players with simpleclans.mod.bypass-rejoin ignore it.
+    clan-switch-cooldown-enabled: true
+    clan-switch-cooldown-hours: 24
     ranking-type: "DENSE"
     list-default-order-by: kdr
     lore-length: 36

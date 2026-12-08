@@ -445,6 +445,8 @@ public final class SettingsManager {
         ALLOW_RESET_KDR("settings.allow-reset-kdr", false),
         REJOIN_COOLDOWN("settings.rejoin-cooldown", 60),
         ENABLE_REJOIN_COOLDOWN("settings.rejoin-cooldown-enabled", false),
+        CLAN_SWITCH_COOLDOWN_ENABLED("settings.clan-switch-cooldown-enabled", true),
+        CLAN_SWITCH_COOLDOWN_HOURS("settings.clan-switch-cooldown-hours", 24),
         RANKING_TYPE("settings.ranking-type", "DENSE"),
         LIST_DEFAULT_ORDER_BY("settings.list-default-order-by", "kdr"),
         LORE_LENGTH("settings.lore-length", 36),

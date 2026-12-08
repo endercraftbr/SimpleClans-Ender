@@ -203,7 +203,7 @@ public final class ClanManager {
     public void deleteClanPlayer(ClanPlayer cp) {
         Clan clan = cp.getClan();
         if (clan != null) {
-            clan.removePlayerFromClan(cp.getUniqueId());
+            clan.removePlayerFromClan(cp.getUniqueId(), false);
         }
         clanPlayers.remove(cp.getUniqueId());
         plugin.getStorageManager().deleteClanPlayer(cp);
@@ -1143,6 +1143,54 @@ public final class ClanManager {
             }
         }
         return 0;
+    }
+
+    /**
+     * Returns how many minutes (rounded up) the player still has to wait before joining or creating a clan,
+     * counted from the last time they left any clan.
+     *
+     * @return the minutes remaining, or 0 if the player is free to join (or has the bypass permission)
+     */
+    public long getMinutesBeforeClanSwitch(@NotNull ClanPlayer cp) {
+        SettingsManager settings = plugin.getSettingsManager();
+        if (!settings.is(CLAN_SWITCH_COOLDOWN_ENABLED)) {
+            return 0;
+        }
+        Long left = cp.getClanSwitchTime();
+        if (left == null) {
+            return 0;
+        }
+        Player player = Bukkit.getPlayer(cp.getUniqueId());
+        if (player != null && plugin.getPermissionsManager().has(player, "simpleclans.mod.bypass-rejoin")) {
+            return 0;
+        }
+        long cooldownMillis = settings.getInt(CLAN_SWITCH_COOLDOWN_HOURS) * 60L * 60L * 1000L;
+        long remainingMillis = cooldownMillis - (System.currentTimeMillis() - left);
+        if (remainingMillis <= 0) {
+            return 0;
+        }
+        return (remainingMillis + 59_999L) / 60_000L;
+    }
+
+    /**
+     * Formats minutes as "Xh Ym" (omitting zero parts)
+     */
+    public static @NotNull String formatCooldown(long minutes) {
+        long h = minutes / 60;
+        long m = minutes % 60;
+        if (h > 0 && m > 0) {
+            return h + "h " + m + "min";
+        }
+        return h > 0 ? h + "h" : m + "min";
+    }
+
+    /**
+     * Starts the global clan switch cooldown for the player, if enabled (does not update to db)
+     */
+    public void startClanSwitchCooldown(@NotNull ClanPlayer cp) {
+        if (plugin.getSettingsManager().is(CLAN_SWITCH_COOLDOWN_ENABLED)) {
+            cp.addClanSwitchTime();
+        }
     }
 
     /**
