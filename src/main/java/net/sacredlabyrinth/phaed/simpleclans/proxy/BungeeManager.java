@@ -5,8 +5,6 @@ import com.google.common.io.ByteArrayDataOutput;
 import com.google.common.io.ByteStreams;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import net.sacredlabyrinth.phaed.simpleclans.Clan;
-import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.chat.SCMessage;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField;
@@ -30,10 +28,6 @@ import java.util.regex.Pattern;
 
 public final class BungeeManager implements ProxyManager, PluginMessageListener {
 
-    private static final String UPDATE_CLAN_CHANNEL = "UpdateClan";
-    private static final String UPDATE_CLANPLAYER_CHANNEL = "UpdateClanPlayer";
-    private static final String DELETE_CLAN_CHANNEL = "DeleteClan";
-    private static final String DELETE_CLANPLAYER_CHANNEL = "DeleteClanPlayer";
     private static final String CHAT_CHANNEL = "Chat";
     private static final String BROADCAST = "Broadcast";
     private static final String MESSAGE = "Message";
@@ -192,26 +186,6 @@ public final class BungeeManager implements ProxyManager, PluginMessageListener 
         forwardToOnlineServers(BROADCAST, message);
     }
 
-    @Override
-    public void sendDelete(Clan clan) {
-        forwardToAllServers(DELETE_CLAN_CHANNEL, clan.getTag());
-    }
-
-    @Override
-    public void sendDelete(ClanPlayer cp) {
-        forwardToAllServers(DELETE_CLANPLAYER_CHANNEL, cp.getUniqueId().toString());
-    }
-
-    @Override
-    public void sendUpdate(Clan clan) {
-        forwardToAllServers(UPDATE_CLAN_CHANNEL, clan.getTag());
-    }
-
-    @Override
-    public void sendUpdate(ClanPlayer cp) {
-        forwardToAllServers(UPDATE_CLANPLAYER_CHANNEL, gson.toJson(cp));
-    }
-
     public SimpleClans getPlugin() {
         return plugin;
     }
@@ -258,13 +232,6 @@ public final class BungeeManager implements ProxyManager, PluginMessageListener 
         output.writeUTF(message);
 
         forwardPluginMessage(MESSAGE, output, false);
-    }
-
-    @SuppressWarnings("UnstableApiUsage")
-    private void forwardToAllServers(final String subChannel, final String message) {
-        ByteArrayDataOutput output = ByteStreams.newDataOutput();
-        output.writeUTF(message);
-        forwardPluginMessage(subChannel, output, true);
     }
 
     @SuppressWarnings("UnstableApiUsage")

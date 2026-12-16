@@ -31,8 +31,11 @@ public class YamlMenuFrame extends SCFrame {
     @NotNull
     private static MenuContext createContext(@NotNull Player viewer) {
         MenuContext context = new MenuContext(viewer);
-        ClanPlayer cp = SimpleClans.getInstance().getClanManager().getCreateClanPlayer(viewer.getUniqueId());
-        context.setClan(cp.getClan());
+        SimpleClans plugin = SimpleClans.getInstance();
+        if (plugin.getClanManager() != null) {
+            ClanPlayer cp = plugin.getClanManager().getCreateClanPlayer(viewer.getUniqueId());
+            context.setClan(cp.getClan());
+        }
         return context;
     }
 
@@ -44,7 +47,7 @@ public class YamlMenuFrame extends SCFrame {
     }
 
     private void addPanelRowIfNeeded(@NotNull MenuDefinition menu) {
-        if (menu.getSize() < 36) {
+        if (menu.getSize() < 36 || getParent() == null) {
             return;
         }
         int rowStart = menu.getSize() - 9;

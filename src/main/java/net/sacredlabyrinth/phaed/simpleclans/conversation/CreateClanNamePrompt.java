@@ -4,6 +4,7 @@ import net.sacredlabyrinth.phaed.simpleclans.ChatBlock;
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.events.PreCreateClanEvent;
+import net.sacredlabyrinth.phaed.simpleclans.managers.ClanStateMutationBridge;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import org.bukkit.Bukkit;
@@ -69,7 +70,7 @@ public class CreateClanNamePrompt extends StringPrompt {
 
             Clan clan = plugin.getClanManager().getClan(tag);
             clan.addBb(player.getName(), lang("clan.created", name));
-            plugin.getStorageManager().updateClan(clan);
+            ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdateClan(plugin, clan));
             if (!plugin.getSettingsManager().getString(CLAN_DEFAULT_RANK).isEmpty()) {
                 clan.setDefaultRank(plugin.getSettingsManager().getString(CLAN_DEFAULT_RANK));
 

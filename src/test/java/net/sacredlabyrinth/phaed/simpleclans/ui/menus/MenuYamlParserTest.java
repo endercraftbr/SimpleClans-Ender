@@ -145,10 +145,10 @@ class MenuYamlParserTest {
     }
 
     @Test
-    void parsesBundledMainMenu() {
-        try (InputStream in = getClass().getClassLoader().getResourceAsStream("menus/main.yml")) {
+    void parsesBundledNoClanMenu() {
+        try (InputStream in = getClass().getClassLoader().getResourceAsStream("menus/no-clan.yml")) {
             assertNotNull(in);
-            MenuDefinition menu = MenuYamlParser.parse("main",
+            MenuDefinition menu = MenuYamlParser.parse("no-clan",
                     YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)));
             assertTrue(menu.getItems().containsKey("create_clan"));
         } catch (Exception ex) {

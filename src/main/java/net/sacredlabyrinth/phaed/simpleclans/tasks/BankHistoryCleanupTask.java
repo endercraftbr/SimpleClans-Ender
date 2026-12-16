@@ -2,6 +2,7 @@ package net.sacredlabyrinth.phaed.simpleclans.tasks;
 
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
+import org.bukkit.Bukkit;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.time.Instant;
@@ -21,7 +22,7 @@ public class BankHistoryCleanupTask extends BukkitRunnable {
     }
 
     public void start() {
-        runTaskAsynchronously(plugin);
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, this::run);
         runTaskTimerAsynchronously(plugin, 20L * 60L * 60L, 20L * 60L * 60L * 24L);
     }
 

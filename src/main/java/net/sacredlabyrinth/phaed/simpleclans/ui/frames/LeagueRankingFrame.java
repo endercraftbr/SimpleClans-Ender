@@ -82,9 +82,14 @@ public class LeagueRankingFrame extends HybridMenuFrame {
             MenuContext entryContext = context.copy();
             entryContext.putPlaceholder("position", String.valueOf(standing.getPosition()));
             entryContext.putPlaceholder("clan_name", standing.getClanNameSnapshot());
+            entryContext.putPlaceholder("clan_tag", standing.getClanTag());
+            entryContext.putPlaceholder("clan_group_id", standing.getClanGroupId());
+            entryContext.putPlaceholder("clan_group_name", standing.getGroupDisplayNameSnapshot());
             entryContext.putPlaceholder("points", String.valueOf(standing.getPoints()));
             entryContext.putPlaceholder("entries", String.valueOf(standing.getEntryCount()));
             entryContext.putPlaceholder("tiebreaker", LeagueDateFormat.formatDisplay(standing.getTieBreakerAt()));
+            entryContext.setLeagueClanGroupId(standing.getClanGroupId());
+            entryContext.setLeagueClanId(standing.getClanId());
             entryContext.setLeagueClanTag(standing.getClanTag());
             SCComponent component = menuManager.getComponentFactory()
                     .buildTemplate(menu(), "clan_entry", slot, this, getViewer(), entryContext);

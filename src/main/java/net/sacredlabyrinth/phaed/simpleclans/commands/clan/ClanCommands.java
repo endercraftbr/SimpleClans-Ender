@@ -9,9 +9,13 @@ import net.sacredlabyrinth.phaed.simpleclans.conversation.ResignPrompt;
 import net.sacredlabyrinth.phaed.simpleclans.conversation.SCConversation;
 import net.sacredlabyrinth.phaed.simpleclans.events.TagChangeEvent;
 import net.sacredlabyrinth.phaed.simpleclans.managers.*;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.NetworkActionStatus;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.NetworkClanInvite;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.NetworkPlayerRef;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import net.sacredlabyrinth.phaed.simpleclans.utils.CurrencyFormat;
 import org.bukkit.entity.Player;
+import org.bukkit.Bukkit;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
@@ -121,50 +125,133 @@ public class ClanCommands extends BaseCommand {
         }
 
         clan.setBanner(hand);
-        storage.updateClan(clan);
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdateClan(plugin, clan));
         ChatBlock.sendMessageKey(player, "you.changed.clan.banner");
     }
 
     @Subcommand("%invite")
     @CommandPermission("simpleclans.leader.invite")
-    @CommandCompletion("@non_members:ignore_vanished")
+    @CommandCompletion("@network_non_members")
     @Conditions("rank:name=INVITE")
     @Description("{@@command.description.invite}")
     public void invite(Player sender, ClanPlayer cp, Clan clan,
                        @Conditions("not_banned|not_in_clan|online:ignore_vanished") @Name("player") ClanPlayerInput invited) {
-        if (!invited.getClanPlayer().isInviteEnabled()) {
+        ClanPlayer invitedClanPlayer = invited.getClanPlayer();
+        if (!invitedClanPlayer.isInviteEnabled()) {
             ChatBlock.sendMessage(sender, lang("invitedplayer.invite.off", sender));
             return;
         }
-        Player invitedPlayer = invited.getClanPlayer().toPlayer();
-        if (invitedPlayer == null) return;
-        if (!permissions.has(invitedPlayer, "simpleclans.member.can-join")) {
+        NetworkPlayerRef target = plugin.getProxyManager().findOnlinePlayer(invitedClanPlayer.getName()).orElse(null);
+        if (target == null || !target.getUuid().equals(invitedClanPlayer.getUniqueId())) {
+            ChatBlock.sendMessage(sender, lang("other.player.must.be.online", sender));
+            return;
+        }
+        if (target.getUuid().equals(sender.getUniqueId())) {
+            ChatBlock.sendMessage(sender, lang("you.cannot.invite.yourself", sender));
+            return;
+        }
+        plugin.getProxyManager().checkPlayerPermission(target, "simpleclans.member.can-join")
+                .thenAccept(result -> Bukkit.getScheduler().runTask(plugin,
+                        () -> finishInvite(sender, cp, clan, invitedClanPlayer, target, result)));
+    }
+
+    private void finishInvite(Player sender, ClanPlayer requester, Clan clan, ClanPlayer invited,
+                              NetworkPlayerRef target, NetworkActionStatus permissionResult) {
+        if (!sender.isOnline() || clan.getMembers().stream()
+                .noneMatch(member -> member.getUniqueId().equals(sender.getUniqueId()))) {
+            return;
+        }
+        NetworkPlayerRef current = plugin.getProxyManager().findOnlinePlayer(target.getName()).orElse(null);
+        if (current == null || !current.getUuid().equals(target.getUuid())
+                || !current.getServerId().equals(target.getServerId())) {
+            ChatBlock.sendMessage(sender, lang("other.player.must.be.online", sender));
+            return;
+        }
+        if (permissionResult == NetworkActionStatus.UNAVAILABLE) {
+            ChatBlock.sendMessage(sender, lang("network.sync.unavailable", sender));
+            return;
+        }
+        if (permissionResult != NetworkActionStatus.ALLOWED) {
             ChatBlock.sendMessage(sender,
                     lang("the.player.doesn.t.not.have.the.permissions.to.join.clans", sender));
             return;
         }
-        if (invitedPlayer.getUniqueId().equals(sender.getUniqueId())) {
-            ChatBlock.sendMessage(sender, lang("you.cannot.invite.yourself", sender));
+        if (cm.getClanByPlayerUniqueId(target.getUuid()) != null) {
+            ChatBlock.sendMessage(sender, lang("the.player.is.already.member.of.another.clan", sender));
             return;
         }
-        long minutesBeforeRejoin = cm.getMinutesBeforeRejoin(invited.getClanPlayer(), clan);
+        long minutesBeforeRejoin = cm.getMinutesBeforeRejoin(invited, clan);
         if (minutesBeforeRejoin != 0) {
             ChatBlock.sendMessage(sender,
                     lang("the.player.must.wait.0.before.joining.your.clan.again", sender, minutesBeforeRejoin));
             return;
         }
 
-        if (clan.getSize() >= settings.getInt(CLAN_MAX_MEMBERS) && settings.getInt(CLAN_MAX_MEMBERS) > 0) {
+        int maxMembers = !clan.isVerified()
+                ? settings.getInt(CLAN_UNVERIFIED_MAX_MEMBERS) : settings.getInt(CLAN_MAX_MEMBERS);
+        if (maxMembers > 0 && clan.getSize() >= maxMembers) {
             ChatBlock.sendMessage(sender, lang("the.clan.members.reached.limit", sender));
             return;
         }
-        if (!cm.purchaseInvite(sender)) {
+        Player local = Bukkit.getPlayer(target.getUuid());
+        if (!plugin.getProxyManager().supportsNetworkRequests()
+                || (local != null && !"ok".equals(plugin.getProxyManager().getStatus()))) {
+            if (local == null) {
+                ChatBlock.sendMessage(sender, lang("network.sync.unavailable", sender));
+                return;
+            }
+            if (requestManager.getPendingInvite(target.getName()).isPresent()) {
+                ChatBlock.sendMessage(sender, lang("player.already.has.pending.invite", sender));
+                return;
+            }
+            if (!cm.purchaseInvite(sender)) {
+                return;
+            }
+            requestManager.addInviteRequest(requester, target.getName(), clan);
+            ChatBlock.sendMessage(sender, lang("has.been.asked.to.join", sender, target.getName(), clan.getName()));
             return;
         }
-
-        requestManager.addInviteRequest(cp, invitedPlayer.getName(), clan);
-        ChatBlock.sendMessage(sender, lang("has.been.asked.to.join",
-                sender, invitedPlayer.getName(), clan.getName()));
+        long configuredTtl = (long) Math.max(1, settings.getInt(REQUEST_FREQUENCY))
+                * Math.max(1, settings.getInt(REQUEST_MAX));
+        int ttlSeconds = (int) Math.min(Integer.MAX_VALUE, configuredTtl);
+        NetworkClanInvite networkInvite = new NetworkClanInvite(requester.getUniqueId(), requester.getName(),
+                target.getUuid(), target.getName(), clan.getTag(), clan.getName(),
+                plugin.getProxyManager().getServerName(), System.currentTimeMillis() + ttlSeconds * 1000L);
+        plugin.getProxyManager().createNetworkInvite(networkInvite, ttlSeconds).thenAccept(created ->
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (!sender.isOnline()) {
+                        if (created) {
+                            plugin.getProxyManager().cancelNetworkInvite(target.getUuid());
+                        }
+                        return;
+                    }
+                    if (!created) {
+                        String key = "ok".equals(plugin.getProxyManager().getStatus())
+                                ? "player.already.has.pending.invite" : "network.sync.unavailable";
+                        ChatBlock.sendMessage(sender, lang(key, sender));
+                        return;
+                    }
+                    if (!cm.purchaseInvite(sender)) {
+                        plugin.getProxyManager().cancelNetworkInvite(target.getUuid());
+                        return;
+                    }
+                    plugin.getProxyManager().activateNetworkInvite(networkInvite).thenAccept(activated ->
+                            Bukkit.getScheduler().runTask(plugin, () -> {
+                                if (!activated) {
+                                    cm.refundInvite(sender);
+                                    plugin.getProxyManager().cancelNetworkInvite(target.getUuid());
+                                    if (sender.isOnline()) {
+                                        ChatBlock.sendMessage(sender, lang("network.sync.unavailable", sender));
+                                    }
+                                    return;
+                                }
+                                requestManager.notifyNetworkInvite(networkInvite);
+                                if (sender.isOnline()) {
+                                    ChatBlock.sendMessage(sender, lang("has.been.asked.to.join",
+                                            sender, target.getName(), clan.getName()));
+                                }
+                            }));
+                }));
     }
 
     @Subcommand("%fee %check")
@@ -206,7 +293,7 @@ public class ClanCommands extends BaseCommand {
     public void allowClanFf(Player player, Clan clan) {
         clan.addBb(player.getName(), lang("clan.wide.friendly.fire.is.allowed"));
         clan.setFriendlyFire(true);
-        storage.updateClan(clan);
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdateClan(plugin, clan));
     }
 
     @Subcommand("%clanff %block")
@@ -215,7 +302,7 @@ public class ClanCommands extends BaseCommand {
     public void blockClanFf(Player player, Clan clan) {
         clan.addBb(player.getName(), lang("clan.wide.friendly.fire.blocked"));
         clan.setFriendlyFire(false);
-        storage.updateClan(clan);
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdateClan(plugin, clan));
     }
 
     @Subcommand("%description")
@@ -235,7 +322,7 @@ public class ClanCommands extends BaseCommand {
         }
         clan.setDescription(description);
         ChatBlock.sendMessage(player, lang("description.changed", player));
-        storage.updateClan(clan);
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdateClan(plugin, clan));
     }
 
     @Subcommand("%rival %add")
@@ -354,9 +441,12 @@ public class ClanCommands extends BaseCommand {
             return;
         }
 
+        if (!clan.removePlayerFromClan(clanPlayer.getUniqueId())) {
+            ChatBlock.sendMessage(sender, lang("state.sync.unavailable", sender));
+            return;
+        }
         clan.addBb(sender.getName(), lang("has.been.kicked.by", clanPlayer.getName(),
                 sender.getName(), sender));
-        clan.removePlayerFromClan(clanPlayer.getUniqueId());
     }
 
     @Subcommand("%resign %confirm")
@@ -365,9 +455,12 @@ public class ClanCommands extends BaseCommand {
     @HelpSearchTags("leave")
     public void resignConfirm(Player player, ClanPlayer cp, Clan clan) {
         if (clan.isPermanent() || !clan.isLeader(player) || clan.getLeaders().size() > 1) {
-            clan.addBb(player.getName(), lang("0.has.resigned", player.getName()));
             cp.addResignTime(clan.getTag());
-            clan.removePlayerFromClan(player.getUniqueId());
+            if (!clan.removePlayerFromClan(player.getUniqueId(), true)) {
+                ChatBlock.sendMessage(cp, lang("state.sync.unavailable", player));
+                return;
+            }
+            clan.addBb(player.getName(), lang("0.has.resigned", player.getName()));
 
             ChatBlock.sendMessage(cp, lang("resign.success", player));
         } else if (clan.isLeader(player) && clan.getLeaders().size() == 1) {

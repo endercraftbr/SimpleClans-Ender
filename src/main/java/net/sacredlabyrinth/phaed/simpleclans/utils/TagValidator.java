@@ -3,6 +3,7 @@ package net.sacredlabyrinth.phaed.simpleclans.utils;
 import net.sacredlabyrinth.phaed.simpleclans.Helper;
 import net.sacredlabyrinth.phaed.simpleclans.managers.PermissionsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
+import net.sacredlabyrinth.phaed.simpleclans.managers.SyncSettingsManager;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -15,14 +16,17 @@ import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.Con
 
 public class TagValidator {
     private final SettingsManager settings;
+    private final SyncSettingsManager syncSettings;
     private final PermissionsManager permissions;
     @Nullable
     private Pattern tagRegex;
     @Nullable
     private String error;
 
-    public TagValidator(@NotNull SettingsManager settings, @NotNull PermissionsManager permissions) {
+    public TagValidator(@NotNull SettingsManager settings, @NotNull SyncSettingsManager syncSettings,
+                         @NotNull PermissionsManager permissions) {
         this.settings = settings;
+        this.syncSettings = syncSettings;
         this.permissions = permissions;
 
         String regex = settings.getString(TAG_REGEX);
@@ -41,7 +45,7 @@ public class TagValidator {
     public Optional<String> validate(@NotNull Player player, @NotNull String tag) {
         error = null;
         String cleanTag = Helper.stripTag(tag);
-        if (tag.length() > 255 && settings.is(MYSQL_ENABLE)) {
+        if (tag.length() > 255 && syncSettings.isMainMysqlEnabled()) {
             return Optional.of(lang("your.clan.color.tag.cannot.be.longer.than.characters", player, 255));
         }
 

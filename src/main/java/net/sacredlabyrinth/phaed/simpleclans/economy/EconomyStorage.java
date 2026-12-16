@@ -3,7 +3,6 @@ package net.sacredlabyrinth.phaed.simpleclans.economy;
 import net.sacredlabyrinth.phaed.simpleclans.EconomyResponse;
 import net.sacredlabyrinth.phaed.simpleclans.events.ClanBalanceUpdateEvent;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankLogger;
-import net.sacredlabyrinth.phaed.simpleclans.Flags;
 import net.sacredlabyrinth.phaed.simpleclans.managers.StorageManager;
 import org.jetbrains.annotations.NotNull;
 
@@ -176,42 +175,6 @@ public final class EconomyStorage {
         }
     }
 
-    public void migrateLegacyBankSettingsFromClans() {
-        if (!backend.existsColumn(clanBanksTable(), "settings_migrated")) {
-            return;
-        }
-        String sql = "SELECT `tag`, `fee_enabled`, `fee_value`, `flags` FROM `" + clansTable() + "`";
-        try (PreparedStatement statement = connection().prepareStatement(sql);
-             ResultSet clans = statement.executeQuery()) {
-            while (clans.next()) {
-                String tag = clans.getString("tag");
-                boolean feeEnabled = clans.getBoolean("fee_enabled");
-                double feeValue = clans.getDouble("fee_value");
-                Flags flags = new Flags(clans.getString("flags"));
-                boolean allowWithdraw = flags.getBoolean("allowWithdraw", false);
-                boolean allowDeposit = flags.getBoolean("allowDeposit", true);
-                copyLegacySettingsToBankRows(tag, allowWithdraw, allowDeposit, feeEnabled, feeValue);
-            }
-        } catch (SQLException ex) {
-            throw new IllegalStateException("Unable to migrate legacy bank settings", ex);
-        }
-    }
-
-    private void copyLegacySettingsToBankRows(String tag, boolean allowWithdraw, boolean allowDeposit,
-                                              boolean feeEnabled, double feeValue) throws SQLException {
-        String sql = "UPDATE `" + clanBanksTable() + "` SET `allow_withdraw` = ?, `allow_deposit` = ?, "
-                + "`fee_enabled` = ?, `fee_value` = ?, `settings_migrated` = 1 "
-                + "WHERE `tag` = ? AND `settings_migrated` = 0";
-        try (PreparedStatement statement = connection().prepareStatement(sql)) {
-            statement.setInt(1, allowWithdraw ? 1 : 0);
-            statement.setInt(2, allowDeposit ? 1 : 0);
-            statement.setInt(3, feeEnabled ? 1 : 0);
-            statement.setDouble(4, feeValue);
-            statement.setString(5, tag);
-            statement.executeUpdate();
-        }
-    }
-
     @NotNull
     public Optional<ClanBankState> getBankState(@NotNull String tag, @NotNull String economyGroup) {
         String sql = "SELECT `balance`, `allow_withdraw`, `allow_deposit`, `fee_enabled`, `fee_value` "
@@ -247,20 +210,6 @@ public final class EconomyStorage {
             statement.executeUpdate();
         } catch (SQLException ex) {
             throw new IllegalStateException("Unable to update clan bank settings", ex);
-        }
-    }
-
-    public void migrateLegacyBalancesIfEmpty(String economyGroup) {
-        if (countBankRows() > 0) {
-            return;
-        }
-        String sql = "INSERT INTO `" + clanBanksTable() + "` (`tag`, `economy_group`, `balance`) "
-                + "SELECT `tag`, ?, `balance` FROM `" + clansTable() + "`";
-        try (PreparedStatement statement = connection().prepareStatement(sql)) {
-            statement.setString(1, economyGroup);
-            statement.executeUpdate();
-        } catch (SQLException ex) {
-            throw new IllegalStateException("Unable to migrate legacy clan balances", ex);
         }
     }
 
@@ -676,16 +625,6 @@ public final class EconomyStorage {
         }
     }
 
-    private int countBankRows() {
-        String sql = "SELECT COUNT(*) AS total FROM `" + clanBanksTable() + "`";
-        try (PreparedStatement statement = connection().prepareStatement(sql);
-             ResultSet result = statement.executeQuery()) {
-            return result.next() ? result.getInt("total") : 0;
-        } catch (SQLException ex) {
-            throw new IllegalStateException("Unable to count clan bank rows", ex);
-        }
-    }
-
     private boolean isDuplicateKey(SQLException ex) {
         String state = ex.getSQLState();
         if (state != null && (state.startsWith("23") || "23000".equals(state))) {
@@ -707,10 +646,6 @@ public final class EconomyStorage {
 
     private String economyClaimsTable() {
         return backend.getTableName("economy_claims");
-    }
-
-    private String clansTable() {
-        return backend.getTableName("clans");
     }
 
     private String bankTransactionsTable() {

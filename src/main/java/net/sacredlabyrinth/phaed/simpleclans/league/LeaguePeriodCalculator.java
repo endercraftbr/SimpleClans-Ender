@@ -24,7 +24,7 @@ public final class LeaguePeriodCalculator {
         LocalDateTime endsAt = startOfNextMonth(today);
         return new LeaguePeriod(0L, LeaguePeriodType.MONTHLY, monthlySlug(today),
                 formatMonthlyDisplayName(displayNameFormat, today), startsAt, endsAt,
-                LeaguePeriodStatus.ACTIVE, null, null, false, LocalDateTime.now(clock.withZone(zone)), createdBy);
+                LeaguePeriodStatus.ACTIVE, null, null, LocalDateTime.now(clock.withZone(zone)), createdBy);
     }
 
     public LeaguePeriod seasonPeriod(String slug, String displayName, LocalDateTime start,
@@ -32,7 +32,7 @@ public final class LeaguePeriodCalculator {
         LocalDateTime now = LocalDateTime.now(clock.withZone(zone));
         LeaguePeriodStatus status = start.isAfter(now) ? LeaguePeriodStatus.SCHEDULED : LeaguePeriodStatus.ACTIVE;
         return new LeaguePeriod(0L, LeaguePeriodType.SEASON, slug, displayName, start, end,
-                status, null, null, false, now, createdBy);
+                status, null, null, now, createdBy);
     }
 
     public String monthlySlug(LocalDate date) {

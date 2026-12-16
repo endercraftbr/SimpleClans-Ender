@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.logging.Logger;
 
 public final class LeagueRewardParser {
@@ -19,11 +18,11 @@ public final class LeagueRewardParser {
     }
 
     public List<LeagueReward> parseMonthlyRewards(FileConfiguration config) {
-        return parse(config.getConfigurationSection("league.monthly.rewards"));
+        return parse(config.getConfigurationSection("monthly.rewards"));
     }
 
     public List<LeagueReward> parseSeasonRewards(FileConfiguration config) {
-        return parse(config.getConfigurationSection("league.season.rewards"));
+        return parse(config.getConfigurationSection("season.rewards"));
     }
 
     private List<LeagueReward> parse(ConfigurationSection section) {
@@ -46,13 +45,7 @@ public final class LeagueRewardParser {
                 continue;
             }
 
-            LeagueRewardTarget target = parseTarget(rewardSection.getString("target", "clan"), key);
-            if (target == null) {
-                continue;
-            }
-            rewards.add(new LeagueReward(position, target,
-                    rewardSection.getStringList("description"),
-                    rewardSection.getStringList("commands")));
+            rewards.add(new LeagueReward(position, rewardSection.getStringList("description")));
         }
 
         Collections.sort(rewards, new Comparator<LeagueReward>() {
@@ -62,15 +55,6 @@ public final class LeagueRewardParser {
             }
         });
         return rewards;
-    }
-
-    private LeagueRewardTarget parseTarget(String raw, String position) {
-        try {
-            return LeagueRewardTarget.valueOf(raw.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
-            warn("Skipping league reward " + position + " with invalid target: " + raw);
-            return null;
-        }
     }
 
     private void warn(String message) {

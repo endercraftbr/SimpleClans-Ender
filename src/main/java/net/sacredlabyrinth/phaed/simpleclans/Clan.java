@@ -11,11 +11,16 @@ import net.sacredlabyrinth.phaed.simpleclans.hooks.papi.Placeholder;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankLog;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankLogger;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankOperator;
+import net.sacredlabyrinth.phaed.simpleclans.league.api.LeagueClanRef;
+import net.sacredlabyrinth.phaed.simpleclans.managers.ClanStateMutationBridge;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.StorageManager;
+import net.sacredlabyrinth.phaed.simpleclans.state.ClanStateSnapshot;
+import net.sacredlabyrinth.phaed.simpleclans.state.StateMutationResult;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import net.sacredlabyrinth.phaed.simpleclans.utils.CurrencyFormat;
 import net.sacredlabyrinth.phaed.simpleclans.utils.DateFormat;
+import net.sacredlabyrinth.phaed.simpleclans.utils.YAMLSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -46,6 +51,7 @@ public class Clan implements Serializable, Comparable<Clan> {
 
     private static final long serialVersionUID = 1L;
     private static final String WARRING_KEY = "warring";
+    private long databaseId;
     private boolean verified;
     private String tag;
     private String colorTag;
@@ -66,6 +72,8 @@ public class Clan implements Serializable, Comparable<Clan> {
     private List<Rank> ranks = new ArrayList<>();
     private @Nullable String defaultRank = null;
     private @Nullable ItemStack banner;
+    private transient boolean mirror;
+    private transient @Nullable LeagueClanRef leagueClanRef;
 
     /**
      *
@@ -73,6 +81,75 @@ public class Clan implements Serializable, Comparable<Clan> {
     public Clan() {
         this.capeUrl = "";
         this.tag = "";
+    }
+
+    /**
+     * Creates a read-only mirror of a remote clan, identified by its {@link LeagueClanRef}.
+     * Used only by the {@code events} runtime through {@link MirrorClanFactory}; never touches
+     * storage, economy or the plugin instance.
+     */
+    Clan(@NotNull LeagueClanRef ref) {
+        this.mirror = true;
+        this.leagueClanRef = ref;
+        this.capeUrl = "";
+        this.name = ref.getClanNameSnapshot();
+        this.colorTag = ChatUtils.parseColors(ref.getClanTagSnapshot());
+        this.tag = Helper.stripTag(ref.getClanTagSnapshot());
+    }
+
+    /**
+     * Whether this clan is a read-only mirror of a remote clan.
+     */
+    public boolean isMirror() {
+        return mirror;
+    }
+
+    /**
+     * Returns the composite identity of the remote clan this instance mirrors, if any.
+     */
+    public Optional<LeagueClanRef> getLeagueClanRef() {
+        return Optional.ofNullable(leagueClanRef);
+    }
+
+    /**
+     * Refreshes the mutable snapshots (tag and name) of a mirror without changing its
+     * composite identity, hash or equality. Called only by {@link MirrorClanFactory}.
+     */
+    void applyMirrorSnapshot(@NotNull LeagueClanRef ref) {
+        if (leagueClanRef == null || !leagueClanRef.equals(ref)) {
+            throw new IllegalArgumentException("Cannot refresh a mirror with a different composite identity");
+        }
+        this.leagueClanRef = ref;
+        this.name = ref.getClanNameSnapshot();
+        this.colorTag = ChatUtils.parseColors(ref.getClanTagSnapshot());
+        this.tag = Helper.stripTag(ref.getClanTagSnapshot());
+    }
+
+    /**
+     * Associates an online {@link ClanPlayer} to this mirror (internal, ephemeral state).
+     * Called only by {@link MirrorClanFactory}.
+     */
+    void addMirrorMember(@NotNull ClanPlayer cp) {
+        for (ClanPlayer existing : members) {
+            if (existing.getUniqueId() != null && existing.getUniqueId().equals(cp.getUniqueId())) {
+                return;
+            }
+        }
+        members.add(cp);
+    }
+
+    /**
+     * Removes a previously associated online player from this mirror. Called only by
+     * {@link MirrorClanFactory}.
+     */
+    void removeMirrorMember(@NotNull UUID uuid) {
+        members.removeIf(cp -> uuid.equals(cp.getUniqueId()));
+    }
+
+    private void requireMutableClan() {
+        if (mirror) {
+            throw new UnsupportedOperationException("Clan mirror is read-only: " + tag);
+        }
     }
 
     public Clan(String tag, String name, boolean verified) {
@@ -90,22 +167,51 @@ public class Clan implements Serializable, Comparable<Clan> {
 
     @Override
     public int hashCode() {
+        if (mirror && leagueClanRef != null) {
+            return leagueClanRef.hashCode();
+        }
         return getTag().hashCode() >> 13;
     }
 
     @Override
     public boolean equals(@Nullable Object obj) {
+        if (this == obj) {
+            return true;
+        }
         if (!(obj instanceof Clan)) {
             return false;
         }
 
         Clan other = (Clan) obj;
+        // A mirror never equals a normal clan, even with the same tag.
+        if (this.mirror != other.mirror) {
+            return false;
+        }
+        if (this.mirror) {
+            // Two mirrors are equal only by composite identity (groupId + clanId).
+            return Objects.equals(this.leagueClanRef, other.leagueClanRef);
+        }
         return other.getTag().equals(this.getTag());
     }
 
     @Override
     public int compareTo(Clan other) {
-        return this.getTag().compareToIgnoreCase(other.getTag());
+        int byTag = this.getTag().compareToIgnoreCase(other.getTag());
+        if (byTag != 0) {
+            return byTag;
+        }
+        // Same visual tag: normal clans sort before mirrors, mirrors tiebreak by identity.
+        if (this.mirror != other.mirror) {
+            return this.mirror ? 1 : -1;
+        }
+        if (this.mirror && this.leagueClanRef != null && other.leagueClanRef != null) {
+            int byGroup = this.leagueClanRef.getGroupId().compareToIgnoreCase(other.leagueClanRef.getGroupId());
+            if (byGroup != 0) {
+                return byGroup;
+            }
+            return Long.compare(this.leagueClanRef.getClanId(), other.leagueClanRef.getClanId());
+        }
+        return 0;
     }
 
     @Override
@@ -118,12 +224,13 @@ public class Clan implements Serializable, Comparable<Clan> {
      */
     @Deprecated
     public void deposit(double amount, Player player) {
+        requireMutableClan();
         if (SimpleClans.getInstance().getPermissionsManager().playerHasMoney(player, amount)) {
             if (SimpleClans.getInstance().getPermissionsManager().chargePlayer(player, amount)) {
                 player.sendMessage(lang("player.clan.deposit", player, CurrencyFormat.format(amount)));
                 addBb(player.getName(), lang("bb.clan.deposit", CurrencyFormat.format(amount)));
                 setBalance(getBalance() + amount);
-                SimpleClans.getInstance().getStorageManager().updateClan(this);
+                persistClanState();
             } else {
                 player.sendMessage(lang("not.sufficient.money", player, CurrencyFormat.format(amount)));
             }
@@ -136,11 +243,13 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Deposits money to the clan
      */
     public EconomyResponse deposit(@NotNull BankOperator sender, @NotNull Cause cause, double amount) {
+        requireMutableClan();
         return deposit(sender, cause, amount, shouldEnforceMaxBankBalance(cause));
     }
 
     public EconomyResponse deposit(@NotNull BankOperator sender, @NotNull Cause cause, double amount,
                                  boolean enforceMaxBankBalance) {
+        requireMutableClan();
         double requestedAmount = amount;
         if (amount < 0) {
             EconomyResponse response = NEGATIVE_VALUE;
@@ -190,6 +299,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      */
     @Deprecated
     public void withdraw(double amount, Player player) {
+        requireMutableClan();
         if (getBalance() >= amount) {
             if (SimpleClans.getInstance().getPermissionsManager().grantPlayer(player, amount)) {
                 player.sendMessage(lang("player.clan.withdraw", player, CurrencyFormat.format(amount)));
@@ -205,6 +315,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Withdraws money from the clan
      */
     public EconomyResponse withdraw(@NotNull BankOperator sender, @NotNull Cause cause, double amount) {
+        requireMutableClan();
         if (amount < 0) {
             EconomyResponse response = NEGATIVE_VALUE;
             logBank(sender, response, WITHDRAW, cause, amount, getBalance());
@@ -250,6 +361,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param name the name to set
      */
     public void setName(String name) {
+        requireMutableClan();
         this.name = name;
     }
 
@@ -266,6 +378,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * (used internally)
      */
     public void setDescription(String description) {
+        requireMutableClan();
         this.description = description;
     }
 
@@ -273,6 +386,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Sets the clan's fee
      */
     public void setMemberFee(double fee) {
+        requireMutableClan();
         if (fee < 0) {
             fee = 0;
         }
@@ -319,6 +433,7 @@ public class Clan implements Serializable, Comparable<Clan> {
 
     public EconomyResponse setBalance(@NotNull BankOperator operator, @NotNull Cause cause,
                                       @NotNull BankLogger.Operation operation, double balance) {
+        requireMutableClan();
         if (cause == Cause.LOADING) {
             this.balance = balance;
             return SUCCESS;
@@ -352,10 +467,6 @@ public class Clan implements Serializable, Comparable<Clan> {
             return failureResponse;
         }
         this.balance = result.getBalance().orElse(this.balance);
-        SimpleClans plugin = SimpleClans.getInstance();
-        if (plugin != null && plugin.getProxyManager() != null) {
-            plugin.getProxyManager().sendUpdate(this);
-        }
         return SUCCESS;
     }
 
@@ -375,6 +486,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param tag the tag to set
      */
     public void setTag(String tag) {
+        requireMutableClan();
         this.tag = Helper.stripTag(tag);
     }
     /**
@@ -406,6 +518,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Updates last used date to today (does not update clan on db)
      */
     public void updateLastUsed() {
+        requireMutableClan();
         setLastUsed((new Date()).getTime());
     }
 
@@ -439,6 +552,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param lastUsed the lastUsed to set
      */
     public void setLastUsed(long lastUsed) {
+        requireMutableClan();
         this.lastUsed = lastUsed;
     }
 
@@ -458,6 +572,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param friendlyFire the friendlyFire to set
      */
     public void setFriendlyFire(boolean friendlyFire) {
+        requireMutableClan();
         this.friendlyFire = friendlyFire;
     }
 
@@ -541,7 +656,16 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param founded the founded to set
      */
     public void setFounded(long founded) {
+        requireMutableClan();
         this.founded = founded;
+    }
+
+    public long getDatabaseId() {
+        return databaseId;
+    }
+
+    public void setDatabaseId(long databaseId) {
+        this.databaseId = databaseId;
     }
 
     /**
@@ -560,6 +684,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param colorTag the colorTag to set
      */
     public void setColorTag(String colorTag) {
+        requireMutableClan();
         this.colorTag = ChatUtils.parseColors(colorTag);
         this.tag = ChatUtils.stripColors(this.colorTag);
     }
@@ -568,11 +693,13 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Adds a bulletin board message without announcer
      */
     public void addBb(String msg) {
+        requireMutableClan();
         addBbWithoutSaving(msg);
-        SimpleClans.getInstance().getStorageManager().updateClan(this);
+        persistClanState();
     }
 
     public void setBb(List<String> bb) {
+        requireMutableClan();
         this.bb = new ArrayList<>(bb);
     }
 
@@ -580,6 +707,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Adds a bulletin board message without saving it to the database
      */
     public void addBbWithoutSaving(String msg) {
+        requireMutableClan();
         while (bb.size() > SimpleClans.getInstance().getSettingsManager().getInt(BB_SIZE)) {
             bb.remove(0);
         }
@@ -593,22 +721,25 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param updateLastUsed should the clan's last used time be updated as well?
      */
     public void addBb(String msg, boolean updateLastUsed) {
+        requireMutableClan();
         addBbWithoutSaving(msg);
-        SimpleClans.getInstance().getStorageManager().updateClan(this, updateLastUsed);
+        persistClanState(updateLastUsed);
     }
 
     /**
      * Clears the bulletin board
      */
     public void clearBb() {
+        requireMutableClan();
         bb.clear();
-        SimpleClans.getInstance().getStorageManager().updateClan(this);
+        persistClanState();
     }
 
     /**
      * (used internally)
      */
     public void importMember(ClanPlayer cp) {
+        requireMutableClan();
         if (!members.contains(cp)) {
             members.add(cp);
         }
@@ -618,7 +749,72 @@ public class Clan implements Serializable, Comparable<Clan> {
      * (used internally)
      */
     public void removeMember(UUID uuid) {
+        requireMutableClan();
         members.removeIf(cp -> cp.getUniqueId().equals(uuid));
+    }
+
+    /**
+     * Replaces mutable clan fields from an authoritative snapshot without touching the roster.
+     * Used only by {@link net.sacredlabyrinth.phaed.simpleclans.state.ClanStateProjection}.
+     */
+    void hydrateFromSnapshot(@NotNull ClanStateSnapshot snapshot) {
+        requireMutableClan();
+        databaseId = snapshot.getClanId();
+        verified = snapshot.isVerified();
+        tag = Helper.stripTag(snapshot.getTag());
+        colorTag = ChatUtils.parseColors(snapshot.getColorTag());
+        name = snapshot.getName();
+        description = snapshot.getDescription();
+        friendlyFire = snapshot.isFriendlyFire();
+        founded = snapshot.getFounded();
+        lastUsed = snapshot.getLastUsed();
+        setPackedAllies(snapshot.getPackedAllies());
+        setPackedRivals(snapshot.getPackedRivals());
+        setPackedBb(snapshot.getPackedBb());
+        setFlags(snapshot.getFlags());
+        feeEnabled = snapshot.isFeeEnabled();
+        fee = snapshot.getFeeValue();
+        ranks = Helper.ranksFromJson(snapshot.getRanksJson());
+        if (ranks == null) {
+            ranks = new ArrayList<>();
+        }
+        defaultRank = Helper.defaultRankFromJson(snapshot.getRanksJson());
+        String bannerYaml = snapshot.getBannerYaml();
+        if (bannerYaml == null || bannerYaml.trim().isEmpty()) {
+            banner = null;
+        } else {
+            banner = YAMLSerializer.deserialize(bannerYaml, ItemStack.class);
+        }
+    }
+
+    /**
+     * Clears the in-memory roster so a snapshot replace can rebuild membership atomically.
+     */
+    void clearMembersForReplace() {
+        requireMutableClan();
+        members.clear();
+    }
+
+    /**
+     * Replaces mirror-visible fields from a remote snapshot without touching storage.
+     */
+    void applyMirrorStateFromSnapshot(@NotNull ClanStateSnapshot snapshot, @NotNull LeagueClanRef ref) {
+        if (!mirror) {
+            throw new IllegalStateException("Not a mirror clan");
+        }
+        applyMirrorSnapshot(ref);
+        friendlyFire = snapshot.isFriendlyFire();
+        verified = snapshot.isVerified();
+        description = snapshot.getDescription();
+        allies = Helper.fromArrayToList(snapshot.getPackedAllies().split("[|]"));
+        rivals = Helper.fromArrayToList(snapshot.getPackedRivals().split("[|]"));
+    }
+
+    void clearMirrorMembersForReplace() {
+        if (!mirror) {
+            throw new IllegalStateException("Not a mirror clan");
+        }
+        members.clear();
     }
 
     /**
@@ -689,6 +885,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param verified the verified to set
      */
     public void setVerified(boolean verified) {
+        requireMutableClan();
         this.verified = verified;
     }
 
@@ -698,6 +895,7 @@ public class Clan implements Serializable, Comparable<Clan> {
     }
 
     public void setPermanent(boolean permanent) {
+        requireMutableClan();
         flags.put("permanent", permanent);
     }
 
@@ -718,6 +916,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      */
     @Deprecated
     public void setCapeUrl(String capeUrl) {
+        requireMutableClan();
         this.capeUrl = capeUrl;
     }
 
@@ -736,6 +935,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param packedBb the packedBb to set
      */
     public void setPackedBb(String packedBb) {
+        requireMutableClan();
         bb = Helper.fromArrayToList(packedBb.split("[|]"));
     }
 
@@ -754,6 +954,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param packedAllies the packedAllies to set
      */
     public void setPackedAllies(String packedAllies) {
+        requireMutableClan();
         allies = Helper.fromArrayToList(packedAllies.split("[|]"));
     }
 
@@ -772,6 +973,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param packedRivals the packedRivals to set
      */
     public void setPackedRivals(String packedRivals) {
+        requireMutableClan();
         rivals = Helper.fromArrayToList(packedRivals.split("[|]"));
     }
 
@@ -1072,73 +1274,104 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Add a new player to the clan
      */
     public void addPlayerToClan(ClanPlayer cp) {
+        requireMutableClan();
+        SimpleClans plugin = SimpleClans.getInstance();
         cp.removePastClan(getColorTag());
-        cp.setClan(this);
-        cp.setLeader(false);
-        cp.setJoinDate(new Date().getTime());
-        cp.setTrusted(SimpleClans.getInstance().getSettingsManager().is(CLAN_TRUST_MEMBERS_BY_DEFAULT));
-        if (defaultRank != null) {
-            cp.setRank(defaultRank);
+        ClanStateMutationBridge.runBlocking(plugin,
+                ClanStateMutationBridge.applyMembershipAdd(plugin, this, cp.getUniqueId(), cp.getName()));
+        ClanPlayer member = plugin.getClanManager().getClanPlayer(cp.getUniqueId());
+        if (member == null) {
+            return;
         }
-
-        importMember(cp);
-
-        SimpleClans.getInstance().getStorageManager().updateClanPlayer(cp);
-        SimpleClans.getInstance().getStorageManager().updateClan(this);
-
-        // add clan permission
-        SimpleClans.getInstance().getPermissionsManager().addClanPermissions(cp);
-        SimpleClans.getInstance().getPermissionsManager().addPlayerPermissions(cp);
-
-        Player player = SimpleClans.getInstance().getServer().getPlayer(cp.getUniqueId());
-
+        if (plugin.getSettingsManager().is(CLAN_TRUST_MEMBERS_BY_DEFAULT) && !member.isTrusted()) {
+            ClanStateMutationBridge.runBlocking(plugin,
+                    ClanStateMutationBridge.applySetTrusted(plugin, this, cp.getUniqueId(), true));
+            member = plugin.getClanManager().getClanPlayer(cp.getUniqueId());
+        }
+        if (defaultRank != null && member != null && member.getRankId().isEmpty()) {
+            ClanStateMutationBridge.runBlocking(plugin,
+                    ClanStateMutationBridge.applyAssignRank(plugin, this, cp.getUniqueId(), defaultRank));
+            member = plugin.getClanManager().getClanPlayer(cp.getUniqueId());
+        }
+        if (member == null) {
+            return;
+        }
+        plugin.getPermissionsManager().addClanPermissions(member);
+        plugin.getPermissionsManager().addPlayerPermissions(member);
+        Player player = plugin.getServer().getPlayer(member.getUniqueId());
         if (player != null) {
-            SimpleClans.getInstance().getClanManager().updateDisplayName(player);
+            plugin.getClanManager().updateDisplayName(player);
         }
-        Bukkit.getPluginManager().callEvent(new PlayerJoinedClanEvent(this, cp));
+        Bukkit.getPluginManager().callEvent(new PlayerJoinedClanEvent(this, member));
     }
 
     @SuppressWarnings("deprecation")
     public void removePlayerFromClan(String playerName) {
+        requireMutableClan();
         removePlayerFromClan(Bukkit.getOfflinePlayer(playerName).getUniqueId());
     }
 
     /**
-     * Remove a player from a clan
+     * Remove a player from a clan.
+     *
+     * @return {@code true} when the roster mutation was applied
      */
-    public void removePlayerFromClan(UUID playerUniqueId) {
-        ClanPlayer cp = SimpleClans.getInstance().getClanManager().getClanPlayer(playerUniqueId);
+    public boolean removePlayerFromClan(UUID playerUniqueId) {
+        return removePlayerFromClan(playerUniqueId, false);
+    }
+
+    /**
+     * Remove a player from a clan.
+     *
+     * @param voluntary whether the departure was voluntary (resign); affects global broadcasts
+     * @return {@code true} when the roster mutation was applied
+     */
+    public boolean removePlayerFromClan(UUID playerUniqueId, boolean voluntary) {
+        requireMutableClan();
+        SimpleClans plugin = SimpleClans.getInstance();
+        ClanPlayer cp = plugin.getClanManager().getClanPlayer(playerUniqueId);
         if (cp == null || !isMember(playerUniqueId)) {
-            return;
+            return false;
         }
-
-        // remove clan group-permission
-        SimpleClans.getInstance().getPermissionsManager().removeClanPermissions(cp);
-
-        // remove permissions
-        SimpleClans.getInstance().getPermissionsManager().removeClanPlayerPermissions(cp);
-
-        cp.setClan(null);
-        cp.addPastClan(getColorTag() + (cp.isLeader() ? DARK_RED + "*" : ""));
-        cp.setLeader(false);
-        cp.setTrusted(false);
-        cp.setJoinDate(0);
-        cp.setRank(null);
-        removeMember(playerUniqueId);
-
-        SimpleClans.getInstance().getStorageManager().updateClanPlayer(cp);
-        SimpleClans.getInstance().getStorageManager().updateClan(this);
-
-        Player matched = SimpleClans.getInstance().getServer().getPlayer(playerUniqueId);
-
+        String pastClanTag = getColorTag() + (cp.isLeader() ? DARK_RED + "*" : "");
+        StateMutationResult removeResult = ClanStateMutationBridge.runBlocking(plugin,
+                ClanStateMutationBridge.applyMembershipRemove(plugin, this, playerUniqueId));
+        if (!ClanStateMutationBridge.rosterMutationSucceeded(removeResult)) {
+            plugin.getLogger().warning("Failed to remove player from clan roster: "
+                    + removeResult.getStatus() + (removeResult.getErrorMessage() == null
+                    ? "" : " (" + removeResult.getErrorMessage() + ")"));
+            return false;
+        }
+        if (!ClanStateMutationBridge.reconcileCommittedClanProjection(
+                plugin, getDatabaseId(), removeResult)) {
+            plugin.getLogger().warning("Committed roster removal but failed to reconcile local projection");
+            return false;
+        }
+        if (isMember(playerUniqueId)) {
+            plugin.getLogger().warning("Player still in clan roster after successful removal mutation");
+            return false;
+        }
+        plugin.getPermissionsManager().removeClanPermissions(cp);
+        plugin.getPermissionsManager().removeClanPlayerPermissions(cp);
+        ClanPlayer refreshed = plugin.getClanManager().getAnyClanPlayer(playerUniqueId);
+        if (refreshed != null) {
+            refreshed.addPastClan(pastClanTag);
+            ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdatePlayer(plugin, refreshed));
+        }
+        Player matched = plugin.getServer().getPlayer(playerUniqueId);
         if (matched != null) {
-            SimpleClans.getInstance().getClanManager().updateDisplayName(matched);
+            plugin.getClanManager().updateDisplayName(matched);
         }
-        Bukkit.getPluginManager().callEvent(new PlayerKickedClanEvent(this, cp));
+        Clan clan = plugin.getClanManager().getClan(getTag());
+        if (clan != null && refreshed != null) {
+            Bukkit.getPluginManager().callEvent(new PlayerKickedClanEvent(clan, refreshed, voluntary));
+        }
+        return true;
     }
 
     @SuppressWarnings("deprecation")
     public void promote(String playerName) {
+        requireMutableClan();
         promote(Bukkit.getOfflinePlayer(playerName).getUniqueId());
     }
 
@@ -1146,21 +1379,18 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Promote a member to a leader of a clan
      */
     public void promote(UUID playerUniqueId) {
-        ClanPlayer cp = SimpleClans.getInstance().getClanManager().getCreateClanPlayer(playerUniqueId);
-
-        cp.setLeader(true);
-        cp.setTrusted(true);
-
-        SimpleClans.getInstance().getStorageManager().updateClanPlayer(cp);
-        SimpleClans.getInstance().getStorageManager().updateClan(this);
-
-        // add clan permission
-        SimpleClans.getInstance().getPermissionsManager().addClanPermissions(cp);
+        requireMutableClan();
+        SimpleClans plugin = SimpleClans.getInstance();
+        ClanStateMutationBridge.runBlocking(plugin,
+                ClanStateMutationBridge.applyPromote(plugin, this, playerUniqueId));
+        ClanPlayer cp = plugin.getClanManager().getCreateClanPlayer(playerUniqueId);
+        plugin.getPermissionsManager().addClanPermissions(cp);
         Bukkit.getPluginManager().callEvent(new PlayerPromoteEvent(this, cp));
     }
 
     @SuppressWarnings("deprecation")
     public void demote(String playerName) {
+        requireMutableClan();
         demote(Bukkit.getOfflinePlayer(playerName).getUniqueId());
     }
 
@@ -1168,15 +1398,12 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Demote a leader back to a member of a clan
      */
     public void demote(UUID playerUniqueId) {
-        ClanPlayer cp = SimpleClans.getInstance().getClanManager().getCreateClanPlayer(playerUniqueId);
-
-        cp.setLeader(false);
-
-        SimpleClans.getInstance().getStorageManager().updateClanPlayer(cp);
-        SimpleClans.getInstance().getStorageManager().updateClan(this);
-
-        // add clan permission
-        SimpleClans.getInstance().getPermissionsManager().addClanPermissions(cp);
+        requireMutableClan();
+        SimpleClans plugin = SimpleClans.getInstance();
+        ClanStateMutationBridge.runBlocking(plugin,
+                ClanStateMutationBridge.applyDemote(plugin, this, playerUniqueId));
+        ClanPlayer cp = plugin.getClanManager().getCreateClanPlayer(playerUniqueId);
+        plugin.getPermissionsManager().addClanPermissions(cp);
         Bukkit.getPluginManager().callEvent(new PlayerDemoteEvent(this, cp));
     }
 
@@ -1184,14 +1411,14 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Add an ally to a clan, and the clan to the ally
      */
     public void addAlly(Clan ally) {
+        requireMutableClan();
         removeRival(ally.getTag());
         addAlly(ally.getTag());
 
         ally.removeRival(getTag());
         ally.addAlly(getTag());
 
-        SimpleClans.getInstance().getStorageManager().updateClan(this);
-        SimpleClans.getInstance().getStorageManager().updateClan(ally);
+        persistClanStates(ally);
         Bukkit.getPluginManager().callEvent(new AllyClanAddEvent(this, ally));
     }
 
@@ -1199,11 +1426,11 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Remove an ally from the clan, and the clan from the ally
      */
     public void removeAlly(Clan ally) {
+        requireMutableClan();
         removeAlly(ally.getTag());
         ally.removeAlly(getTag());
 
-        SimpleClans.getInstance().getStorageManager().updateClan(this);
-        SimpleClans.getInstance().getStorageManager().updateClan(ally);
+        persistClanStates(ally);
         Bukkit.getPluginManager().callEvent(new AllyClanRemoveEvent(this, ally));
     }
 
@@ -1211,14 +1438,14 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Add a rival to the clan, and the clan to the rival
      */
     public void addRival(Clan rival) {
+        requireMutableClan();
         removeAlly(rival.getTag());
         addRival(rival.getTag());
 
         rival.removeAlly(getTag());
         rival.addRival(getTag());
 
-        SimpleClans.getInstance().getStorageManager().updateClan(this);
-        SimpleClans.getInstance().getStorageManager().updateClan(rival);
+        persistClanStates(rival);
         Bukkit.getPluginManager().callEvent(new RivalClanAddEvent(this, rival));
     }
 
@@ -1226,11 +1453,11 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Removes a rival from the clan, the clan from the rival
      */
     public void removeRival(Clan rival) {
+        requireMutableClan();
         removeRival(rival.getTag());
         rival.removeRival(getTag());
 
-        SimpleClans.getInstance().getStorageManager().updateClan(this);
-        SimpleClans.getInstance().getStorageManager().updateClan(rival);
+        persistClanStates(rival);
         Bukkit.getPluginManager().callEvent(new RivalClanRemoveEvent(this, rival));
     }
 
@@ -1238,8 +1465,9 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Verify a clan
      */
     public void verifyClan() {
+        requireMutableClan();
         setVerified(true);
-        SimpleClans.getInstance().getStorageManager().updateClan(this);
+        persistClanState();
     }
 
     /**
@@ -1336,14 +1564,11 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Change a clan's tag
      */
     public void changeClanTag(String tag) {
+        requireMutableClan();
         String previousTag = getTag();
         setColorTag(tag);
         SimpleClans plugin = SimpleClans.getInstance();
-        for (ClanPlayer cp : getMembers()) {
-            cp.setClan(this);
-            plugin.getStorageManager().updateClanPlayer(cp);
-        }
-        plugin.getStorageManager().updateClan(this);
+        persistClanState();
         plugin.getProxyManager().sendClanThreadRename(previousTag, getTag());
     }
 
@@ -1378,6 +1603,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Add a new bb message and announce it to all online members of a clan
      */
     public void addBb(String announcerName, String msg) {
+        requireMutableClan();
         if (isVerified()) {
             addBb(msg);
             clanAnnounce(announcerName, SimpleClans.getInstance().getSettingsManager().getColored(BB_PREFIX) + ChatUtils.parseColors(msg));
@@ -1388,6 +1614,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Add a new bb message and announce it to all online members of a clan
      */
     public void addBb(String announcerName, String msg, boolean updateLastUsed) {
+        requireMutableClan();
         if (isVerified()) {
             addBb(msg, updateLastUsed);
             clanAnnounce(announcerName, SimpleClans.getInstance().getSettingsManager().getColored(BB_PREFIX) + ChatUtils.parseColors(msg));
@@ -1476,6 +1703,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param force    should it be force disbanded?
      */
     public void disband(@Nullable CommandSender sender, boolean announce, boolean force) {
+        requireMutableClan();
         Collection<ClanPlayer> clanPlayers = SimpleClans.getInstance().getClanManager().getAllClanPlayers();
         List<Clan> clans = SimpleClans.getInstance().getClanManager().getClans();
 
@@ -1493,17 +1721,14 @@ public class Clan implements Serializable, Comparable<Clan> {
         boolean serverWideAnnounce = announce
                 && !(SimpleClans.getInstance().getSettingsManager().is(DISABLE_MESSAGES) && sender != null);
 
-        SimpleClans.getInstance().getPermissionsManager().removeClanPermissions(this);
+        SimpleClans plugin = SimpleClans.getInstance();
+        plugin.getPermissionsManager().removeClanPermissions(this);
         for (ClanPlayer cp : clanPlayers) {
             if (cp.getTag().equals(getTag())) {
-                cp.setClan(null);
-                cp.setJoinDate(0);
-                cp.setRank(null);
                 if (isVerified()) {
                     cp.addPastClan(getColorTag() + (cp.isLeader() ? DARK_RED + "*" : ""));
+                    ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdatePlayer(plugin, cp));
                 }
-
-                cp.setLeader(false);
             }
         }
 
@@ -1526,15 +1751,16 @@ public class Clan implements Serializable, Comparable<Clan> {
             }
         }
 
-        SimpleClans.getInstance().getRequestManager().removeRequest(getTag());
+        plugin.getRequestManager().removeRequest(getTag());
 
-        SimpleClans.getInstance().getServer().getScheduler().scheduleSyncDelayedTask(SimpleClans.getInstance(), () -> {
-            SimpleClans.getInstance().getClanManager().removeClan(getTag());
-            SimpleClans.getInstance().getStorageManager().deleteClan(this);
+        plugin.getServer().getScheduler().scheduleSyncDelayedTask(plugin, () -> {
+            ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.disbandClan(plugin, this));
+            plugin.getClanManager().removeClan(getTag());
         }, 1);
     }
 
     public void disband() {
+        requireMutableClan();
         disband(null, true, false);
     }
 
@@ -1568,6 +1794,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Add a clan to be at war with
      */
     public void addWarringClan(@Nullable ClanPlayer requestPlayer, Clan targetClan) {
+        requireMutableClan();
         List<String> warring = flags.getStringList(WARRING_KEY);
         if (!warring.contains(targetClan.getTag())) {
             warring.add(targetClan.getTag());
@@ -1576,11 +1803,12 @@ public class Clan implements Serializable, Comparable<Clan> {
                 addBb(requestPlayer.getName(), lang("you.are.at.war",
                         getName(), targetClan.getColorTag()));
             }
-            SimpleClans.getInstance().getStorageManager().updateClan(this);
+            persistClanState();
         }
     }
 
     public void addWarringClan(Clan targetClan) {
+        requireMutableClan();
         addWarringClan(null, targetClan);
     }
 
@@ -1588,10 +1816,11 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Remove a warring clan
      */
     public boolean removeWarringClan(Clan clan) {
+        requireMutableClan();
         List<String> warring = flags.getStringList(WARRING_KEY);
         if (warring.remove(clan.getTag())) {
             flags.put(WARRING_KEY, warring);
-            SimpleClans.getInstance().getStorageManager().updateClan(this);
+            persistClanState();
             return true;
         }
 
@@ -1623,6 +1852,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param flagString the flags to set
      */
     public void setFlags(String flagString) {
+        requireMutableClan();
         flags = new Flags(flagString);
     }
 
@@ -1635,6 +1865,7 @@ public class Clan implements Serializable, Comparable<Clan> {
     }
 
     public void validateWarring() {
+        requireMutableClan();
         List<String> warring = flags.getStringList(WARRING_KEY);
         Iterator<String> iterator = warring.iterator();
         while (iterator.hasNext()) {
@@ -1648,6 +1879,7 @@ public class Clan implements Serializable, Comparable<Clan> {
     }
 
     public void setHomeLocation(@Nullable Location home) {
+        requireMutableClan();
         flags.put("homeX", home != null ? home.getX() : 0);
         flags.put("homeY", home != null ? home.getY() : 0);
         flags.put("homeZ", home != null ? home.getZ() : 0);
@@ -1658,7 +1890,7 @@ public class Clan implements Serializable, Comparable<Clan> {
         String name = SimpleClans.getInstance().getProxyManager().getServerName();
         flags.put("homeServer", name);
 
-        SimpleClans.getInstance().getStorageManager().updateClan(this);
+        persistClanState();
     }
 
     public @Nullable Location getHomeLocation() {
@@ -1704,6 +1936,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Enables or disables the fee
      */
     public void setMemberFeeEnabled(boolean enable) {
+        requireMutableClan();
         feeEnabled = enable;
     }
 
@@ -1719,6 +1952,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param allowWithdraw the allowWithdraw to set
      */
     public void setAllowWithdraw(boolean allowWithdraw) {
+        requireMutableClan();
         flags.put("allowWithdraw", allowWithdraw);
     }
 
@@ -1734,6 +1968,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param allowDeposit the allowDeposit to set
      */
     public void setAllowDeposit(boolean allowDeposit) {
+        requireMutableClan();
         flags.put("allowDeposit", allowDeposit);
     }
 
@@ -1750,6 +1985,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Creates a rank
      */
     public void createRank(String name) {
+        requireMutableClan();
         Rank rank = new Rank(name);
         ranks.add(rank);
     }
@@ -1767,6 +2003,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Sets the clan's ranks
      */
     public void setRanks(@Nullable List<Rank> ranks) {
+        requireMutableClan();
         if (ranks == null) {
             ranks = new ArrayList<>();
         }
@@ -1777,14 +2014,16 @@ public class Clan implements Serializable, Comparable<Clan> {
      * Deletes a rank with the specified name
      */
     public void deleteRank(String name) {
+        requireMutableClan();
         Rank r = getRank(name);
         if (r != null) {
             ranks.remove(r);
 
             getMembers().forEach(cp -> {
                 if (Objects.equals(cp.getRankId(), r.getName())) {
-                    cp.setRank("");
-                    SimpleClans.getInstance().getStorageManager().updateClanPlayer(cp);
+                    ClanStateMutationBridge.runBlocking(SimpleClans.getInstance(),
+                            ClanStateMutationBridge.applyAssignRank(SimpleClans.getInstance(), this,
+                                    cp.getUniqueId(), ""));
                 }
             });
         }
@@ -1813,6 +2052,7 @@ public class Clan implements Serializable, Comparable<Clan> {
      * @param name The name of the rank to be set as default
      */
     public void setDefaultRank(@Nullable String name) {
+        requireMutableClan();
         // I don't know how this could happen, but if it somehow does, here's a check for it
         if (!hasRank(name)) {
             defaultRank = null;
@@ -1831,6 +2071,7 @@ public class Clan implements Serializable, Comparable<Clan> {
     }
 
     public void setBanner(@Nullable ItemStack banner) {
+        requireMutableClan();
         if (banner == null) {
             this.banner = null;
             return;
@@ -1853,5 +2094,29 @@ public class Clan implements Serializable, Comparable<Clan> {
             return banner.clone();
         }
         return null;
+    }
+
+    private void persistClanState() {
+        SimpleClans plugin = SimpleClans.getInstance();
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdateClan(plugin, this));
+    }
+
+    private void persistClanState(boolean updateLastUsed) {
+        if (updateLastUsed) {
+            updateLastUsed();
+        }
+        persistClanState();
+    }
+
+    private void persistClanStates(Clan... others) {
+        SimpleClans plugin = SimpleClans.getInstance();
+        if (others.length == 0) {
+            persistClanState();
+            return;
+        }
+        Clan[] clans = new Clan[others.length + 1];
+        clans[0] = this;
+        System.arraycopy(others, 0, clans, 1, others.length);
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdateClans(plugin, clans));
     }
 }

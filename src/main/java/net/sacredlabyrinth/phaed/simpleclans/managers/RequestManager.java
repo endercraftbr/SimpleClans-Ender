@@ -5,6 +5,9 @@ import net.sacredlabyrinth.phaed.simpleclans.events.RequestEvent;
 import net.sacredlabyrinth.phaed.simpleclans.events.RequestFinishedEvent;
 import net.sacredlabyrinth.phaed.simpleclans.events.WarEndEvent;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.NetworkClanInvite;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.NetworkPromoteRequest;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.NetworkPromoteVoteResult;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -105,6 +108,44 @@ public final class RequestManager {
 
         String msg = lang(key, args);
         List<ClanPlayer> acceptors = Helper.stripOffLinePlayers(clan.getLeaders());
+
+        if (request == ClanRequest.PROMOTE && plugin.getProxyManager().supportsNetworkRequests()
+                && "ok".equals(plugin.getProxyManager().getStatus())) {
+            ClanPlayer targetPlayer = plugin.getClanManager().getAnyClanPlayer(target);
+            if (targetPlayer == null) {
+                return;
+            }
+            List<UUID> acceptorUuids = new ArrayList<>();
+            List<String> acceptorNames = new ArrayList<>();
+            for (ClanPlayer acceptor : acceptors) {
+                acceptorUuids.add(acceptor.getUniqueId());
+                acceptorNames.add(acceptor.getName());
+            }
+            long configuredTtl = (long) Math.max(1, plugin.getSettingsManager().getInt(REQUEST_FREQUENCY))
+                    * Math.max(1, plugin.getSettingsManager().getInt(REQUEST_MAX));
+            int ttlSeconds = (int) Math.min(Integer.MAX_VALUE, configuredTtl);
+            NetworkPromoteRequest networkRequest = new NetworkPromoteRequest(
+                    plugin.getProxyManager().getServerName(), clan.getTag(), requester.getUniqueId(),
+                    requester.getName(), targetPlayer.getUniqueId(), targetPlayer.getName(), acceptorUuids,
+                    acceptorNames, msg, System.currentTimeMillis() + ttlSeconds * 1000L);
+            plugin.getProxyManager().createPromoteRequest(networkRequest, ttlSeconds).thenAccept(created ->
+                    Bukkit.getScheduler().runTask(plugin, () -> {
+                        if (created) {
+                            notifyNetworkPromoteRequest(networkRequest);
+                            if (requester.toPlayer() != null) {
+                                ChatBlock.sendMessage(requester.toPlayer(),
+                                        lang("promotion.vote.has.been.requested.from.all.leaders",
+                                                requester.toPlayer()));
+                            }
+                        } else if (requester.toPlayer() != null) {
+                            String messageKey = "ok".equals(plugin.getProxyManager().getStatus())
+                                    ? "request.already.pending" : "network.sync.unavailable";
+                            ChatBlock.sendMessage(requester.toPlayer(), optionalRequestMessage(messageKey,
+                                    "nothing.to.vote", requester.toPlayer()));
+                        }
+                    }));
+            return;
+        }
 
         Request req = new Request(request, acceptors, requester, target, clan, msg);
         requests.put(clan.getTag(), req);
@@ -219,6 +260,196 @@ public final class RequestManager {
                 processInvite(req, VoteResult.DENY);
             }
         }
+    }
+
+    public void vote(Player player, ClanPlayer cp, VoteResult vote) {
+        Clan clan = cp.getClan();
+        if (clan != null) {
+            Request request = requests.get(clan.getTag());
+            if (!clan.isLeader(player)) {
+                ChatBlock.sendMessage(player, lang("no.leader.permissions", player));
+                return;
+            }
+            if (request == null && plugin.getProxyManager().supportsNetworkRequests()) {
+                voteNetworkPromote(player, cp, vote);
+                return;
+            }
+            if (request == null) {
+                ChatBlock.sendMessage(player, lang("nothing.to.vote", player));
+                return;
+            }
+            if (cp.getVote() != null) {
+                ChatBlock.sendMessage(player, lang("you.have.already.voted", player));
+                return;
+            }
+            clan.leaderAnnounce(lang(vote == VoteResult.ACCEPT ? "voted.to.accept" : "has.voted.to.deny",
+                    player.getName()));
+            if (vote == VoteResult.ACCEPT) {
+                accept(cp);
+            } else {
+                deny(cp);
+            }
+            return;
+        }
+
+        Request local = requests.get(cp.getCleanName());
+        if (local != null) {
+            processInvite(local, vote);
+            return;
+        }
+        if (!plugin.getProxyManager().supportsNetworkRequests()) {
+            ChatBlock.sendMessage(player, lang("nothing.to.vote", player));
+            return;
+        }
+        plugin.getProxyManager().consumeNetworkInvite(player.getUniqueId()).thenAccept(invite ->
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (!player.isOnline()) {
+                        return;
+                    }
+                    if (!invite.isPresent()) {
+                        String key = "ok".equals(plugin.getProxyManager().getStatus())
+                                ? "nothing.to.vote" : "network.sync.unavailable";
+                        ChatBlock.sendMessage(player, lang(key, player));
+                        return;
+                    }
+                    processNetworkInvite(player, invite.get(), vote);
+                }));
+    }
+
+    public void notifyNetworkInvite(NetworkClanInvite invite) {
+        Player target = Bukkit.getPlayer(invite.getTargetUuid());
+        if (target == null || !target.isOnline()) {
+            return;
+        }
+        String invitation = lang("inviting.you.to.join", target, invite.getRequesterName(), invite.getClanName());
+        String message = lang("request.message", target, invite.getClanTag(), invitation);
+        target.spigot().sendMessage(ChatUtils.toBaseComponents(target, message));
+    }
+
+    public void refreshNetworkRequests(Player player) {
+        if (!plugin.getProxyManager().supportsNetworkRequests()) {
+            return;
+        }
+        plugin.getProxyManager().findNetworkInvite(player.getUniqueId()).thenAccept(invite ->
+                Bukkit.getScheduler().runTask(plugin, () -> invite.ifPresent(this::notifyNetworkInvite)));
+        ClanPlayer clanPlayer = plugin.getClanManager().getClanPlayer(player.getUniqueId());
+        if (clanPlayer != null && clanPlayer.isLeader()) {
+            plugin.getProxyManager().findPromoteRequest(clanPlayer.getTag()).thenAccept(request ->
+                    Bukkit.getScheduler().runTask(plugin,
+                            () -> request.ifPresent(value -> notifyNetworkPromoteRequest(value, player))));
+        }
+    }
+
+    public void notifyNetworkPromoteRequest(NetworkPromoteRequest request) {
+        for (UUID acceptorUuid : request.getAcceptorUuids()) {
+            if (acceptorUuid.equals(request.getRequesterUuid())) {
+                continue;
+            }
+            Player acceptor = Bukkit.getPlayer(acceptorUuid);
+            notifyNetworkPromoteRequest(request, acceptor);
+        }
+    }
+
+    private void notifyNetworkPromoteRequest(NetworkPromoteRequest request, Player acceptor) {
+        if (acceptor == null || !acceptor.isOnline()
+                || !request.getAcceptorUuids().contains(acceptor.getUniqueId())
+                || request.getRequesterUuid().equals(acceptor.getUniqueId())) {
+            return;
+        }
+        String message = lang("request.message", acceptor, request.getClanTag(), request.getMessage());
+        acceptor.spigot().sendMessage(ChatUtils.toBaseComponents(acceptor, message));
+    }
+
+    public void processNetworkPromote(NetworkPromoteVoteResult result) {
+        NetworkPromoteRequest request = result.getRequest();
+        Clan clan = plugin.getClanManager().getClan(request.getClanTag());
+        ClanPlayer target = plugin.getClanManager().getClanPlayer(request.getTargetUuid());
+        if (clan == null || target == null || !clan.equals(target.getClan()) || target.isLeader()) {
+            plugin.getProxyManager().completePromoteRequest(request);
+            return;
+        }
+        List<String> deniers = new ArrayList<>();
+        for (int i = 0; i < request.getAcceptorUuids().size(); i++) {
+            VoteResult vote = result.getVotes().get(request.getAcceptorUuids().get(i).toString());
+            if (vote == VoteResult.DENY) {
+                deniers.add(request.getAcceptorNames().get(i));
+            }
+        }
+        if (deniers.isEmpty()) {
+            clan.addBb(lang("leaders"), lang("promoted.to.leader", target.getName()));
+            clan.promote(target.getUniqueId());
+        } else {
+            clan.leaderAnnounce(lang("denied.the.promotion", String.join(", ", deniers), target.getName()));
+        }
+        plugin.getProxyManager().completePromoteRequest(request);
+    }
+
+    private void voteNetworkPromote(Player player, ClanPlayer clanPlayer, VoteResult vote) {
+        plugin.getProxyManager().votePromoteRequest(clanPlayer.getTag(), player.getUniqueId(), vote)
+                .thenAccept(result -> Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (!result.isPresent()) {
+                        String key = "ok".equals(plugin.getProxyManager().getStatus())
+                                ? "nothing.to.vote" : "network.sync.unavailable";
+                        ChatBlock.sendMessage(player, lang(key, player));
+                        return;
+                    }
+                    if (!result.get().isAccepted()) {
+                        ChatBlock.sendMessage(player, lang("you.have.already.voted", player));
+                        return;
+                    }
+                    Clan clan = clanPlayer.getClan();
+                    if (clan != null) {
+                        clan.leaderAnnounce(lang(vote == VoteResult.ACCEPT
+                                ? "voted.to.accept" : "has.voted.to.deny", player.getName()));
+                    }
+                }));
+    }
+
+    private String optionalRequestMessage(String key, String fallback, Player player) {
+        String message = SimpleClans.optionalLang(key, player);
+        return message == null ? lang(fallback, player) : message;
+    }
+
+    private void processNetworkInvite(Player player, NetworkClanInvite invite, VoteResult vote) {
+        if (!player.getUniqueId().equals(invite.getTargetUuid())) {
+            return;
+        }
+        Clan clan = plugin.getClanManager().getClan(invite.getClanTag());
+        if (clan == null) {
+            ChatBlock.sendMessage(player, lang("nothing.to.vote", player));
+            return;
+        }
+        if (vote == VoteResult.DENY) {
+            ChatBlock.sendMessageKey(player, "denied.invitation", clan.getName());
+            clan.leaderAnnounce(lang("membership.invitation", player.getName()));
+            return;
+        }
+        ClanPlayer current = plugin.getClanManager().getAnyClanPlayer(player.getUniqueId());
+        if (current != null && current.getClan() != null) {
+            ChatBlock.sendMessage(player, lang("the.player.is.already.member.of.another.clan", player));
+            return;
+        }
+        ClanPlayer target = plugin.getClanManager().getCreateClanPlayer(player.getUniqueId(), player.getName());
+        if (!target.isInviteEnabled() || !player.hasPermission("simpleclans.member.can-join")) {
+            ChatBlock.sendMessage(player, lang("insufficient.permissions", player));
+            return;
+        }
+        long minutesBeforeRejoin = plugin.getClanManager().getMinutesBeforeRejoin(target, clan);
+        if (minutesBeforeRejoin != 0) {
+            ChatBlock.sendMessage(player,
+                    lang("the.player.must.wait.0.before.joining.your.clan.again", player, minutesBeforeRejoin));
+            return;
+        }
+        int maxMembers = !clan.isVerified()
+                ? plugin.getSettingsManager().getInt(CLAN_UNVERIFIED_MAX_MEMBERS)
+                : plugin.getSettingsManager().getInt(CLAN_MAX_MEMBERS);
+        if (maxMembers > 0 && clan.getSize() >= maxMembers) {
+            ChatBlock.sendMessageKey(player, "this.clan.has.reached.the.member.limit");
+            return;
+        }
+        ChatBlock.sendMessageKey(player, "accepted.invitation", clan.getName());
+        clan.addBb(lang("joined.the.clan", player.getName()));
+        clan.addPlayerToClan(target);
     }
 
     public void processInvite(Request req, VoteResult vote) {

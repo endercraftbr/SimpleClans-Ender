@@ -1,5 +1,7 @@
 package net.sacredlabyrinth.phaed.simpleclans.league;
 
+import net.sacredlabyrinth.phaed.simpleclans.league.api.LeagueClanRef;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -11,18 +13,18 @@ import java.util.Map;
 public final class LeagueRankingCalculator {
 
     public List<LeagueStanding> rank(List<LeaguePointEntry> entries) {
-        Map<String, List<LeaguePointEntry>> entriesByClan = new HashMap<>();
+        Map<LeagueClanRef, List<LeaguePointEntry>> entriesByClan = new HashMap<>();
         for (LeaguePointEntry entry : entries) {
-            List<LeaguePointEntry> clanEntries = entriesByClan.get(entry.getClanTag());
+            List<LeaguePointEntry> clanEntries = entriesByClan.get(entry.getClan());
             if (clanEntries == null) {
                 clanEntries = new ArrayList<>();
-                entriesByClan.put(entry.getClanTag(), clanEntries);
+                entriesByClan.put(entry.getClan(), clanEntries);
             }
             clanEntries.add(entry);
         }
 
         List<LeagueStanding> standings = new ArrayList<>();
-        for (Map.Entry<String, List<LeaguePointEntry>> clanEntry : entriesByClan.entrySet()) {
+        for (Map.Entry<LeagueClanRef, List<LeaguePointEntry>> clanEntry : entriesByClan.entrySet()) {
             standings.add(toStanding(clanEntry.getValue()));
         }
 
@@ -37,15 +39,19 @@ public final class LeagueRankingCalculator {
                 if (reached != 0) {
                     return reached;
                 }
-                return left.getClanTag().compareToIgnoreCase(right.getClanTag());
+                int group = left.getClanGroupId().compareToIgnoreCase(right.getClanGroupId());
+                if (group != 0) {
+                    return group;
+                }
+                return Long.compare(left.getClanId(), right.getClanId());
             }
         });
 
         List<LeagueStanding> positioned = new ArrayList<>();
         for (int i = 0; i < standings.size(); i++) {
             LeagueStanding standing = standings.get(i);
-            positioned.add(new LeagueStanding(i + 1, standing.getPeriodId(), standing.getClanTag(),
-                    standing.getClanNameSnapshot(), standing.getPoints(), standing.getTieBreakerAt(),
+            positioned.add(new LeagueStanding(i + 1, standing.getPeriodId(), standing.getClan(),
+                    standing.getGroupDisplayNameSnapshot(), standing.getPoints(), standing.getTieBreakerAt(),
                     standing.getEntryCount()));
         }
         return positioned;
@@ -78,9 +84,9 @@ public final class LeagueRankingCalculator {
             }
         }
 
-        LeaguePointEntry first = entries.get(0);
-        return new LeagueStanding(0, first.getPeriodId(), first.getClanTag(),
-                first.getClanNameSnapshot(), finalTotal, reachedAt, entries.size());
+        LeaguePointEntry latest = entries.get(entries.size() - 1);
+        return new LeagueStanding(0, latest.getPeriodId(), latest.getClan(),
+                latest.getGroupDisplayNameSnapshot(), finalTotal, reachedAt, entries.size());
     }
 
     private int compareReachedAt(LocalDateTime left, LocalDateTime right) {

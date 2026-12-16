@@ -1,7 +1,10 @@
 package net.sacredlabyrinth.phaed.simpleclans;
 
 import net.sacredlabyrinth.phaed.simpleclans.hooks.papi.Placeholder;
+import net.sacredlabyrinth.phaed.simpleclans.state.ClanMemberSnapshot;
+import net.sacredlabyrinth.phaed.simpleclans.state.PlayerStateSnapshot;
 import net.sacredlabyrinth.phaed.simpleclans.managers.ProtectionManager.Action;
+import net.sacredlabyrinth.phaed.simpleclans.managers.ClanStateMutationBridge;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.utils.DateFormat;
 import net.sacredlabyrinth.phaed.simpleclans.utils.VanishUtils;
@@ -39,6 +42,7 @@ public class ClanPlayer implements Serializable, Comparable<ClanPlayer> {
     private int deaths;
     private long lastSeen;
     private long joinDate;
+    private long stateVersion;
     private final Set<String> pastClans = new LinkedHashSet<>();
     private final Map<String, Long> resignTimes = new HashMap<>();
     private @Nullable VoteResult vote;
@@ -152,6 +156,65 @@ public class ClanPlayer implements Serializable, Comparable<ClanPlayer> {
      */
     public void setUniqueId(UUID uniqueId) {
         this.uniqueId = uniqueId;
+    }
+
+    public long getStateVersion() {
+        return stateVersion;
+    }
+
+    public void setStateVersion(long stateVersion) {
+        this.stateVersion = stateVersion;
+    }
+
+    /**
+     * Replaces profile fields from an authoritative snapshot without changing clan membership.
+     */
+    void hydrateFromSnapshot(@NotNull PlayerStateSnapshot snapshot) {
+        uniqueId = snapshot.getUuid();
+        displayName = snapshot.getName();
+        friendlyFire = snapshot.isFriendlyFire();
+        setNeutralKills(snapshot.getNeutralKills());
+        setRivalKills(snapshot.getRivalKills());
+        setCivilianKills(snapshot.getCivilianKills());
+        setAllyKills(snapshot.getAllyKills());
+        deaths = snapshot.getDeaths();
+        lastSeen = snapshot.getLastSeen();
+        setPackedPastClans(snapshot.getPackedPastClans());
+        setResignTimesFromJson(snapshot.getResignTimesJson());
+        setFlags(snapshot.getFlags());
+        String localeTag = snapshot.getLocale();
+        locale = localeTag == null || localeTag.trim().isEmpty() ? null : Locale.forLanguageTag(localeTag);
+        allyChatMute = snapshot.isAllyChatMute();
+        clanChatMute = snapshot.isClanChatMute();
+        stateVersion = snapshot.getStateVersion();
+    }
+
+    /**
+     * Applies roster membership from a clan snapshot member row.
+     */
+    void hydrateMembershipFromMember(@NotNull ClanMemberSnapshot member, @NotNull Clan clan) {
+        uniqueId = member.getPlayerUuid();
+        displayName = member.getName();
+        leader = member.isLeader();
+        trusted = member.isTrusted();
+        joinDate = member.getJoinDate();
+        setRank(member.getRankId());
+        setClan(clan);
+    }
+
+    private void setResignTimesFromJson(@Nullable String resignTimesJson) {
+        resignTimes.clear();
+        if (resignTimesJson == null || resignTimesJson.trim().isEmpty() || "{}".equals(resignTimesJson.trim())) {
+            return;
+        }
+        try {
+            com.google.gson.JsonObject object = new com.google.gson.JsonParser().parse(resignTimesJson).getAsJsonObject();
+            for (Map.Entry<String, com.google.gson.JsonElement> entry : object.entrySet()) {
+                resignTimes.put(entry.getKey(), entry.getValue().getAsLong());
+            }
+        } catch (RuntimeException ignored) {
+            resignTimes.clear();
+        }
     }
 
     /**
@@ -647,6 +710,13 @@ public class ClanPlayer implements Serializable, Comparable<ClanPlayer> {
     }
 
     /**
+     * Whether this player is currently associated with a read-only mirror clan (events runtime).
+     */
+    public boolean isMirrorPlayer() {
+        return clan != null && clan.isMirror();
+    }
+
+    /**
      * (used internally)
      *
      * @param clan the clan to set
@@ -774,7 +844,8 @@ public class ClanPlayer implements Serializable, Comparable<ClanPlayer> {
 
     public void setBbEnabled(boolean bbEnabled) {
         flags.put("bb-enabled", bbEnabled);
-        SimpleClans.getInstance().getStorageManager().updateClanPlayer(this);
+        ClanStateMutationBridge.runBlocking(SimpleClans.getInstance(),
+                ClanStateMutationBridge.applyUpdatePlayer(SimpleClans.getInstance(), this));
     }
 
     @Placeholder("is_invite_enabled")
@@ -784,7 +855,8 @@ public class ClanPlayer implements Serializable, Comparable<ClanPlayer> {
 
     public void setInviteEnabled(boolean inviteEnabled) {
         flags.put("invite", inviteEnabled);
-        SimpleClans.getInstance().getStorageManager().updateClanPlayer(this);
+        ClanStateMutationBridge.runBlocking(SimpleClans.getInstance(),
+                ClanStateMutationBridge.applyUpdatePlayer(SimpleClans.getInstance(), this));
     }
 
     @Deprecated
@@ -804,8 +876,9 @@ public class ClanPlayer implements Serializable, Comparable<ClanPlayer> {
     public void setTagEnabled(boolean tagEnabled) {
         flags.put("hide-tag", tagEnabled);
 
-        SimpleClans.getInstance().getStorageManager().updateClanPlayer(this);
-        SimpleClans.getInstance().getClanManager().updateDisplayName(toPlayer());
+        SimpleClans plugin = SimpleClans.getInstance();
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdatePlayer(plugin, this));
+        plugin.getClanManager().updateDisplayName(toPlayer());
     }
 
     @Deprecated

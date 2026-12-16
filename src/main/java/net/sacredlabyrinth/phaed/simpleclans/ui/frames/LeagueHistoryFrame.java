@@ -53,7 +53,6 @@ public class LeagueHistoryFrame extends HybridMenuFrame {
             entryContext.putPlaceholder("period_type", period.getType().name());
             entryContext.putPlaceholder("period_slug", period.getSlug());
             entryContext.putPlaceholder("closed_at", LeagueDateFormat.formatDisplay(period.getClosedAt()));
-            entryContext.putPlaceholder("rewards_status", period.isRewardsExecuted() ? "entregues" : "pendentes");
             entryContext.setLeaguePeriodType(period.getType());
             entryContext.setLeaguePeriodSlug(period.getSlug());
             SCComponent component = menuManager.getComponentFactory()

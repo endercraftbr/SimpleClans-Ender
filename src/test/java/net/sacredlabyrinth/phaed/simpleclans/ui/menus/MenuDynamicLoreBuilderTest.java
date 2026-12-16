@@ -1,7 +1,6 @@
 package net.sacredlabyrinth.phaed.simpleclans.ui.menus;
 
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueReward;
-import net.sacredlabyrinth.phaed.simpleclans.league.LeagueRewardTarget;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import org.junit.jupiter.api.Test;
 
@@ -45,8 +44,7 @@ class MenuDynamicLoreBuilderTest {
         templates.put("line", "&6#{position} &7| &a{reward}");
         templates.put("default", "&7Padrao");
 
-        LeagueReward reward = new LeagueReward(1, LeagueRewardTarget.CLAN,
-                Collections.singletonList("1000 coins"), Collections.emptyList());
+        LeagueReward reward = new LeagueReward(1, Collections.singletonList("1000 coins"));
         List<String> lines = MenuDynamicLoreBuilder.buildRewardLines(Collections.singletonList(reward), templates);
 
         assertEquals(2, lines.size());

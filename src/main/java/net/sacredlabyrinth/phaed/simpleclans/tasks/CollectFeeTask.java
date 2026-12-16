@@ -79,8 +79,12 @@ public class CollectFeeTask extends BukkitRunnable {
                 if (result.getResponse() == EconomyResponse.SUCCESS) {
                     ChatBlock.sendMessage(cp, lang("fee.collected", cp, CurrencyFormat.format(memberFee)));
                 } else if (result.getResponse() == EconomyResponse.NOT_ENOUGH_MONEY) {
-                    clan.removePlayerFromClan(cp.getUniqueId());
-                    clan.addBb(lang("bb.fee.player.kicked", cp.getName()));
+                    if (clan.removePlayerFromClan(cp.getUniqueId())) {
+                        clan.addBb(lang("bb.fee.player.kicked", cp.getName()));
+                    } else {
+                        plugin.getLogger().warning("Failed to remove player for unpaid fee: clan="
+                                + clan.getTag() + " player=" + cp.getName());
+                    }
                 } else {
                     plugin.getLogger().warning("Member fee was not collected: operation_id=" + operationId
                             + " clan=" + clan.getTag() + " player=" + cp.getName()

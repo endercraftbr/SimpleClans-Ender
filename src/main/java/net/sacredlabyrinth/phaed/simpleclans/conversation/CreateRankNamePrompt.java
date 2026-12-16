@@ -4,6 +4,7 @@ import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.events.CreateRankEvent;
 import net.sacredlabyrinth.phaed.simpleclans.events.PreCreateRankEvent;
+import net.sacredlabyrinth.phaed.simpleclans.managers.ClanStateMutationBridge;
 import org.bukkit.Bukkit;
 import org.bukkit.conversations.ConversationContext;
 import org.bukkit.conversations.Prompt;
@@ -46,7 +47,7 @@ public class CreateRankNamePrompt extends StringPrompt {
 
         clan.createRank(rank);
         Bukkit.getServer().getPluginManager().callEvent(new CreateRankEvent(player, clan, clan.getRank(rank)));
-        plugin.getStorageManager().updateClan(clan, true);
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdateClan(plugin, clan));
         return new MessagePromptImpl(lang("rank.created", player));
     }
 }

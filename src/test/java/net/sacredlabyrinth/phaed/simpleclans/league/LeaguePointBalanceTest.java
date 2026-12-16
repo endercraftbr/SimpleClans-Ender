@@ -1,5 +1,6 @@
 package net.sacredlabyrinth.phaed.simpleclans.league;
 
+import net.sacredlabyrinth.phaed.simpleclans.league.api.LeagueClanRef;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
@@ -37,8 +38,9 @@ public class LeaguePointBalanceTest {
     }
 
     private LeaguePointEntry entry(int delta) {
-        return new LeaguePointEntry(0L, 1L, "abc", "ABC", delta, "test",
-                delta >= 0 ? LeagueOperation.ADD : LeagueOperation.REMOVE,
-                LocalDateTime.of(2026, 7, 1, 12, 0), "admin", "survival");
+        LeagueClanRef clan = new LeagueClanRef("survival", 1L, "abc", "ABC");
+        return new LeaguePointEntry(0L, 1L, clan, "Survival", delta, "test",
+                delta >= 0 ? LeagueOperation.ADD_MENSAL : LeagueOperation.REMOVE_MENSAL,
+                LocalDateTime.of(2026, 7, 1, 12, 0), "admin", "survival", "op-" + delta);
     }
 }

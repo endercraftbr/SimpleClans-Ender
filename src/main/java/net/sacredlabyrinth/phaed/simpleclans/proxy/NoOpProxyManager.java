@@ -1,7 +1,5 @@
 package net.sacredlabyrinth.phaed.simpleclans.proxy;
 
-import net.sacredlabyrinth.phaed.simpleclans.Clan;
-import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
 import net.sacredlabyrinth.phaed.simpleclans.chat.SCMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -39,22 +37,6 @@ public final class NoOpProxyManager implements ProxyManager {
         if (player != null) {
             player.sendMessage(message);
         }
-    }
-
-    @Override
-    public void sendUpdate(Clan clan) {
-    }
-
-    @Override
-    public void sendUpdate(ClanPlayer cp) {
-    }
-
-    @Override
-    public void sendDelete(Clan clan) {
-    }
-
-    @Override
-    public void sendDelete(ClanPlayer cp) {
     }
 
     @Override

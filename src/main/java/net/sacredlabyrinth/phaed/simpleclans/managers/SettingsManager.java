@@ -316,18 +316,6 @@ public final class SettingsManager {
         BUNGEE_SERVERS("settings.bungee-servers"),
         /*
         ================
-        > League Settings
-        ================
-         *
-         */
-        LEAGUE_ENABLED("league.enabled", true),
-        LEAGUE_TIME_ZONE("league.time-zone", "America/Sao_Paulo"),
-        LEAGUE_AUTO_REWARDS("league.auto-rewards", true),
-        LEAGUE_REWARD_LOG_CONSOLE("league.reward-log.console", true),
-        LEAGUE_REWARD_LOG_FILE("league.reward-log.file", true),
-        LEAGUE_MONTHLY_DISPLAY_NAME_FORMAT("league.monthly.display-name-format", "Liga Mensal %month%/%year%"),
-        /*
-        ================
         > Tag Settings
         ================
          *
@@ -534,6 +522,7 @@ public final class SettingsManager {
          */
         BB_PREFIX("bb.prefix", "&8* &e"),
         BB_SHOW_ON_LOGIN("bb.show-on-login", true),
+        BB_SHOW_ON_GROUP_ENTRY_ONLY("bb.show-on-group-entry-only", true),
         BB_SIZE("bb.size", 6),
         BB_LOGIN_SIZE("bb.login-size", 6),
         /*
@@ -583,18 +572,6 @@ public final class SettingsManager {
         PURGE_INACTIVE_PLAYER_DAYS("purge.inactive-player-data-days", 30),
         PURGE_INACTIVE_CLAN_DAYS("purge.inactive-clan-days", 7),
         PURGE_UNVERIFIED_CLAN_DAYS("purge.unverified-clan-days", 2),
-        /*
-        ================
-        > MySQL Settings
-        ================
-         */
-        MYSQL_USERNAME("mysql.username", ""),
-        MYSQL_HOST("mysql.host", "localhost"),
-        MYSQL_PORT("mysql.port", 3306),
-        MYSQL_ENABLE("mysql.enable", false),
-        MYSQL_PASSWORD("mysql.password", ""),
-        MYSQL_DATABASE("mysql.database", ""),
-        MYSQL_TABLE_PREFIX("mysql.table_prefix", "sc_"),
         /*
         ================
         > Permissions Settings

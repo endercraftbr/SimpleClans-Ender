@@ -6,8 +6,12 @@ import net.sacredlabyrinth.phaed.simpleclans.*;
 import net.sacredlabyrinth.phaed.simpleclans.events.ClanBalanceUpdateEvent;
 import net.sacredlabyrinth.phaed.simpleclans.events.CreateClanEvent;
 import net.sacredlabyrinth.phaed.simpleclans.events.EconomyTransactionEvent.Cause;
+import net.sacredlabyrinth.phaed.simpleclans.league.api.LeagueClanRef;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankOperator;
 import net.sacredlabyrinth.phaed.simpleclans.proxy.ProxyManager;
+import net.sacredlabyrinth.phaed.simpleclans.state.ClanStateSnapshot;
+import net.sacredlabyrinth.phaed.simpleclans.state.PlayerStateSnapshot;
+import net.sacredlabyrinth.phaed.simpleclans.state.StateAggregate;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import net.sacredlabyrinth.phaed.simpleclans.utils.CurrencyFormat;
 import net.sacredlabyrinth.phaed.simpleclans.utils.VanishUtils;
@@ -44,7 +48,14 @@ public final class ClanManager {
     private final SimpleClans plugin;
     private final ConcurrentHashMap<String, Clan> clans = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, ClanPlayer> clanPlayers = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, UUID> clanPlayerNames = new ConcurrentHashMap<>();
     private final HashMap<ClanPlayer, List<Kill>> kills = new HashMap<>();
+
+    // Read-only mirror state, used only by the events runtime through ActiveClanMirrorRegistry.
+    private final ConcurrentHashMap<String, Clan> mirrorClansByIdentity = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Set<Clan>> mirrorClansByTag = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, ClanPlayer> mirrorPlayers = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<StateAggregate, Long> appliedVersions = new ConcurrentHashMap<>();
 
     /**
      *
@@ -59,7 +70,10 @@ public final class ClanManager {
     public void cleanData() {
         clans.clear();
         clanPlayers.clear();
+        clanPlayerNames.clear();
         kills.clear();
+        appliedVersions.clear();
+        clearMirrors();
     }
 
     /**
@@ -130,6 +144,59 @@ public final class ClanManager {
     public void importClanPlayer(ClanPlayer cp) {
         if (cp.getUniqueId() != null) {
             this.clanPlayers.put(cp.getUniqueId(), cp);
+            indexClanPlayerName(cp);
+        }
+    }
+
+    /**
+     * Finds a clan player registered under {@code name} with a different UUID.
+     */
+    @Nullable
+    public ClanPlayer findClanPlayerWithDuplicateName(@NotNull String name, @NotNull UUID excludeUuid) {
+        UUID existingUuid = clanPlayerNames.get(normalizePlayerName(name));
+        if (existingUuid == null || existingUuid.equals(excludeUuid)) {
+            return null;
+        }
+        return clanPlayers.get(existingUuid);
+    }
+
+    public void reindexClanPlayerName(@NotNull ClanPlayer cp, @Nullable String previousName) {
+        if (cp.getUniqueId() == null) {
+            return;
+        }
+        if (previousName != null && !previousName.isEmpty()) {
+            clanPlayerNames.remove(normalizePlayerName(previousName), cp.getUniqueId());
+        }
+        indexClanPlayerName(cp);
+    }
+
+    private void indexClanPlayerName(@NotNull ClanPlayer cp) {
+        if (cp.getUniqueId() == null) {
+            return;
+        }
+        String name = cp.getName();
+        if (name == null || name.isEmpty()) {
+            return;
+        }
+        clanPlayerNames.put(normalizePlayerName(name), cp.getUniqueId());
+    }
+
+    private static String normalizePlayerName(@NotNull String name) {
+        return name.toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Replaces a player with an authoritative database snapshot while keeping the
+     * clan roster and UUID index consistent.
+     */
+    public void replaceClanPlayer(@NotNull ClanPlayer cp) {
+        UUID uuid = Objects.requireNonNull(cp.getUniqueId(), "ClanPlayer UUID must not be null");
+        ClanPlayer previous = clanPlayers.put(uuid, cp);
+        if (previous != null && previous.getClan() != null) {
+            previous.getClan().removeMember(uuid);
+        }
+        if (cp.getClan() != null) {
+            cp.getClan().importMember(cp);
         }
     }
 
@@ -137,23 +204,28 @@ public final class ClanManager {
      * Create a new clan
      */
     public void createClan(Player player, String colorTag, String name) {
-        ClanPlayer cp = getCreateClanPlayer(player.getUniqueId());
+        ClanPlayer cp = getCreateClanPlayer(player.getUniqueId(), player.getName());
 
         boolean verified = !plugin.getSettingsManager().is(REQUIRE_VERIFICATION)
                 || plugin.getPermissionsManager().has(player, "simpleclans.mod.verify");
 
-        Clan clan = new Clan(colorTag, name, verified);
-        clan.addPlayerToClan(cp);
-        cp.setLeader(true);
-        clan.getRanks().addAll(plugin.getSettingsManager().getStarterRanks());
+        long clanId = plugin.getStorageManager().allocateNextClanId();
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.createClan(
+                plugin, clanId, colorTag, name, verified, player.getUniqueId(), player.getName()));
 
-        plugin.getStorageManager().insertClan(clan);
-        importClan(clan);
-        plugin.getStorageManager().updateClanPlayer(cp);
+        Clan clan = getClan(Helper.stripTag(colorTag));
+        if (clan == null) {
+            return;
+        }
+        if (!plugin.getSettingsManager().getStarterRanks().isEmpty()) {
+            clan.getRanks().addAll(plugin.getSettingsManager().getStarterRanks());
+            ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdateClan(plugin, clan));
+        }
+        plugin.getStorageManager().ensureClanEconomy(clan);
 
-        plugin.getRequestManager().deny(cp); // denies any previous invitation
-        SimpleClans.getInstance().getPermissionsManager().updateClanPermissions(clan);
-        SimpleClans.getInstance().getServer().getPluginManager().callEvent(new CreateClanEvent(clan));
+        plugin.getRequestManager().deny(cp);
+        plugin.getPermissionsManager().updateClanPermissions(clan);
+        plugin.getServer().getPluginManager().callEvent(new CreateClanEvent(clan));
     }
 
     /**
@@ -165,7 +237,7 @@ public final class ClanManager {
         cp.setRivalKills(0);
         cp.setAllyKills(0);
         cp.setDeaths(0);
-        plugin.getStorageManager().updateClanPlayer(cp);
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdatePlayer(plugin, cp));
     }
 
     /**
@@ -177,14 +249,16 @@ public final class ClanManager {
             clan.removePlayerFromClan(cp.getUniqueId());
         }
         clanPlayers.remove(cp.getUniqueId());
-        plugin.getStorageManager().deleteClanPlayer(cp);
     }
 
     /**
      * Delete a player data from memory
      */
     public void deleteClanPlayerFromMemory(UUID playerUniqueId) {
-        clanPlayers.remove(playerUniqueId);
+        ClanPlayer removed = clanPlayers.remove(playerUniqueId);
+        if (removed != null && removed.getClan() != null) {
+            removed.getClan().removeMember(playerUniqueId);
+        }
     }
 
     /**
@@ -192,6 +266,11 @@ public final class ClanManager {
      */
     public void removeClan(String tag) {
         clans.remove(Helper.tagKey(tag));
+    }
+
+    public void reindexClanTag(String previousTagKey, String newTagKey, Clan clan) {
+        clans.remove(previousTagKey);
+        clans.put(newTagKey, clan);
     }
 
     /**
@@ -202,10 +281,138 @@ public final class ClanManager {
     }
 
     /**
-     * Returns the clan the tag belongs to
+     * Returns the clan the tag belongs to.
+     *
+     * <p>Normal clans take precedence. When no normal clan matches, a read-only mirror is
+     * returned only when exactly one mirror carries that tag; ambiguous tags (more than one
+     * mirror) resolve to {@code null} instead of picking arbitrarily.
      */
     public Clan getClan(String tag) {
-        return clans.get(Helper.tagKey(tag));
+        Clan clan = clans.get(Helper.tagKey(tag));
+        if (clan != null) {
+            return clan;
+        }
+        Set<Clan> mirrors = mirrorClansByTag.get(Helper.tagKey(tag));
+        if (mirrors != null && mirrors.size() == 1) {
+            return mirrors.iterator().next();
+        }
+        return null;
+    }
+
+    /**
+     * Materializes (or reuses) the read-only mirror for the given composite identity. The same
+     * {@link Clan} instance is reused across calls with the same {@code groupId + clanId}; the
+     * tag/name snapshots are refreshed to the latest {@code ref} without changing hash/equality.
+     * Internal API for the events runtime; callers should prefer {@code ActiveClanMirrorRegistry}.
+     */
+    public Clan getOrCreateMirror(@NotNull LeagueClanRef ref) {
+        String key = mirrorIdentityKey(ref);
+        Clan existing = mirrorClansByIdentity.get(key);
+        if (existing != null) {
+            String oldTagKey = Helper.tagKey(existing.getTag());
+            MirrorClanFactory.refresh(existing, ref);
+            String newTagKey = Helper.tagKey(existing.getTag());
+            if (!oldTagKey.equals(newTagKey)) {
+                removeFromMirrorTagIndex(oldTagKey, existing);
+                addToMirrorTagIndex(newTagKey, existing);
+            }
+            return existing;
+        }
+        Clan mirror = MirrorClanFactory.create(ref);
+        mirrorClansByIdentity.put(key, mirror);
+        addToMirrorTagIndex(Helper.tagKey(mirror.getTag()), mirror);
+        return mirror;
+    }
+
+    public @Nullable Clan getMirrorByIdentity(@NotNull String groupId, long clanId) {
+        return mirrorClansByIdentity.get(groupId + ":" + clanId);
+    }
+
+    /**
+     * Attaches an online player to the mirror identified by {@code ref}, materializing the mirror
+     * if needed. Returns the ephemeral {@link ClanPlayer} bound to that mirror. Internal API.
+     */
+    public ClanPlayer attachMirrorPlayer(@NotNull UUID playerUuid, @NotNull LeagueClanRef ref) {
+        Clan mirror = getOrCreateMirror(ref);
+        ClanPlayer cp = mirrorPlayers.get(playerUuid);
+        if (cp != null) {
+            Clan current = cp.getClan();
+            if (current != mirror) {
+                detachMirrorPlayer(playerUuid);
+                cp = null;
+            }
+        }
+        if (cp == null) {
+            cp = new ClanPlayer(playerUuid);
+            mirrorPlayers.put(playerUuid, cp);
+        }
+        cp.setClan(mirror);
+        MirrorClanFactory.attachMember(mirror, cp);
+        return cp;
+    }
+
+    /**
+     * Detaches an online player from its mirror. When the mirror has no remaining attached
+     * players, it is removed from every mirror index. Internal API.
+     */
+    public void detachMirrorPlayer(@NotNull UUID playerUuid) {
+        ClanPlayer cp = mirrorPlayers.remove(playerUuid);
+        if (cp == null) {
+            return;
+        }
+        Clan mirror = cp.getClan();
+        cp.setClan(null);
+        if (mirror == null || !mirror.isMirror()) {
+            return;
+        }
+        MirrorClanFactory.detachMember(mirror, playerUuid);
+        if (mirror.getMembers().isEmpty()) {
+            mirror.getLeagueClanRef().ifPresent(ref -> mirrorClansByIdentity.remove(mirrorIdentityKey(ref)));
+            removeFromMirrorTagIndex(Helper.tagKey(mirror.getTag()), mirror);
+        }
+    }
+
+    /**
+     * Removes every materialized mirror and detaches all mirror players. Internal API.
+     */
+    public void clearMirrors() {
+        for (ClanPlayer cp : mirrorPlayers.values()) {
+            cp.setClan(null);
+        }
+        mirrorPlayers.clear();
+        mirrorClansByIdentity.clear();
+        mirrorClansByTag.clear();
+    }
+
+    /**
+     * Returns the ephemeral mirror {@link ClanPlayer} for {@code playerUuid}, or {@code null}
+     * when the player is not attached to any mirror. Internal API.
+     */
+    @Nullable
+    public ClanPlayer getMirrorPlayer(@NotNull UUID playerUuid) {
+        ClanPlayer cp = mirrorPlayers.get(Objects.requireNonNull(playerUuid, "playerUuid"));
+        if (cp == null || cp.getClan() == null) {
+            return null;
+        }
+        return cp;
+    }
+
+    private static String mirrorIdentityKey(@NotNull LeagueClanRef ref) {
+        return ref.getGroupId() + ":" + ref.getClanId();
+    }
+
+    private void addToMirrorTagIndex(String tagKey, Clan mirror) {
+        mirrorClansByTag.computeIfAbsent(tagKey, k -> ConcurrentHashMap.newKeySet()).add(mirror);
+    }
+
+    private void removeFromMirrorTagIndex(String tagKey, Clan mirror) {
+        Set<Clan> mirrors = mirrorClansByTag.get(tagKey);
+        if (mirrors != null) {
+            mirrors.remove(mirror);
+            if (mirrors.isEmpty()) {
+                mirrorClansByTag.remove(tagKey);
+            }
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -277,15 +484,11 @@ public final class ClanManager {
     public @Nullable ClanPlayer getClanPlayer(UUID playerUniqueId) {
         ClanPlayer cp = clanPlayers.get(playerUniqueId);
 
-        if (cp == null) {
-            return null;
+        if (cp != null && cp.getClan() != null) {
+            return cp;
         }
 
-        if (cp.getClan() == null) {
-            return null;
-        }
-
-        return cp;
+        return getMirrorPlayer(playerUniqueId);
     }
 
     @SuppressWarnings("deprecation")
@@ -328,7 +531,11 @@ public final class ClanManager {
 
     @Nullable
     public ClanPlayer getAnyClanPlayer(UUID uuid) {
-        return clanPlayers.get(uuid);
+        ClanPlayer cp = clanPlayers.get(uuid);
+        if (cp != null) {
+            return cp;
+        }
+        return mirrorPlayers.get(uuid);
     }
 
     @SuppressWarnings("deprecation")
@@ -366,22 +573,43 @@ public final class ClanManager {
 
         ClanPlayer cp = new ClanPlayer(uuid);
 
-        boolean save = true;
-        for (ClanPlayer other : getAllClanPlayers()) {
-            if (other.getName().equals(cp.getName())) {
-                save = false;
-                break;
+        String playerName = cp.getName();
+        UUID duplicateUuid = playerName != null && !playerName.isEmpty()
+                ? clanPlayerNames.get(normalizePlayerName(playerName))
+                : null;
+        if (duplicateUuid != null && !duplicateUuid.equals(uuid)) {
+            if (plugin.getSettingsManager().is(DEBUG)) {
+                plugin.getLogger().log(Level.WARNING, String.format("There already is a ClanPlayer with the name %s",
+                        cp.getName()), new Exception());
             }
-        }
-        if (save) {
-            plugin.getStorageManager().insertClanPlayer(cp);
-            importClanPlayer(cp);
-        } else if (plugin.getSettingsManager().is(DEBUG)) {
-            plugin.getLogger().log(Level.WARNING, String.format("There already is a ClanPlayer with the name %s",
-                    cp.getName()), new Exception());
+            return cp;
         }
 
+        importClanPlayer(cp);
+        scheduleInsertClanPlayer(cp);
         return cp;
+    }
+
+    public ClanPlayer getCreateClanPlayer(UUID uuid, String playerName) {
+        ClanPlayer existing = getAnyClanPlayer(uuid);
+        if (existing != null) {
+            return existing;
+        }
+        ClanPlayer cp = new ClanPlayer(uuid);
+        cp.setName(playerName);
+        importClanPlayer(cp);
+        scheduleInsertClanPlayer(cp);
+        return cp;
+    }
+
+    private void scheduleInsertClanPlayer(@NotNull ClanPlayer cp) {
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () ->
+                ClanStateMutationBridge.insertPlayer(plugin, cp).whenComplete((result, error) -> {
+                    if (error != null) {
+                        plugin.getLogger().log(Level.WARNING,
+                                "Failed to insert clan player " + cp.getUniqueId(), error);
+                    }
+                }));
     }
 
     @SuppressWarnings("deprecation")
@@ -455,13 +683,13 @@ public final class ClanManager {
 
         if (cp != null) {
             cp.updateLastSeen();
-            plugin.getStorageManager().updateClanPlayer(cp);
+            ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdatePlayer(plugin, cp));
 
             Clan clan = cp.getClan();
 
             if (clan != null) {
                 clan.updateLastUsed();
-                plugin.getStorageManager().updateClan(clan);
+                ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdateClan(plugin, clan));
             }
         }
     }
@@ -487,14 +715,7 @@ public final class ClanManager {
             if (clan.getSize() == 1) {
                 clan.disband(null, false, false);
             } else {
-                cp.setClan(null);
-                cp.addPastClan(clan.getColorTag() + (cp.isLeader() ? ChatColor.DARK_RED + "*" : ""));
-                cp.setLeader(false);
-                cp.setJoinDate(0);
-                clan.removeMember(uuid);
-
-                plugin.getStorageManager().updateClanPlayer(cp);
-                plugin.getStorageManager().updateClan(clan);
+                clan.removePlayerFromClan(uuid);
             }
         }
 
@@ -983,7 +1204,9 @@ public final class ClanManager {
 
         if (plugin.getPermissionsManager().hasEconomy()) {
             if (plugin.getPermissionsManager().playerHasMoney(player, price)) {
-                plugin.getPermissionsManager().chargePlayer(player, price, Cause.CLAN_INVITATION);
+                if (!plugin.getPermissionsManager().chargePlayer(player, price, Cause.CLAN_INVITATION)) {
+                    return false;
+                }
                 ChatBlock.sendMessage(player, MessageFormat.format(lang("account.has.been.debited", player), CurrencyFormat.format(price)));
             } else {
                 player.sendMessage(lang("not.sufficient.money", player, CurrencyFormat.format(price)));
@@ -992,6 +1215,15 @@ public final class ClanManager {
         }
 
         return true;
+    }
+
+    public void refundInvite(Player player) {
+        if (!plugin.getSettingsManager().is(ECONOMY_PURCHASE_CLAN_INVITE)
+                || !plugin.getPermissionsManager().hasEconomy()) {
+            return;
+        }
+        plugin.getPermissionsManager().grantPlayer(player,
+                plugin.getSettingsManager().getDouble(ECONOMY_INVITE_PRICE), Cause.CLAN_INVITATION);
     }
 
     /**
@@ -1151,16 +1383,58 @@ public final class ClanManager {
 
         if (command.equals(lang("on", player))) {
             cp.setGlobalChat(true);
-            plugin.getStorageManager().updateClanPlayer(cp);
+            ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdatePlayer(plugin, cp));
             ChatBlock.sendMessage(player, lang("global.chat.enabled", player));
         } else if (command.equals(lang("off", player))) {
             cp.setGlobalChat(false);
-            plugin.getStorageManager().updateClanPlayer(cp);
+            ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdatePlayer(plugin, cp));
             ChatBlock.sendMessage(player, lang("global.chat.disabled", player));
         } else {
             return true;
         }
 
         return false;
+    }
+
+    public long versionOf(@NotNull StateAggregate aggregate) {
+        return appliedVersions.getOrDefault(aggregate, 0L);
+    }
+
+    public void recordVersion(@NotNull StateAggregate aggregate, long version) {
+        appliedVersions.put(aggregate, version);
+    }
+
+    public void seedAppliedVersion(@NotNull StateAggregate aggregate, long version) {
+        recordVersion(aggregate, version);
+    }
+
+    public @Nullable Clan getClanByDatabaseId(long clanId) {
+        for (Clan clan : clans.values()) {
+            if (clan.getDatabaseId() == clanId) {
+                return clan;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Atomically replaces a clan and its roster from an authoritative snapshot.
+     */
+    public void replaceClanFromSnapshot(@NotNull ClanStateSnapshot snapshot) {
+        ClanProjectionApplier.replaceClanFromSnapshot(this, snapshot);
+    }
+
+    /**
+     * Applies a player profile snapshot while keeping clan membership driven by clan roster projections.
+     */
+    public void applyPlayerSnapshot(@NotNull PlayerStateSnapshot snapshot) {
+        ClanProjectionApplier.applyPlayerSnapshot(this, snapshot);
+    }
+
+    /**
+     * Removes a clan or player aggregate from memory after a committed delete.
+     */
+    public void deleteAggregate(@NotNull StateAggregate aggregate, long version) {
+        ClanProjectionApplier.deleteAggregate(this, aggregate, version);
     }
 }

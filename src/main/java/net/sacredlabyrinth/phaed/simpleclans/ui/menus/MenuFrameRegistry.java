@@ -2,6 +2,7 @@ package net.sacredlabyrinth.phaed.simpleclans.ui.menus;
 
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
+import net.sacredlabyrinth.phaed.simpleclans.Rank;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueException;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriod;
@@ -153,6 +154,12 @@ public final class MenuFrameRegistry {
             Clan clan = resolveClan(req);
             return clan == null || !ClanFrameFactory.isClanMember(clan, req.viewer)
                     ? null : new RanksFrame(req.parent, req.viewer, clan, req.context.getTargetPlayer());
+        });
+        register("add-permission", req -> {
+            Clan clan = resolveClan(req);
+            String rankName = req.context.placeholders().get("rank_name");
+            Rank rank = clan == null || rankName == null ? null : clan.getRank(rankName);
+            return rank == null ? null : new AddPermissionFrame(req.parent, req.viewer, rank);
         });
         register("staff-clan-list-all", req -> new net.sacredlabyrinth.phaed.simpleclans.ui.frames.staff.ClanListFrame(
                 req.parent, req.viewer, Type.ALL, null));

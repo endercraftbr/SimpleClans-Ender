@@ -15,6 +15,7 @@ import net.sacredlabyrinth.phaed.simpleclans.conversation.ResetKdrPrompt;
 import net.sacredlabyrinth.phaed.simpleclans.conversation.SCConversation;
 import net.sacredlabyrinth.phaed.simpleclans.events.PlayerResetKdrEvent;
 import net.sacredlabyrinth.phaed.simpleclans.managers.ClanManager;
+import net.sacredlabyrinth.phaed.simpleclans.managers.ClanStateMutationBridge;
 import net.sacredlabyrinth.phaed.simpleclans.managers.RequestManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.StorageManager;
@@ -71,7 +72,7 @@ public class GeneralCommands extends BaseCommand {
         }
 
         cp.setLocale(Helper.forLanguageTag(locale.replace("_", "-")));
-        plugin.getStorageManager().updateClanPlayer(cp);
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdatePlayer(plugin, cp));
 
         ChatBlock.sendMessageKey(cp, "locale.has.been.changed");
     }
@@ -105,7 +106,7 @@ public class GeneralCommands extends BaseCommand {
     }
 
     @Subcommand("%lookup")
-    @CommandCompletion("@players")
+    @CommandCompletion("@known_players")
     @CommandPermission("simpleclans.anyone.lookup")
     @Description("{@@command.description.lookup.other}")
     public void lookup(CommandSender sender, @Name("player") ClanPlayerInput player) {
@@ -124,7 +125,7 @@ public class GeneralCommands extends BaseCommand {
     @Subcommand("%kills")
     @CommandPermission("simpleclans.member.kills")
     @Conditions("verified|rank:name=KILLS")
-    @CommandCompletion("@players")
+    @CommandCompletion("@known_players")
     @Description("{@@command.description.kills}")
     public void kills(Player sender, @Optional @Name("player") ClanPlayerInput player) {
         String name = sender.getName();
@@ -158,7 +159,7 @@ public class GeneralCommands extends BaseCommand {
     @Description("{@@command.description.ff.allow}")
     public void allowPersonalFf(Player player, ClanPlayer cp) {
         cp.setFriendlyFire(true);
-        storage.updateClanPlayer(cp);
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdatePlayer(plugin, cp));
         ChatBlock.sendMessage(player, lang("personal.friendly.fire.is.set.to.allowed", player));
     }
 
@@ -167,7 +168,7 @@ public class GeneralCommands extends BaseCommand {
     @Description("{@@command.description.ff.auto}")
     public void autoPersonalFf(Player player, ClanPlayer cp) {
         cp.setFriendlyFire(false);
-        storage.updateClanPlayer(cp);
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdatePlayer(plugin, cp));
         ChatBlock.sendMessage(player, lang("friendy.fire.is.now.managed.by.your.clan", player));
     }
 
@@ -199,25 +200,16 @@ public class GeneralCommands extends BaseCommand {
     }
 
     @CommandAlias("%accept")
+    @Subcommand("%accept")
     @Description("{@@command.description.accept}")
-    @Conditions("can_vote")
     public void accept(Player player, ClanPlayer cp) {
-        Clan clan = cp.getClan();
-        if (clan != null) {
-            clan.leaderAnnounce(lang("voted.to.accept", player.getName()));
-        }
-        requestManager.accept(cp);
+        requestManager.vote(player, cp, VoteResult.ACCEPT);
     }
 
     @CommandAlias("%deny")
     @Description("{@@command.description.deny}")
-    @Conditions("can_vote")
     public void deny(Player player, ClanPlayer cp) {
-        Clan clan = cp.getClan();
-        if (clan != null) {
-            clan.leaderAnnounce(lang("has.voted.to.deny", player.getName()));
-        }
-        requestManager.deny(cp);
+        requestManager.vote(player, cp, VoteResult.DENY);
     }
 
     @CommandAlias("%more")

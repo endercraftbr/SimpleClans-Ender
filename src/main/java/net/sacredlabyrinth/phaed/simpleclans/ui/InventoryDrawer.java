@@ -3,6 +3,8 @@ package net.sacredlabyrinth.phaed.simpleclans.ui;
 import net.sacredlabyrinth.phaed.simpleclans.RankPermission;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.events.FrameOpenEvent;
+import net.sacredlabyrinth.phaed.simpleclans.runtime.ClanRuntime;
+import net.sacredlabyrinth.phaed.simpleclans.sync.state.ClanStateRuntime;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.utils.WordWrapper;
 import org.bukkit.Bukkit;
@@ -29,6 +31,17 @@ public class InventoryDrawer {
     public static void open(@Nullable SCFrame frame) {
         if (frame == null) {
             return;
+        }
+        SimpleClans plugin = SimpleClans.getInstance();
+        if (plugin != null && plugin.getRuntime() == ClanRuntime.FULL) {
+            ClanStateRuntime runtime = plugin.getClanStateRuntime();
+            if (runtime != null && !runtime.isServingReads()) {
+                Player viewer = frame.getViewer();
+                if (viewer != null) {
+                    viewer.sendMessage(lang("state.sync.bootstrapping", viewer));
+                }
+                return;
+            }
         }
         UUID uuid = frame.getViewer().getUniqueId();
         if (frame.equals(OPENING.get(uuid))) {

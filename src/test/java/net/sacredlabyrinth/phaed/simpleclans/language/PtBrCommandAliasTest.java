@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PtBrCommandAliasTest {
 
@@ -31,6 +32,17 @@ class PtBrCommandAliasTest {
         assertEquals("fogoamigo", aliases.getProperty("ff.command"));
         assertEquals("ffclan", aliases.getProperty("clanff.command"));
         assertEquals("ffglobal", aliases.getProperty("globalff.command"));
+    }
+
+    @Test
+    void inviteRequestMessageContainsNotificationAndActions() throws IOException {
+        Properties messages = loadPtBrMessages();
+
+        String requestMessage = messages.getProperty("request.message");
+        assertTrue(requestMessage.contains("{1}"));
+        assertTrue(requestMessage.contains("%accept%"));
+        assertTrue(requestMessage.contains("%deny%"));
+        assertTrue(requestMessage.contains("/clan aceitar"));
     }
 
     private Properties loadPtBrMessages() throws IOException {

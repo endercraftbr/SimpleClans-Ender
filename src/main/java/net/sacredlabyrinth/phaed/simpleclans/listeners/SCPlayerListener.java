@@ -2,10 +2,11 @@ package net.sacredlabyrinth.phaed.simpleclans.listeners;
 
 import net.sacredlabyrinth.phaed.simpleclans.*;
 import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer.Channel;
+import net.sacredlabyrinth.phaed.simpleclans.managers.ClanStateMutationBridge;
 import net.sacredlabyrinth.phaed.simpleclans.managers.PermissionsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.SyncMethod;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -15,6 +16,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
+import java.util.UUID;
+import java.util.logging.Level;
 
 import static net.sacredlabyrinth.phaed.simpleclans.ClanPlayer.Channel.CLAN;
 import static net.sacredlabyrinth.phaed.simpleclans.ClanPlayer.Channel.NONE;
@@ -84,20 +87,58 @@ public class SCPlayerListener extends SCListener {
         if (isBlacklistedWorld(player)) {
             return;
         }
-        plugin.getProxyManager().refreshPresence(player);
-        ClanPlayer cp = plugin.getClanManager().getCreateClanPlayer(player.getUniqueId());
+        long joinStart = System.nanoTime();
 
-        updatePlayerName(player);
-        plugin.getClanManager().updateLastSeen(player);
-        plugin.getClanManager().updateDisplayName(player);
-
-        plugin.getPermissionsManager().addPlayerPermissions(cp);
-
-        if (settingsManager.is(BB_SHOW_ON_LOGIN) && cp.isBbEnabled() && cp.getClan() != null) {
-            cp.getClan().displayBb(player, settingsManager.getInt(BB_LOGIN_SIZE));
+        boolean skipBbForGroupTransfer = false;
+        if (settingsManager.is(BB_SHOW_ON_GROUP_ENTRY_ONLY)
+                && plugin.getSyncSettingsManager().getMethod() != SyncMethod.NONE) {
+            long step = System.nanoTime();
+            skipBbForGroupTransfer = plugin.getProxyManager().isPresentInInstanceGroup(player);
+            logJoinStep(player, "isPresentInInstanceGroup", step);
         }
 
-        plugin.getPermissionsManager().addClanPermissions(cp);
+        long step = System.nanoTime();
+        plugin.getProxyManager().refreshPresence(player);
+        logJoinStep(player, "refreshPresence", step);
+
+        step = System.nanoTime();
+        plugin.getRequestManager().refreshNetworkRequests(player);
+        logJoinStep(player, "refreshNetworkRequests", step);
+
+        step = System.nanoTime();
+        ClanPlayer cp = plugin.getClanManager().getCreateClanPlayer(player.getUniqueId());
+        logJoinStep(player, "getCreateClanPlayer", step);
+
+        step = System.nanoTime();
+        updatePlayerName(player);
+        logJoinStep(player, "updatePlayerName", step);
+
+        step = System.nanoTime();
+        plugin.getClanManager().updateDisplayName(player);
+        logJoinStep(player, "updateDisplayName", step);
+
+        step = System.nanoTime();
+        plugin.getPermissionsManager().addPlayerPermissions(cp);
+        logJoinStep(player, "addPlayerPermissions", step);
+
+        final boolean skipBb = skipBbForGroupTransfer;
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!player.isOnline()) {
+                return;
+            }
+            long deferredStep = System.nanoTime();
+            plugin.getPermissionsManager().addClanPermissions(cp);
+            logJoinStep(player, "addClanPermissions(deferred)", deferredStep);
+
+            if (settingsManager.is(BB_SHOW_ON_LOGIN) && cp.isBbEnabled() && cp.getClan() != null
+                    && !skipBb) {
+                deferredStep = System.nanoTime();
+                cp.getClan().displayBb(player, settingsManager.getInt(BB_LOGIN_SIZE));
+                logJoinStep(player, "displayBb(deferred)", deferredStep);
+            }
+        }, 1L);
+
+        logJoinStep(player, "onPlayerJoin(total)", joinStart);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -133,9 +174,9 @@ public class SCPlayerListener extends SCListener {
             return;
         }
 
-        plugin.getProxyManager().refreshPresence(event.getPlayer());
+        plugin.getProxyManager().removePresence(event.getPlayer());
         plugin.getPermissionsManager().removeClanPlayerPermissions(cp);
-        plugin.getClanManager().updateLastSeen(event.getPlayer());
+        persistLastSeenAsync(event.getPlayer());
         plugin.getRequestManager().endPendingRequest(event.getPlayer().getName());
     }
 
@@ -145,7 +186,49 @@ public class SCPlayerListener extends SCListener {
             return;
         }
 
-        plugin.getClanManager().updateLastSeen(event.getPlayer());
+        persistLastSeenAsync(event.getPlayer());
+    }
+
+    private void persistLastSeenAsync(@NotNull Player player) {
+        ClanPlayer cp = plugin.getClanManager().getAnyClanPlayer(player.getUniqueId());
+        if (cp == null) {
+            return;
+        }
+        cp.updateLastSeen();
+        UUID playerUuid = player.getUniqueId();
+        Clan clan = cp.getClan();
+        if (clan != null) {
+            clan.updateLastUsed();
+        }
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            ClanPlayer asyncCp = plugin.getClanManager().getAnyClanPlayer(playerUuid);
+            if (asyncCp == null) {
+                return;
+            }
+            ClanStateMutationBridge.applyUpdatePlayer(plugin, asyncCp).whenComplete((result, error) -> {
+                if (error != null) {
+                    plugin.getLogger().log(Level.WARNING,
+                            "Failed to persist last seen for " + playerUuid, error);
+                }
+            });
+            Clan asyncClan = asyncCp.getClan();
+            if (asyncClan != null) {
+                ClanStateMutationBridge.applyUpdateClan(plugin, asyncClan).whenComplete((result, error) -> {
+                    if (error != null) {
+                        plugin.getLogger().log(Level.WARNING,
+                                "Failed to persist clan last used for " + playerUuid, error);
+                    }
+                });
+            }
+        });
+    }
+
+    private void logJoinStep(@NotNull Player player, @NotNull String step, long startedAtNanos) {
+        if (!plugin.getLogger().isLoggable(Level.FINE)) {
+            return;
+        }
+        long elapsedMs = (System.nanoTime() - startedAtNanos) / 1_000_000L;
+        plugin.getLogger().fine("join-step " + step + " for " + player.getName() + " took " + elapsedMs + "ms");
     }
 
     private void registerChatListener() {
@@ -155,17 +238,17 @@ public class SCPlayerListener extends SCListener {
                 return;
             }
             AsyncPlayerChatEvent event = (AsyncPlayerChatEvent) e;
-            Player player = event.getPlayer();
-            ClanPlayer cp = plugin.getClanManager().getClanPlayer(player.getUniqueId());
-            if (cp == null || isBlacklistedWorld(player)) {
+            Player chatPlayer = event.getPlayer();
+            ClanPlayer cp = plugin.getClanManager().getClanPlayer(chatPlayer.getUniqueId());
+            if (cp == null || isBlacklistedWorld(chatPlayer)) {
                 return;
             }
 
             PermissionsManager pm = plugin.getPermissionsManager();
             String clanChatMessage = getClanChatShortcutMessage(event.getMessage());
             if (clanChatMessage != null) {
-                if (!pm.has(player, "simpleclans.member.chat")) {
-                    ChatBlock.sendMessage(player, lang("insufficient.permissions", player));
+                if (!pm.has(chatPlayer, "simpleclans.member.chat")) {
+                    ChatBlock.sendMessage(chatPlayer, lang("insufficient.permissions", chatPlayer));
                     event.setCancelled(true);
                     return;
                 }
@@ -176,9 +259,9 @@ public class SCPlayerListener extends SCListener {
 
             Channel channel = cp.getChannel();
             if (channel != NONE) {
-                if ((channel == Channel.ALLY && !pm.has(player, "simpleclans.member.ally")) ||
-                        (channel == CLAN && !pm.has(player, "simpleclans.member.chat"))) {
-                    ChatBlock.sendMessage(player, lang("insufficient.permissions", player));
+                if ((channel == Channel.ALLY && !pm.has(chatPlayer, "simpleclans.member.ally")) ||
+                        (channel == CLAN && !pm.has(chatPlayer, "simpleclans.member.chat"))) {
+                    ChatBlock.sendMessage(chatPlayer, lang("insufficient.permissions", chatPlayer));
                     return;
                 }
                 plugin.getChatManager().processChat(SPIGOT, channel, cp, event.getMessage());
@@ -189,47 +272,27 @@ public class SCPlayerListener extends SCListener {
 
     @Nullable
     static String getClanChatShortcutMessage(@NotNull String message) {
-        int shortcutIndex = 0;
-        while (shortcutIndex + 1 < message.length() && isColorCode(message.charAt(shortcutIndex),
-                message.charAt(shortcutIndex + 1))) {
-            shortcutIndex += 2;
-        }
-
-        if (shortcutIndex >= message.length() || message.charAt(shortcutIndex) != '@') {
-            return null;
-        }
-
-        String content = message.substring(shortcutIndex + 1);
-        if (content.trim().isEmpty()) {
-            return null;
-        }
-
-        return message.substring(0, shortcutIndex) + content;
-    }
-
-    private static boolean isColorCode(char marker, char code) {
-        return (marker == ChatColor.COLOR_CHAR || marker == '&') && "0123456789AaBbCcDdEeFfKkLlMmNnOoRrXx".indexOf(code) >= 0;
+        return EventsChatListener.getClanChatShortcutMessage(message);
     }
 
     private void updatePlayerName(@NotNull final Player player) {
         final ClanPlayer cp = plugin.getClanManager().getAnyClanPlayer(player.getUniqueId());
 
-        ClanPlayer duplicate = null;
-        for (ClanPlayer other : plugin.getClanManager().getAllClanPlayers()) {
-            if (other.getName().equals(player.getName()) && !other.getUniqueId().equals(player.getUniqueId())) {
-                duplicate = other;
-                break;
-            }
-        }
+        ClanPlayer duplicate = plugin.getClanManager().findClanPlayerWithDuplicateName(
+                player.getName(), player.getUniqueId());
 
         if (duplicate != null) {
             plugin.getLogger().warning(String.format("Found duplicate for %s, UUIDs: %s, %s", player.getName(),
                     player.getUniqueId(), duplicate.getUniqueId()));
+            String previousName = duplicate.getName();
             duplicate.setName(duplicate.getUniqueId().toString());
+            plugin.getClanManager().reindexClanPlayerName(duplicate, previousName);
             plugin.getStorageManager().updatePlayerName(duplicate);
         }
         if (cp != null) {
+            String previousName = cp.getName();
             cp.setName(player.getName());
+            plugin.getClanManager().reindexClanPlayerName(cp, previousName);
             plugin.getStorageManager().updatePlayerName(cp);
         }
     }

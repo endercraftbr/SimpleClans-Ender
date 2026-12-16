@@ -6,7 +6,8 @@ templates:
     material: NETHER_STAR
     display-name: '&d{clan_name}'
     lore:
-      - '&fClã: &b{clan_name}'
+      - '&fClã: &b{clan_name} [{clan_tag}]'
+      - '&fGrupo: &b{clan_group_name}'
       - '&fPosição: &b#{position}'
       - '&aPontos: &f{points}'
       - '&fPeríodo: &b{period_name}'

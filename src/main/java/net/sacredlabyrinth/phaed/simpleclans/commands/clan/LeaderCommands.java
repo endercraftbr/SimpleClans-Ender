@@ -7,10 +7,13 @@ import net.sacredlabyrinth.phaed.simpleclans.commands.ClanPlayerInput;
 import net.sacredlabyrinth.phaed.simpleclans.conversation.DisbandPrompt;
 import net.sacredlabyrinth.phaed.simpleclans.conversation.SCConversation;
 import net.sacredlabyrinth.phaed.simpleclans.managers.*;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.NetworkActionStatus;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.NetworkPlayerRef;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import net.sacredlabyrinth.phaed.simpleclans.utils.DiscordSyncLogger;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
+import org.bukkit.Bukkit;
 
 import java.util.Objects;
 
@@ -67,36 +70,68 @@ public class LeaderCommands extends BaseCommand {
 
     @Subcommand("%promote")
     @CommandPermission("simpleclans.leader.promote")
-    @CommandCompletion("@clan_non_leaders")
+    @CommandCompletion("@network_clan_non_leaders")
     @Description("{@@command.description.promote}")
     public void promote(Player player,
                         Clan clan,
                         ClanPlayer cp,
                         @Conditions("online|same_clan") @Name("member") ClanPlayerInput other) {
-        Player otherPl = Objects.requireNonNull(other.getClanPlayer().toPlayer());
-        if (!permissions.has(otherPl, "simpleclans.leader.promotable")) {
+        ClanPlayer target = other.getClanPlayer();
+        NetworkPlayerRef networkTarget = plugin.getProxyManager().findOnlinePlayer(target.getName()).orElse(null);
+        if (networkTarget == null || !networkTarget.getUuid().equals(target.getUniqueId())) {
+            ChatBlock.sendMessage(player, lang("other.player.must.be.online", player));
+            return;
+        }
+        plugin.getProxyManager().checkPlayerPermission(networkTarget, "simpleclans.leader.promotable")
+                .thenAccept(result -> Bukkit.getScheduler().runTask(plugin,
+                        () -> finishPromote(player, clan, cp, target, networkTarget, result)));
+    }
+
+    private void finishPromote(Player player, Clan clan, ClanPlayer requester, ClanPlayer target,
+                               NetworkPlayerRef networkTarget, NetworkActionStatus result) {
+        NetworkPlayerRef current = plugin.getProxyManager().findOnlinePlayer(networkTarget.getName()).orElse(null);
+        if (!player.isOnline() || current == null || !current.getUuid().equals(target.getUniqueId())
+                || !current.getServerId().equals(networkTarget.getServerId())
+                || target.getClan() == null || !clan.equals(target.getClan())) {
+            ChatBlock.sendMessage(player, lang("other.player.must.be.online", player));
+            return;
+        }
+        if (result == NetworkActionStatus.UNAVAILABLE) {
+            ChatBlock.sendMessage(player, lang("network.sync.unavailable", player));
+            return;
+        }
+        if (result != NetworkActionStatus.ALLOWED) {
             ChatBlock.sendMessage(player, lang("the.player.does.not.have.the.permissions.to.lead.a.clan",
                     player));
             return;
         }
-        if (otherPl.getUniqueId().equals(player.getUniqueId())) {
+        if (target.getUniqueId().equals(player.getUniqueId())) {
             ChatBlock.sendMessage(player, lang("you.cannot.promote.yourself", player));
             return;
         }
-        if (clan.isLeader(otherPl.getUniqueId())) {
+        if (clan.isLeader(target.getUniqueId())) {
             ChatBlock.sendMessage(player, lang("the.player.is.already.a.leader", player));
             return;
         }
         if (settings.is(CLAN_CONFIRMATION_FOR_PROMOTE) && clan.getLeaders().size() > 1) {
-            requestManager.requestAllLeaders(cp, ClanRequest.PROMOTE, otherPl.getName(), "asking.for.the.promotion",
-                    player.getName(), otherPl.getName());
-            ChatBlock.sendMessage(player, lang("promotion.vote.has.been.requested.from.all.leaders",
-                    player));
+            if (plugin.getProxyManager().supportsNetworkRequests()
+                    && !"ok".equals(plugin.getProxyManager().getStatus())
+                    && clan.getLeaders().stream().anyMatch(leader -> leader.toPlayer() == null)) {
+                ChatBlock.sendMessage(player, lang("network.sync.unavailable", player));
+                return;
+            }
+            requestManager.requestAllLeaders(requester, ClanRequest.PROMOTE, target.getName(), "asking.for.the.promotion",
+                    player.getName(), target.getName());
+            if (!plugin.getProxyManager().supportsNetworkRequests()
+                    || !"ok".equals(plugin.getProxyManager().getStatus())) {
+                ChatBlock.sendMessage(player, lang("promotion.vote.has.been.requested.from.all.leaders",
+                        player));
+            }
             return;
         }
 
-        clan.addBb(player.getName(), lang("promoted.to.leader", otherPl.getName()));
-        clan.promote(otherPl.getUniqueId());
+        clan.addBb(player.getName(), lang("promoted.to.leader", target.getName()));
+        clan.promote(target.getUniqueId());
     }
 
     @Subcommand("%disband")
@@ -159,7 +194,8 @@ public class LeaderCommands extends BaseCommand {
         clan.addBb(player.getName(), lang("has.been.given.trusted.status.by", trustedInput.getName(),
                 player.getName()));
         trustedInput.setTrusted(true);
-        storage.updateClanPlayer(trustedInput);
+        ClanStateMutationBridge.runBlocking(plugin,
+                ClanStateMutationBridge.applySetTrusted(plugin, clan, trustedInput.getUniqueId(), true));
     }
 
     @Subcommand("%untrust")
@@ -184,7 +220,8 @@ public class LeaderCommands extends BaseCommand {
         clan.addBb(player.getName(), lang("has.been.given.untrusted.status.by", trustedInput.getName(),
                 player.getName()));
         trustedInput.setTrusted(false);
-        storage.updateClanPlayer(trustedInput);
+        ClanStateMutationBridge.runBlocking(plugin,
+                ClanStateMutationBridge.applySetTrusted(plugin, clan, trustedInput.getUniqueId(), false));
     }
 
     @Subcommand("%rename")
@@ -217,7 +254,7 @@ public class LeaderCommands extends BaseCommand {
         }
 
         clan.setName(clanName);
-        storage.updateClan(clan);
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdateClan(plugin, clan));
 
         ChatBlock.sendMessageKey(cp, "you.have.successfully.renamed.your.clan", clanName);
     }

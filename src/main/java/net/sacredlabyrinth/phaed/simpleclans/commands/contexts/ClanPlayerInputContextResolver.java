@@ -34,11 +34,19 @@ public class ClanPlayerInputContextResolver extends AbstractInputOnlyContextReso
 
         ClanPlayer cp = clanManager.getAnyClanPlayer(arg);
         if (cp == null) {
-            Player player = Bukkit.getPlayer(arg);
-            if (player == null) {
+            Player player = Bukkit.getPlayerExact(arg);
+            if (player != null) {
+                cp = clanManager.getCreateClanPlayer(player.getUniqueId(), player.getName());
+            } else {
+                net.sacredlabyrinth.phaed.simpleclans.proxy.NetworkPlayerRef remote = plugin.getProxyManager()
+                        .findOnlinePlayer(arg).orElse(null);
+                if (remote != null) {
+                    cp = clanManager.getCreateClanPlayer(remote.getUuid(), remote.getName());
+                }
+            }
+            if (cp == null) {
                 throw new InvalidCommandArgument(lang("user.hasnt.played.before", context.getSender()));
             }
-            cp = clanManager.getCreateClanPlayer(player.getUniqueId());
         }
 
         return new ClanPlayerInput(cp);

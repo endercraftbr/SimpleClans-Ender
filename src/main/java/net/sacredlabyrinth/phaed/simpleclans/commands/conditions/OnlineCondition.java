@@ -34,6 +34,12 @@ public class OnlineCondition extends AbstractParameterCondition<ClanPlayerInput>
             if (!isVanished || !context.hasConfig("ignore_vanished")) {
                 return;
             }
+        } else {
+            net.sacredlabyrinth.phaed.simpleclans.proxy.NetworkPlayerRef remote = plugin.getProxyManager()
+                    .findOnlinePlayer(clanPlayer.getName()).orElse(null);
+            if (remote != null && remote.getUuid().equals(clanPlayer.getUniqueId())) {
+                return;
+            }
         }
 
         throw new ConditionFailedException(lang("other.player.must.be.online", execContext.getSender()));

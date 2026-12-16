@@ -66,6 +66,9 @@ public final class PermissionsManager {
      */
     public void loadPermissions() {
         permissions.clear();
+        if (plugin.getClanManager() == null) {
+            return;
+        }
         for (Clan clan : plugin.getClanManager().getClans()) {
             permissions.put(clan.getTag(), SimpleClans.getInstance().getSettingsManager().getConfig().
                     getStringList("permissions." + clan.getTag()));
@@ -76,6 +79,9 @@ public final class PermissionsManager {
      * Saves the permissions for each clan from the config
      */
     public void savePermissions() {
+        if (plugin.getClanManager() == null) {
+            return;
+        }
         for (Clan clan : plugin.getClanManager().getClans()) {
             if (permissions.containsKey(clan.getTag())) {
                 SimpleClans.getInstance().getSettingsManager().getConfig().set("permissions." + clan.getTag(), getPermissions(clan));

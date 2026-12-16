@@ -73,19 +73,6 @@ public class EconomyStorageSqlTest {
     }
 
     @Test
-    public void legacyBankSettingsMigrateFromClans() throws Exception {
-        EconomyStorage storage = functionalStorageWithLegacyClanSettings();
-
-        storage.migrateLegacyBankSettingsFromClans();
-
-        ClanBankState state = storage.getBankState("TEST", "survival").orElse(ClanBankState.defaults());
-        assertTrue(state.isAllowWithdraw());
-        assertFalse(state.isAllowDeposit());
-        assertTrue(state.isFeeEnabled());
-        assertEquals(42.5, state.getFeeValue(), 0.001);
-    }
-
-    @Test
     public void separateBalancesPerEconomyGroup() throws Exception {
         EconomyStorage storage = functionalStorage();
 
@@ -177,25 +164,6 @@ public class EconomyStorageSqlTest {
     }
 
     @Test
-    public void migrationInheritsLegacyBalancesWhenTableEmpty() throws Exception {
-        EconomyStorage storage = functionalStorage();
-
-        storage.migrateLegacyBalancesIfEmpty("survival");
-
-        assertEquals(500, storage.getBalance("TEST", "survival").orElse(0), 0.001);
-    }
-
-    @Test
-    public void migrationDoesNotRunWhenTableAlreadyPopulated() throws Exception {
-        EconomyStorage storage = functionalStorage();
-        storage.setBalance("OTHER", "survival", 10);
-
-        storage.migrateLegacyBalancesIfEmpty("oneblock");
-
-        assertFalse(storage.getBalance("TEST", "oneblock").isPresent());
-    }
-
-    @Test
     public void transactionsAreStoredAndReturnedNewestFirst() throws Exception {
         EconomyStorage storage = functionalStorage();
         Instant now = Instant.now();
@@ -250,19 +218,8 @@ public class EconomyStorageSqlTest {
     }
 
     private EconomyStorage functionalStorage() throws Exception {
-        return functionalStorageWithLegacyClanSettings();
-    }
-
-    private EconomyStorage functionalStorageWithLegacyClanSettings() throws Exception {
         Class.forName("org.sqlite.JDBC");
         Connection connection = DriverManager.getConnection("jdbc:sqlite::memory:");
-
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("CREATE TABLE sc_clans (`tag` TEXT NOT NULL, `balance` REAL NOT NULL, "
-                    + "`fee_enabled` INTEGER NOT NULL, `fee_value` REAL NOT NULL, `flags` TEXT NOT NULL)");
-            statement.execute("INSERT INTO sc_clans (`tag`, `balance`, `fee_enabled`, `fee_value`, `flags`) "
-                    + "VALUES ('TEST', 500, 1, 42.5, '{\"allowWithdraw\":true,\"allowDeposit\":false}')");
-        }
 
         EconomyStorage storage = new EconomyStorage(new TestBackend(connection, false, "sc_"));
         storage.createTables();

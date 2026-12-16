@@ -7,6 +7,7 @@
 ## How to Setup
 
 * [Configuration](how-to-setup/configuration.md)
+* [Runtime and Sync](how-to-setup/runtime-and-sync.md)
 * [Translation](how-to-setup/translation.md)
 * [Member Fee](how-to-setup/member-fee.md)
 * [Clan Upkeep](how-to-setup/clan-upkeep.md)

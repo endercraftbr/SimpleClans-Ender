@@ -19,9 +19,22 @@ import net.sacredlabyrinth.phaed.simpleclans.commands.conditions.AbstractParamet
 import net.sacredlabyrinth.phaed.simpleclans.commands.contexts.AbstractContextResolver;
 import net.sacredlabyrinth.phaed.simpleclans.commands.contexts.AbstractInputOnlyContextResolver;
 import net.sacredlabyrinth.phaed.simpleclans.commands.contexts.AbstractIssuerOnlyContextResolver;
+import net.sacredlabyrinth.phaed.simpleclans.activeclan.api.ActiveClanService;
+import net.sacredlabyrinth.phaed.simpleclans.commands.clan.ChatCommand;
+import net.sacredlabyrinth.phaed.simpleclans.commands.general.ActiveClanSelectionCommand;
+import net.sacredlabyrinth.phaed.simpleclans.commands.general.LeagueCommands;
+import net.sacredlabyrinth.phaed.simpleclans.commands.staff.LeaguePeriodAdminCommands;
+import net.sacredlabyrinth.phaed.simpleclans.commands.staff.LeaguePointsAdminCommands;
+import net.sacredlabyrinth.phaed.simpleclans.league.LeagueRole;
+import net.sacredlabyrinth.phaed.simpleclans.listeners.ActiveClanPlayerListener;
+import net.sacredlabyrinth.phaed.simpleclans.listeners.EventsChatListener;
+import net.sacredlabyrinth.phaed.simpleclans.listeners.FriendlyFire;
 import net.sacredlabyrinth.phaed.simpleclans.managers.*;
+import net.sacredlabyrinth.phaed.simpleclans.runtime.ClanRuntime;
+import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryController;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Listener;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -59,14 +72,31 @@ public class SCCommandManager extends PaperCommandManager {
     }
 
     private void registerDependencies() {
-        registerDependency(ClanManager.class, plugin.getClanManager());
         registerDependency(SettingsManager.class, plugin.getSettingsManager());
+        registerDependency(SyncSettingsManager.class, plugin.getSyncSettingsManager());
+        if (plugin.getLeagueManager() != null) {
+            registerDependency(LeagueManager.class, plugin.getLeagueManager());
+        }
+
+        ClanRuntime runtime = plugin.getRuntime();
+        if (runtime == ClanRuntime.LEAGUE_ONLY) {
+            return;
+        }
+        if (runtime == ClanRuntime.EVENTS) {
+            registerDependency(ClanManager.class, plugin.getClanManager());
+            registerDependency(PermissionsManager.class, plugin.getPermissionsManager());
+            registerDependency(ChatManager.class, plugin.getChatManager());
+            if (plugin.getActiveClanService() != null) {
+                registerDependency(ActiveClanService.class, plugin.getActiveClanService());
+            }
+            return;
+        }
+        registerDependency(ClanManager.class, plugin.getClanManager());
         registerDependency(StorageManager.class, plugin.getStorageManager());
         registerDependency(PermissionsManager.class, plugin.getPermissionsManager());
         registerDependency(RequestManager.class, plugin.getRequestManager());
         registerDependency(ProtectionManager.class, plugin.getProtectionManager());
         registerDependency(ChatManager.class, plugin.getChatManager());
-        registerDependency(LeagueManager.class, plugin.getLeagueManager());
     }
 
     private void registerCompletions() {
@@ -75,7 +105,7 @@ public class SCCommandManager extends PaperCommandManager {
                         AbstractCompletion.class);
         plugin.getLogger().info(String.format("Registering %d command completions...", completions.size()));
         for (Class<? extends AbstractCompletion> c : completions) {
-            if (Modifier.isAbstract(c.getModifiers())) {
+            if (Modifier.isAbstract(c.getModifiers()) || !shouldRegisterCompletion(c)) {
                 continue;
             }
             try {
@@ -130,7 +160,7 @@ public class SCCommandManager extends PaperCommandManager {
                         AbstractContextResolver.class);
         plugin.getLogger().info(String.format("Registering %d command contexts...", resolvers.size()));
         for (Class<? extends AbstractContextResolver> cr : resolvers) {
-            if (Modifier.isAbstract(cr.getModifiers())) {
+            if (Modifier.isAbstract(cr.getModifiers()) || !shouldRegisterContext(cr)) {
                 continue;
             }
             try {
@@ -153,7 +183,7 @@ public class SCCommandManager extends PaperCommandManager {
         plugin.getLogger().info(String.format("Registering %d base commands...", commands.size()));
         for (Class<? extends BaseCommand> c : commands) {
             //ACF already registers nested classes
-            if (c.isMemberClass() || Modifier.isStatic(c.getModifiers())) {
+            if (c.isMemberClass() || Modifier.isStatic(c.getModifiers()) || !shouldRegister(c)) {
                 continue;
             }
             try {
@@ -168,7 +198,7 @@ public class SCCommandManager extends PaperCommandManager {
     private void addReplacements() {
         SettingsManager sm = plugin.getSettingsManager();
         getCommandReplacements().addReplacements(
-                "basic_conditions", "not_blacklisted|not_banned",
+                "basic_conditions", "not_blacklisted|not_banned|clan_state_ready",
                 "clan", sm.getString(COMMANDS_CLAN),
                 "deny", sm.getString(COMMANDS_DENY) + "|deny",
                 "more", sm.getString(COMMANDS_MORE),
@@ -225,6 +255,79 @@ public class SCCommandManager extends PaperCommandManager {
         getCommandReplacements().addReplacement(prefix + key, replacement);
     }
 
+    boolean shouldRegister(Class<? extends BaseCommand> type) {
+        return shouldRegisterCommand(plugin, type);
+    }
+
+    static boolean shouldRegisterCommand(SimpleClans plugin, Class<? extends BaseCommand> type) {
+        ClanRuntime runtime = plugin.getRuntime();
+        if (runtime == null && plugin.isLeagueOnly()) {
+            runtime = ClanRuntime.LEAGUE_ONLY;
+        }
+        if (runtime == ClanRuntime.LEAGUE_ONLY) {
+            return plugin.getLeagueManager() != null
+                    && (LeagueCommands.class.equals(type) || LeaguePeriodAdminCommands.class.equals(type));
+        }
+        if (runtime == ClanRuntime.EVENTS) {
+            return ActiveClanSelectionCommand.class.equals(type)
+                    || ChatCommand.class.equals(type)
+                    || (plugin.getLeagueManager() != null
+                    && (LeagueCommands.class.equals(type) || LeaguePeriodAdminCommands.class.equals(type)));
+        }
+        if (ActiveClanSelectionCommand.class.equals(type)) {
+            return false;
+        }
+        if (LeaguePeriodAdminCommands.class.equals(type)) {
+            return plugin.getLeagueManager() != null && plugin.getLeagueRole() == LeagueRole.CORE;
+        }
+        if (LeaguePointsAdminCommands.class.equals(type)) {
+            return plugin.getLeagueManager() != null && plugin.getLeagueRole() == LeagueRole.NODE;
+        }
+        if (LeagueCommands.class.equals(type)) {
+            return plugin.getLeagueManager() != null;
+        }
+        return true;
+    }
+
+    static boolean shouldRegisterListener(ClanRuntime runtime, Class<? extends Listener> type) {
+        if (runtime == ClanRuntime.EVENTS) {
+            return ActiveClanPlayerListener.class.equals(type)
+                    || EventsChatListener.class.equals(type)
+                    || FriendlyFire.class.equals(type)
+                    || InventoryController.class.equals(type);
+        }
+        if (runtime == ClanRuntime.LEAGUE_ONLY) {
+            return InventoryController.class.equals(type);
+        }
+        return !ActiveClanPlayerListener.class.equals(type) && !EventsChatListener.class.equals(type);
+    }
+
+    private boolean shouldRegisterContext(Class<? extends AbstractContextResolver> type) {
+        ClanRuntime runtime = plugin.getRuntime();
+        if (runtime == ClanRuntime.FULL) {
+            return true;
+        }
+        String name = type.getSimpleName();
+        if (runtime == ClanRuntime.EVENTS) {
+            return "ClanPlayerContextResolver".equals(name)
+                    || name.startsWith("League")
+                    || "PlayerContextResolver".equals(name);
+        }
+        return !name.startsWith("Clan") && !name.startsWith("Rank");
+    }
+
+    private boolean shouldRegisterCompletion(Class<? extends AbstractCompletion> type) {
+        ClanRuntime runtime = plugin.getRuntime();
+        if (runtime == ClanRuntime.FULL) {
+            return true;
+        }
+        String name = type.getSimpleName();
+        if (runtime == ClanRuntime.EVENTS) {
+            return name.startsWith("League") || "LocaleCompletion".equals(name) || "OrderCompletion".equals(name);
+        }
+        return name.startsWith("League") || "LocaleCompletion".equals(name) || "OrderCompletion".equals(name);
+    }
+
     static {
         SUBCOMMANDS = Arrays.asList("setbanner", "resetkdr", "place", "rank", "home", "war", "regroup",
                 "mostkilled", "kills", "globalff", "reload", "unban", "ban", "verify", "disband", "resign", "ff",
@@ -236,7 +339,7 @@ public class SCCommandManager extends PaperCommandManager {
                 "setdefault", "removedefault", "land", "break", "interact", "place_block", "damage", "interact_entity",
                 "container", "permanent", "take", "give", "join", "leave", "mute", "confirm", "balance", "discord", "rename",
                 "locale", "liga", "ranking", "mensal", "temporada", "historico", "premios", "season", "close",
-                "addpoints", "removepoints", "entries", "rewards", "run", "sync");
+                "addpoints", "removepoints", "entries", "rewards", "run", "sync", "history");
 
         COMPLETIONS = Arrays.asList("tag", "name");
     }

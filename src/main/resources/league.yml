@@ -1,0 +1,33 @@
+enabled: true
+time-zone: America/Sao_Paulo
+auto-rewards: true
+reward-log:
+    console: true
+    file: true
+groups:
+    survival:
+        display-name: Survival
+    oneblock:
+        display-name: OneBlock
+monthly:
+    display-name-format: "Liga Mensal %month%/%year%"
+    rewards:
+        1:
+            description:
+                - "Premio do primeiro lugar"
+            target: clan
+            commands:
+                # Comando console "broadcast" e local a esta instancia (reward-master).
+                # Para anuncio em toda a rede, use um plugin de broadcast cross-server.
+                - "broadcast Clan %clan_tag% venceu a Liga Mensal"
+        2:
+            description: []
+            target: leaders
+            commands: []
+season:
+    rewards:
+        1:
+            description:
+                - "Premio do campeao da temporada"
+            target: members
+            commands: []

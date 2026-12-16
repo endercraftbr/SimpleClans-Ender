@@ -18,6 +18,8 @@ public final class RedisSyncMessage {
     private String playerUuid;
     private String playerName;
     private String periodSlug;
+    private String clanGroupId;
+    private long clanId;
     private String payload;
 
     public RedisSyncMessage() {
@@ -101,6 +103,24 @@ public final class RedisSyncMessage {
 
     public RedisSyncMessage setPeriodSlug(String periodSlug) {
         this.periodSlug = periodSlug;
+        return this;
+    }
+
+    public @Nullable String getClanGroupId() {
+        return clanGroupId;
+    }
+
+    public RedisSyncMessage setClanGroupId(String clanGroupId) {
+        this.clanGroupId = clanGroupId;
+        return this;
+    }
+
+    public long getClanId() {
+        return clanId;
+    }
+
+    public RedisSyncMessage setClanId(long clanId) {
+        this.clanId = clanId;
         return this;
     }
 

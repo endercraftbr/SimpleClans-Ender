@@ -37,7 +37,7 @@ public class LeagueClanDetailsFrame extends HybridMenuFrame {
         this.period = period;
         this.standing = standing;
         List<LeaguePointEntry> history = SimpleClans.getInstance().getLeagueManager()
-                .getPublicHistory(period, standing.getClanTag());
+                .getPublicHistory(period, standing.getClanGroupId(), standing.getClanId());
         this.balances = LeaguePointBalance.computeRunningBalances(history);
         this.entries = new ArrayList<>(history);
         Collections.reverse(this.entries);
@@ -45,12 +45,16 @@ public class LeagueClanDetailsFrame extends HybridMenuFrame {
         this.paginator = new Paginator(Components.LIST_PAGE_SIZE, entries);
         context.putPlaceholder("clan_name", standing.getClanNameSnapshot());
         context.putPlaceholder("clan_tag", standing.getClanTag());
+        context.putPlaceholder("clan_group_id", standing.getClanGroupId());
+        context.putPlaceholder("clan_group_name", standing.getGroupDisplayNameSnapshot());
         context.putPlaceholder("position", String.valueOf(standing.getPosition()));
         context.putPlaceholder("points", String.valueOf(standing.getPoints()));
         context.putPlaceholder("period_name", period.getDisplayName());
         context.putPlaceholder("entries", String.valueOf(standing.getEntryCount()));
         context.setLeaguePeriodType(period.getType());
         context.setLeaguePeriodSlug(period.getSlug());
+        context.setLeagueClanGroupId(standing.getClanGroupId());
+        context.setLeagueClanId(standing.getClanId());
         context.setLeagueClanTag(standing.getClanTag());
     }
 

@@ -9,7 +9,6 @@ templates:
       - '&fTipo: &b{period_type}'
       - '&fPeríodo: &b{period_slug}'
       - '&fEncerrado: &b{closed_at}'
-      - '&fPremiações: &b{rewards_status}'
       - '&aCLIQUE ESQUERDO &fpara ver participantes'
     click: LEFT
     actions:

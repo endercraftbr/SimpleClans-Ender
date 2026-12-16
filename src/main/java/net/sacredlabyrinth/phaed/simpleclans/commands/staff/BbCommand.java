@@ -5,7 +5,9 @@ import co.aikar.commands.annotation.*;
 import net.sacredlabyrinth.phaed.simpleclans.ChatBlock;
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.commands.ClanInput;
+import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.managers.ClanManager;
+import net.sacredlabyrinth.phaed.simpleclans.managers.ClanStateMutationBridge;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.StorageManager;
 import org.bukkit.entity.Player;
@@ -51,7 +53,8 @@ public class BbCommand extends BaseCommand {
         Clan clan = input.getClan();
         clan.addBb(lang("bulletin.board.message", player.getName(), msg));
         clan.displayBb(player);
-        storage.updateClan(clan);
+        ClanStateMutationBridge.runBlocking(SimpleClans.getInstance(),
+                ClanStateMutationBridge.applyUpdateClan(SimpleClans.getInstance(), clan));
     }
 
 }

@@ -6,12 +6,12 @@ import net.sacredlabyrinth.phaed.simpleclans.economy.ClanBankState;
 import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyBalanceResult;
 import net.sacredlabyrinth.phaed.simpleclans.economy.EconomyStorage;
 import net.sacredlabyrinth.phaed.simpleclans.events.ClanBalanceUpdateEvent;
-import net.sacredlabyrinth.phaed.simpleclans.league.LeagueStorage;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankLogger;
 import net.sacredlabyrinth.phaed.simpleclans.loggers.BankOperator;
 import net.sacredlabyrinth.phaed.simpleclans.storage.DBCore;
 import net.sacredlabyrinth.phaed.simpleclans.storage.MySQLCore;
 import net.sacredlabyrinth.phaed.simpleclans.storage.SQLiteCore;
+import net.sacredlabyrinth.phaed.simpleclans.state.ClanStateSchema;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import net.sacredlabyrinth.phaed.simpleclans.utils.YAMLSerializer;
 import net.sacredlabyrinth.phaed.simpleclans.uuid.UUIDFetcher;
@@ -28,6 +28,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.text.MessageFormat;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -47,8 +48,9 @@ public final class StorageManager {
     private DBCore core;
     private EconomyStorage economyStorage;
     private final HashMap<String, ChatBlock> chatBlocks = new HashMap<>();
-    private final Set<Clan> modifiedClans = new HashSet<>();
-    private final Set<ClanPlayer> modifiedClanPlayers = new HashSet<>();
+
+    private static final String LEGACY_WRITE_MESSAGE =
+            "Direct clan state writes are disabled; use ClanStateService";
 
     /**
      *
@@ -58,6 +60,10 @@ public final class StorageManager {
         initiateDB();
         updateDatabase();
         importFromDatabase();
+    }
+
+    StorageManager(SimpleClans plugin) {
+        this.plugin = plugin;
     }
 
     /**
@@ -82,9 +88,9 @@ public final class StorageManager {
      * Initiates the db
      */
     public void initiateDB() {
-        SettingsManager settings = plugin.getSettingsManager();
-        if (settings.is(MYSQL_ENABLE)) {
-            core = new MySQLCore(settings.getString(MYSQL_HOST), settings.getString(MYSQL_DATABASE), settings.getInt(MYSQL_PORT), settings.getString(MYSQL_USERNAME), settings.getString(MYSQL_PASSWORD));
+        SyncSettingsManager sync = plugin.getSyncSettingsManager();
+        if (sync.isMainMysqlEnabled()) {
+            core = new MySQLCore(sync.getMainMysqlHost(), sync.getMainMysqlDatabase(), sync.getMainMysqlPort(), sync.getMainMysqlUsername(), sync.getMainMysqlPassword());
 
             if (core.checkConnection()) {
                 plugin.getLogger().info(lang("mysql.connection.successful"));
@@ -132,8 +138,9 @@ public final class StorageManager {
                             + " `ally_kills` int(11) default NULL,"
                     		+ " `deaths` int(11) default NULL,"
                     		+ " `last_seen` bigint NOT NULL,"
-                    		+ " `join_date` bigint NOT NULL,"
-                    		+ " `trusted` tinyint(1) default '0',"
+                            + " `join_date` bigint NOT NULL,"
+                            + " `state_version` bigint NOT NULL default '0',"
+                            + " `trusted` tinyint(1) default '0',"
                     		+ " `flags` text NOT NULL,"
                     		+ " `packed_past_clans` text,"
                     		+ " `resign_times` text,"
@@ -157,7 +164,6 @@ public final class StorageManager {
                     		+ " PRIMARY KEY  (`kill_id`));";
                     core.execute(query);
                 }
-                new LeagueStorage(this).createTables();
                 initEconomyStorage();
             } else {
                 plugin.getServer().getConsoleSender().sendMessage("[SimpleClans] " + lang("mysql.connection.failed"));
@@ -212,8 +218,9 @@ public final class StorageManager {
                             + " `ally_kills` int(11) default NULL,"
                     		+ " `deaths` int(11) default NULL,"
                     		+ " `last_seen` bigint NOT NULL,"
-                    		+ " `join_date` bigint NOT NULL,"
-                    		+ " `trusted` tinyint(1) default '0',"
+                            + " `join_date` bigint NOT NULL,"
+                            + " `state_version` bigint NOT NULL default '0',"
+                            + " `trusted` tinyint(1) default '0',"
                     		+ " `flags` text NOT NULL,"
                     		+ " `packed_past_clans` text,"
                     		+ " `resign_times` text,"
@@ -237,7 +244,6 @@ public final class StorageManager {
                     		+ " PRIMARY KEY  (`kill_id`));";
                     core.execute(query);
                 }
-                new LeagueStorage(this).createTables();
                 initEconomyStorage();
             } else {
                 plugin.getServer().getConsoleSender().sendMessage("[SimpleClans] " + lang("sqlite.connection.failed"));
@@ -248,8 +254,6 @@ public final class StorageManager {
     private void initEconomyStorage() {
         economyStorage = new EconomyStorage(this);
         economyStorage.createTables();
-        economyStorage.migrateLegacyBalancesIfEmpty(plugin.getSyncSettingsManager().getEconomyGroupId());
-        economyStorage.migrateLegacyBankSettingsFromClans();
     }
 
     /**
@@ -268,7 +272,7 @@ public final class StorageManager {
     }
 
     public boolean isUsingMysql() {
-        return plugin.getSettingsManager().is(MYSQL_ENABLE);
+        return plugin.getSyncSettingsManager().isMainMysqlEnabled();
     }
 
     public boolean existsColumn(String table, String column) {
@@ -342,7 +346,6 @@ public final class StorageManager {
         economyStorage.updateBankSettings(clan.getTag(), economyGroup,
                 clan.isAllowWithdraw(), clan.isAllowDeposit(),
                 clan.isMemberFeeEnabled(), clan.getMemberFee());
-        plugin.getProxyManager().sendUpdate(clan);
     }
 
     /**
@@ -513,6 +516,7 @@ public final class StorageManager {
                         clan.setRanks(Helper.ranksFromJson(ranksJson));
                         clan.setDefaultRank(Helper.defaultRankFromJson(ranksJson));
                         clan.setBanner(banner);
+                        clan.setDatabaseId(res.getLong("id"));
                         applyClanBankStateToClan(clan);
 
                         out.add(clan);
@@ -582,6 +586,7 @@ public final class StorageManager {
                         clan.setRanks(Helper.ranksFromJson(ranksJson));
                         clan.setDefaultRank(Helper.defaultRankFromJson(ranksJson));
                         clan.setBanner(banner);
+                        clan.setDatabaseId(res.getLong("id"));
                         applyClanBankStateToClan(clan);
 
                         out = clan;
@@ -625,6 +630,7 @@ public final class StorageManager {
                         int deaths = res.getInt("deaths");
                         long last_seen = res.getLong("last_seen");
                         long join_date = res.getLong("join_date");
+                        long stateVersion = res.getLong("state_version");
                         String flags = res.getString("flags");
                         String packed_past_clans = ChatUtils.parseColors(res.getString("packed_past_clans"));
                         String resign_times = res.getString("resign_times");
@@ -649,6 +655,7 @@ public final class StorageManager {
                         cp.setDeaths(deaths);
                         cp.setLastSeen(last_seen);
                         cp.setJoinDate(join_date);
+                        cp.setStateVersion(stateVersion);
                         cp.setPackedPastClans(packed_past_clans);
                         cp.setTrusted(leader || trusted);
                         cp.setResignTimes(Helper.resignTimesFromJson(resign_times));
@@ -703,6 +710,7 @@ public final class StorageManager {
                         int deaths = res.getInt("deaths");
                         long last_seen = res.getLong("last_seen");
                         long join_date = res.getLong("join_date");
+                        long stateVersion = res.getLong("state_version");
                         String flags = res.getString("flags");
                         String packed_past_clans = ChatUtils.parseColors(res.getString("packed_past_clans"));
                         String resign_times = res.getString("resign_times");
@@ -727,6 +735,7 @@ public final class StorageManager {
                         cp.setDeaths(deaths);
                         cp.setLastSeen(last_seen);
                         cp.setJoinDate(join_date);
+                        cp.setStateVersion(stateVersion);
                         cp.setPackedPastClans(packed_past_clans);
                         cp.setTrusted(leader || trusted);
                         cp.setResignTimes(Helper.resignTimesFromJson(resign_times));
@@ -773,35 +782,63 @@ public final class StorageManager {
         return out;
     }
 
+    public void ensureClanEconomy(Clan clan) {
+        economyStorage.ensureBankRow(clan.getTag(), plugin.getSyncSettingsManager().getEconomyGroupId());
+        saveClanBankSettings(clan);
+    }
+
     /**
      * Insert a clan into the database
      *
      */
+    @Deprecated
     public void insertClan(Clan clan) {
-        String query = "INSERT INTO `" + getPrefixedTable("clans") + "` (`banner`, `ranks`, `description`, `fee_enabled`, `fee_value`, `verified`, `tag`," +
-                " `color_tag`, `name`, `friendly_fire`, `founded`, `last_used`, `packed_allies`, `packed_rivals`, " +
-                "`packed_bb`, `cape_url`, `flags`, `balance`) ";
-        String values = "VALUES ( '"
-                                    + Helper.escapeQuotes(YAMLSerializer.serialize(clan.getBanner())) + "','"
-        							+ Helper.escapeQuotes(Helper.ranksToJson(clan.getRanks(), clan.getDefaultRank())) + "','"
-        							+ Helper.escapeQuotes(clan.getDescription())+ "',"
-        							+ "0,0,"
-        							+ (clan.isVerified() ? 1 : 0) + ",'"
-        							+ Helper.escapeQuotes(clan.getTag()) + "','"
-        							+ Helper.escapeQuotes(clan.getColorTag()) + "','"
-        							+ Helper.escapeQuotes(clan.getName()) + "',"
-        							+ (clan.isFriendlyFire() ? 1 : 0) + ",'"
-        							+ clan.getFounded() + "','"
-        							+ clan.getLastUsed() + "','"
-        							+ Helper.escapeQuotes(clan.getPackedAllies()) + "','"
-        							+ Helper.escapeQuotes(clan.getPackedRivals()) + "','"
-        							+ Helper.escapeQuotes(clan.getPackedBb()) + "','"
-        							+ Helper.escapeQuotes(clan.getCapeUrl()) + "','"
-        							+ Helper.escapeQuotes(clan.getFlagsWithoutBankSettings()) + "','"
-        							+ Helper.escapeQuotes(String.valueOf(clan.getBalance())) + "');";
-        core.executeUpdate(query + values);
-        economyStorage.ensureBankRow(clan.getTag(), plugin.getSyncSettingsManager().getEconomyGroupId());
-        saveClanBankSettings(clan);
+        try {
+            insertClan(getConnection(), clan);
+            economyStorage.ensureBankRow(clan.getTag(), plugin.getSyncSettingsManager().getEconomyGroupId());
+            saveClanBankSettings(clan);
+        } catch (SQLException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Unable to insert clan", ex);
+        }
+    }
+
+    void insertClan(Connection connection, Clan clan) throws SQLException {
+        String sql = "INSERT INTO `" + getPrefixedTable("clans")
+                + "` (`banner`, `ranks`, `description`, `fee_enabled`, `fee_value`, `verified`, `tag`,"
+                + " `color_tag`, `name`, `friendly_fire`, `founded`, `last_used`, `packed_allies`,"
+                + " `packed_rivals`, `packed_bb`, `cape_url`, `flags`, `balance`) VALUES (?, ?, ?, ?, ?, ?, ?,"
+                + " ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            bindClan(statement, clan);
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (!keys.next()) {
+                    throw new SQLException("Missing generated clan id");
+                }
+                clan.setDatabaseId(keys.getLong(1));
+            }
+        }
+    }
+
+    private void bindClan(PreparedStatement statement, Clan clan) throws SQLException {
+        statement.setString(1, YAMLSerializer.serialize(clan.getBanner()));
+        statement.setString(2, Helper.ranksToJson(clan.getRanks(), clan.getDefaultRank()));
+        statement.setString(3, clan.getDescription());
+        statement.setInt(4, 0);
+        statement.setInt(5, 0);
+        statement.setInt(6, clan.isVerified() ? 1 : 0);
+        statement.setString(7, clan.getTag());
+        statement.setString(8, clan.getColorTag());
+        statement.setString(9, clan.getName());
+        statement.setInt(10, clan.isFriendlyFire() ? 1 : 0);
+        statement.setLong(11, clan.getFounded());
+        statement.setLong(12, clan.getLastUsed());
+        statement.setString(13, clan.getPackedAllies());
+        statement.setString(14, clan.getPackedRivals());
+        statement.setString(15, clan.getPackedBb());
+        statement.setString(16, clan.getCapeUrl());
+        statement.setString(17, clan.getFlagsWithoutBankSettings());
+        statement.setString(18, String.valueOf(clan.getBalance()));
     }
 
     /**
@@ -810,12 +847,7 @@ public final class StorageManager {
      */
     @Deprecated
     public void updateClanAsync(final Clan clan) {
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                updateClan(clan);
-            }
-        }.runTaskAsynchronously(plugin);
+        throw new UnsupportedOperationException(LEGACY_WRITE_MESSAGE);
     }
 
     /**
@@ -847,7 +879,7 @@ public final class StorageManager {
      *
      */
     public void updateClan(Clan clan) {
-        updateClan(clan, true);
+        throw new UnsupportedOperationException(LEGACY_WRITE_MESSAGE);
     }
 
     /**
@@ -858,57 +890,14 @@ public final class StorageManager {
      * @param updateLastUsed should the clan's last used time be updated as well?
      */
     public void updateClan(Clan clan, boolean updateLastUsed) {
-        if (updateLastUsed) {
-            clan.updateLastUsed();
-        }
-        if (plugin.getSettingsManager().is(PERFORMANCE_SAVE_PERIODICALLY)) {
-            modifiedClans.add(clan);
-            return;
-        }
-        try (PreparedStatement st = prepareUpdateClanStatement(core.getConnection())) {
-            setValues(st, clan);
-            st.executeUpdate();
-            plugin.getProxyManager().sendUpdate(clan);
-        } catch (SQLException ex) {
-            plugin.getLogger().log(Level.SEVERE, String.format("Error updating Clan %s", clan.getTag()), ex);
-        }
-    }
-
-    private PreparedStatement prepareUpdateClanStatement(Connection connection) throws SQLException {
-        String sql = "UPDATE `" + getPrefixedTable("clans") + "` SET ranks = ?, banner = ?, description = ?, fee_enabled = ?, fee_value = ?, " +
-                "verified = ?, tag = ?, color_tag = ?, `name` = ?, friendly_fire = ?, founded = ?, last_used = ?, " +
-                "packed_allies = ?, packed_rivals = ?, packed_bb = ?, flags = ? WHERE LOWER(tag) = ?;";
-        return connection.prepareStatement(sql);
-    }
-
-    private void setValues(PreparedStatement statement, Clan clan) throws SQLException {
-        statement.setString(1, Helper.ranksToJson(clan.getRanks(), clan.getDefaultRank()));
-        statement.setString(2, YAMLSerializer.serialize(clan.getBanner()));
-        statement.setString(3, clan.getDescription());
-        statement.setInt(4, 0);
-        statement.setDouble(5, 0);
-        statement.setInt(6, clan.isVerified() ? 1 : 0);
-        statement.setString(7, clan.getTag());
-        statement.setString(8, clan.getColorTag());
-        statement.setString(9, clan.getName());
-        statement.setInt(10, clan.isFriendlyFire() ? 1 : 0);
-        statement.setLong(11, clan.getFounded());
-        statement.setLong(12, clan.getLastUsed());
-        statement.setString(13, clan.getPackedAllies());
-        statement.setString(14, clan.getPackedRivals());
-        statement.setString(15, clan.getPackedBb());
-        statement.setString(16, clan.getFlagsWithoutBankSettings());
-        statement.setString(17, Helper.tagKey(clan.getTag()));
+        throw new UnsupportedOperationException(LEGACY_WRITE_MESSAGE);
     }
 
     /**
      * Delete a clan from the database
      */
     public void deleteClan(Clan clan) {
-        String query = "DELETE FROM `" + getPrefixedTable("clans") + "` WHERE LOWER(tag) = '"
-                + Helper.escapeQuotes(Helper.tagKey(clan.getTag())) + "';";
-        core.executeUpdate(query);
-        plugin.getProxyManager().sendDelete(clan);
+        throw new UnsupportedOperationException(LEGACY_WRITE_MESSAGE);
     }
 
     /**
@@ -916,16 +905,7 @@ public final class StorageManager {
      *
      */
     public void insertClanPlayer(ClanPlayer cp) {
-        String query = "INSERT INTO `" + getPrefixedTable("players") + "` (`uuid`, `name`, `leader`, `tag`, `friendly_fire`, `neutral_kills`, " +
-                "`rival_kills`, `civilian_kills`, `deaths`, `last_seen`, `join_date`, `packed_past_clans`, `flags`) ";
-        String values = "VALUES ('" + cp.getUniqueId().toString() + "', '" + cp.getName() + "',"
-                + (cp.isLeader() ? 1 : 0) + ",'" + Helper.escapeQuotes(cp.getTag()) + "',"
-                + (cp.isFriendlyFire() ? 1 : 0) + "," + cp.getNeutralKills() + "," + cp.getRivalKills()
-                + "," + cp.getCivilianKills() + "," + cp.getDeaths() + ",'" + cp.getLastSeen() + "',' "
-                + cp.getJoinDate() + "','" + Helper.escapeQuotes(cp.getPackedPastClans()) + "','"
-                + Helper.escapeQuotes(cp.getFlags()) + "');";
-        core.executeUpdate(query + values);
-        plugin.getProxyManager().sendUpdate(cp);
+        throw new UnsupportedOperationException(LEGACY_WRITE_MESSAGE);
     }
 
     /**
@@ -934,12 +914,7 @@ public final class StorageManager {
      */
     @Deprecated
     public void updateClanPlayerAsync(final ClanPlayer cp) {
-    	new BukkitRunnable() {
-			@Override
-			public void run() {
-                updateClanPlayer(cp);
-			}
-		}.runTaskAsynchronously(plugin);
+        throw new UnsupportedOperationException(LEGACY_WRITE_MESSAGE);
     }
 
     /**
@@ -947,59 +922,39 @@ public final class StorageManager {
      *
      */
     public void updateClanPlayer(ClanPlayer cp) {
-        cp.updateLastSeen();
-        if (plugin.getSettingsManager().is(PERFORMANCE_SAVE_PERIODICALLY)) {
-            modifiedClanPlayers.add(cp);
-            return;
-        }
-        try (PreparedStatement st = prepareUpdateClanPlayerStatement(core.getConnection())) {
-            setValues(st, cp);
-            st.executeUpdate();
-            plugin.getProxyManager().sendUpdate(cp);
-        } catch (SQLException ex) {
-            plugin.getLogger().log(Level.SEVERE, String.format("Error updating ClanPlayer %s", cp.getName()), ex);
-        }
+        throw new UnsupportedOperationException(LEGACY_WRITE_MESSAGE);
     }
 
-    private PreparedStatement prepareUpdateClanPlayerStatement(Connection connection) throws SQLException {
-        String sql = "UPDATE `" + getPrefixedTable("players") + "` SET locale = ?, resign_times = ?, leader = ?, tag = ?, friendly_fire = ?," +
-                " neutral_kills = ?, ally_kills = ?, rival_kills = ?, civilian_kills = ?, deaths = ?, last_seen = ?," +
-                " packed_past_clans = ?, trusted = ?, flags = ?, `name` = ? WHERE `uuid` = ?;";
-        return connection.prepareStatement(sql);
-    }
-
-    private void setValues(PreparedStatement statement, ClanPlayer cp) throws SQLException {
-        statement.setString(1, Helper.toLanguageTag(cp.getLocale()));
-        statement.setString(2, Helper.resignTimesToJson(cp.getResignTimes()));
-        statement.setInt(3, cp.isLeader() ? 1 : 0);
-        statement.setString(4, cp.getTag());
-        statement.setInt(5, cp.isFriendlyFire() ? 1 : 0);
-        statement.setInt(6, cp.getNeutralKills());
-        statement.setInt(7, cp.getAllyKills());
-        statement.setInt(8, cp.getRivalKills());
-        statement.setInt(9, cp.getCivilianKills());
-        statement.setInt(10, cp.getDeaths());
-        statement.setLong(11, cp.getLastSeen());
-        statement.setString(12, cp.getPackedPastClans());
-        statement.setInt(13, cp.isTrusted() ? 1 : 0);
-        statement.setString(14, cp.getFlags());
-        statement.setString(15, cp.getName());
-        statement.setString(16, cp.getUniqueId().toString());
+    /**
+     * Persists clan membership and role changes immediately.
+     */
+    public void updateClanPlayerMembership(ClanPlayer cp) {
+        throw new UnsupportedOperationException(LEGACY_WRITE_MESSAGE);
     }
 
     /**
      * Delete a clan player from the database
      */
     public void deleteClanPlayer(ClanPlayer cp) {
-        final Clan clan = cp.getClan();
-        if (clan != null) {
-            clan.addBbWithoutSaving(MessageFormat.format(lang("has.been.purged"), cp.getName()));
-            updateClan(clan, false);
+        throw new UnsupportedOperationException(LEGACY_WRITE_MESSAGE);
+    }
+
+    /**
+     * Allocates the next clan id from the shared clans table.
+     */
+    public long allocateNextClanId() {
+        String query = "SELECT COALESCE(MAX(id), 0) + 1 FROM `" + getPrefixedTable("clans") + "`;";
+        ResultSet res = core.select(query);
+        if (res != null) {
+            try {
+                if (res.next()) {
+                    return res.getLong(1);
+                }
+            } catch (SQLException ex) {
+                plugin.getLogger().log(Level.SEVERE, "Unable to allocate next clan id", ex);
+            }
         }
-        String query = "DELETE FROM `" + getPrefixedTable("players") + "` WHERE uuid = '" + cp.getUniqueId() + "';";
-        core.executeUpdate(query);
-        deleteKills(cp.getUniqueId());
-        plugin.getProxyManager().sendDelete(cp);
+        return 1L;
     }
 
     /**
@@ -1224,7 +1179,7 @@ public final class StorageManager {
             core.execute("ALTER TABLE `" + getPrefixedTable("players") + "` ADD COLUMN `ally_kills` int(11) DEFAULT NULL;");
         }
 
-        if (plugin.getSettingsManager().is(MYSQL_ENABLE)) {
+        if (plugin.getSyncSettingsManager().isMainMysqlEnabled()) {
             core.execute("ALTER TABLE `" + getPrefixedTable("clans") + "` MODIFY color_tag VARCHAR(255);");
         }
 
@@ -1239,7 +1194,7 @@ public final class StorageManager {
             query = "ALTER TABLE `" + getPrefixedTable("kills") + "` ADD victim_uuid VARCHAR( 255 ) DEFAULT NULL;";
             core.execute(query);
         }
-        boolean useMysql = plugin.getSettingsManager().is(MYSQL_ENABLE);
+        boolean useMysql = plugin.getSyncSettingsManager().isMainMysqlEnabled();
         if (!core.existsColumn(getPrefixedTable("players"), "uuid")) {
             query = "ALTER TABLE `" + getPrefixedTable("players") + "` ADD uuid VARCHAR( 255 ) DEFAULT NULL;";
             core.execute(query);
@@ -1268,6 +1223,18 @@ public final class StorageManager {
         if (!core.existsColumn(getPrefixedTable("kills"), "created_at")) {
             query = "ALTER TABLE `" + getPrefixedTable("kills") + "` ADD `created_at` datetime NULL;";
             core.execute(query);
+        }
+
+        Connection migrationConnection = core.getConnection();
+        if (migrationConnection != null) {
+            try {
+                ClanStateSchema.migrate(
+                        migrationConnection,
+                        plugin.getSyncSettingsManager().getMainMysqlTablePrefix(),
+                        plugin.getSyncSettingsManager().isMainMysqlEnabled());
+            } catch (SQLException ex) {
+                throw new RuntimeException("Clan state schema migration failed", ex);
+            }
         }
     }
 
@@ -1353,47 +1320,6 @@ public final class StorageManager {
     }
 
     private String getPrefixedTable(String name) {
-        return plugin.getSettingsManager().getString(MYSQL_TABLE_PREFIX) + name;
-    }
-
-	/**
-	 * Saves modified Clans and ClanPlayers to the database
-     * @since 2.10.2
-     *
-     * <p>
-     * author: RoinujNosde
-     * </p>
-	 */
-	public void saveModified() {
-        try (PreparedStatement pst = prepareUpdateClanPlayerStatement(core.getConnection())) {
-            //removing purged players
-            modifiedClanPlayers.retainAll(plugin.getClanManager().getAllClanPlayers());
-            List<ClanPlayer> savedClanPlayers = new ArrayList<>(modifiedClanPlayers);
-            for (ClanPlayer cp : modifiedClanPlayers) {
-                setValues(pst, cp);
-                pst.addBatch();
-            }
-            pst.executeBatch();
-            savedClanPlayers.forEach(cp -> plugin.getProxyManager().sendUpdate(cp));
-
-            modifiedClanPlayers.clear();
-        } catch (SQLException ex) {
-            plugin.getLogger().log(Level.SEVERE, "Error saving modified ClanPlayers:", ex);
-        }
-        try (PreparedStatement pst = prepareUpdateClanStatement(core.getConnection())) {
-            //removing disbanded clans
-            modifiedClans.retainAll(plugin.getClanManager().getClans());
-            List<Clan> savedClans = new ArrayList<>(modifiedClans);
-            for (Clan clan : modifiedClans) {
-                setValues(pst, clan);
-                pst.addBatch();
-            }
-            pst.executeBatch();
-            savedClans.forEach(clan -> plugin.getProxyManager().sendUpdate(clan));
-
-            modifiedClans.clear();
-        } catch (SQLException ex) {
-            plugin.getLogger().log(Level.SEVERE, "Error saving modified Clans:", ex);
-        }
+        return plugin.getSyncSettingsManager().getMainMysqlTablePrefix() + name;
     }
 }

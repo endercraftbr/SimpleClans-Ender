@@ -9,6 +9,7 @@ import net.sacredlabyrinth.phaed.simpleclans.conversation.RequestCanceller;
 import net.sacredlabyrinth.phaed.simpleclans.conversation.SCConversation;
 import net.sacredlabyrinth.phaed.simpleclans.events.DeleteRankEvent;
 import net.sacredlabyrinth.phaed.simpleclans.events.PlayerRankUpdateEvent;
+import net.sacredlabyrinth.phaed.simpleclans.managers.ClanStateMutationBridge;
 import net.sacredlabyrinth.phaed.simpleclans.managers.PermissionsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.StorageManager;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
@@ -57,7 +58,8 @@ public class RankCommand extends BaseCommand {
         }
 
         memberInput.setRank(rank.getName());
-        storage.updateClanPlayer(memberInput);
+        ClanStateMutationBridge.runBlocking(plugin,
+                ClanStateMutationBridge.applyAssignRank(plugin, clan, memberInput.getUniqueId(), rank.getName()));
         ChatBlock.sendMessage(player, lang("player.rank.changed", player));
     }
 
@@ -74,7 +76,8 @@ public class RankCommand extends BaseCommand {
         if (event.isCancelled()) return;
 
         memberInput.setRank(null);
-        storage.updateClanPlayer(memberInput);
+        ClanStateMutationBridge.runBlocking(plugin,
+                ClanStateMutationBridge.applyAssignRank(plugin, clan, memberInput.getUniqueId(), null));
         ChatBlock.sendMessage(player, lang("player.unassigned.from.rank", player));
     }
 
@@ -98,7 +101,7 @@ public class RankCommand extends BaseCommand {
 
         if (!event.isCancelled()) {
             clan.deleteRank(rank.getName());
-            storage.updateClan(clan, true);
+            ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdateClan(plugin, clan));
             ChatBlock.sendMessage(player, lang("rank.0.deleted", player, rank.getDisplayName()));
         }
     }
@@ -134,7 +137,7 @@ public class RankCommand extends BaseCommand {
             return;
         }
         rank.setDisplayName(displayName);
-        storage.updateClan(clan, true);
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdateClan(plugin, clan));
         ChatBlock.sendMessage(player, lang("rank.displayname.updated", player));
     }
 
@@ -193,7 +196,7 @@ public class RankCommand extends BaseCommand {
             permissions.add(permission);
             ChatBlock.sendMessage(player, lang("permission.0.added.to.rank.1", player, permission,
                     rank.getDisplayName()));
-            storage.updateClan(clan, true);
+            ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdateClan(plugin, clan));
         }
 
         @Subcommand("%remove")
@@ -208,7 +211,7 @@ public class RankCommand extends BaseCommand {
             permissions.remove(permission);
             ChatBlock.sendMessage(player, lang("permission.0.removed.from.rank.1", player,
                     permission, rank.getDisplayName()));
-            storage.updateClan(clan, true);
+            ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdateClan(plugin, clan));
         }
     }
 }

@@ -1,23 +1,25 @@
 package net.sacredlabyrinth.phaed.simpleclans.league;
 
+import net.sacredlabyrinth.phaed.simpleclans.league.api.LeagueClanRef;
+
 import java.time.LocalDateTime;
 
 public final class LeagueStanding {
 
     private final int position;
     private final long periodId;
-    private final String clanTag;
-    private final String clanNameSnapshot;
+    private final LeagueClanRef clan;
+    private final String groupDisplayNameSnapshot;
     private final int points;
     private final LocalDateTime tieBreakerAt;
     private final int entryCount;
 
-    public LeagueStanding(int position, long periodId, String clanTag, String clanNameSnapshot,
+    public LeagueStanding(int position, long periodId, LeagueClanRef clan, String groupDisplayNameSnapshot,
                           int points, LocalDateTime tieBreakerAt, int entryCount) {
         this.position = position;
         this.periodId = periodId;
-        this.clanTag = clanTag;
-        this.clanNameSnapshot = clanNameSnapshot;
+        this.clan = clan;
+        this.groupDisplayNameSnapshot = groupDisplayNameSnapshot;
         this.points = points;
         this.tieBreakerAt = tieBreakerAt;
         this.entryCount = entryCount;
@@ -31,12 +33,28 @@ public final class LeagueStanding {
         return periodId;
     }
 
+    public LeagueClanRef getClan() {
+        return clan;
+    }
+
+    public String getGroupDisplayNameSnapshot() {
+        return groupDisplayNameSnapshot;
+    }
+
+    public String getClanGroupId() {
+        return clan.getGroupId();
+    }
+
+    public long getClanId() {
+        return clan.getClanId();
+    }
+
     public String getClanTag() {
-        return clanTag;
+        return clan.getClanTagSnapshot();
     }
 
     public String getClanNameSnapshot() {
-        return clanNameSnapshot;
+        return clan.getClanNameSnapshot();
     }
 
     public int getPoints() {

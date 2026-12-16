@@ -8,12 +8,44 @@ sync:
         reconnect-seconds: 10
         presence-refresh-seconds: 15
         presence-ttl-seconds: 45
+        presence-remove-delay-seconds: 5
 
 instance:
-    server-id: "survival"
+    runtime: full
+    server-id: survival-01
+    group-id: survival
+
+mysql:
+    enable: false
+    host: localhost
+    port: 3306
+    database: ''
+    username: ''
+    password: ''
+    table_prefix: sc_
+
+active-clan:
+    selection-worlds: []
+
+clan-sources:
+    survival:
+        mysql:
+            host: localhost
+            port: 3306
+            database: simpleclans_survival
+            username: ''
+            password: ''
+            table-prefix: sc_
 
 league:
-    reward-master: true
+    role: node
+    mysql:
+        host: localhost
+        port: 3306
+        database: simpleclans_league
+        username: simpleclans_league
+        password: ''
+        table-prefix: sc_
 
 economy:
     group-id: "survival"

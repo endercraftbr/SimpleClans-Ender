@@ -16,7 +16,6 @@ public class LeagueStorageSqlTest {
 
         assertTrue(sql.contains("sc_league_periods"));
         assertTrue(sql.contains("sc_league_point_entries"));
-        assertTrue(sql.contains("sc_league_reward_runs"));
     }
 
     @Test
@@ -34,10 +33,10 @@ public class LeagueStorageSqlTest {
     }
 
     @Test
-    public void rewardRunsSuccessKeyIsUnique() {
+    public void operationKeyIsUniquePerPeriod() {
         String sql = join(storage(true).createTableStatements(true));
 
-        assertTrue(sql.contains("UNIQUE KEY `uq_sc_league_reward_success` (`success_key`)"));
+        assertTrue(sql.contains("UNIQUE KEY `uq_sc_league_period_operation` (`period_id`,`operation_key`)"));
     }
 
     @Test
@@ -45,12 +44,12 @@ public class LeagueStorageSqlTest {
         String sql = join(storage(true).createTableStatements(true));
 
         assertFalse(sql.contains("created_by = '"));
-        assertFalse(sql.contains("clan_tag = '"));
-        assertFalse(sql.contains("success_key = '"));
+        assertFalse(sql.contains("clan_tag_snapshot = '"));
+        assertFalse(sql.contains("operation_key = '"));
     }
 
     private LeagueStorage storage(boolean mysql) {
-        return new LeagueStorage(new TestBackend(mysql, "sc_"));
+        return new LeagueStorage(new LeagueStorage.TestBackend(mysql, "sc_"));
     }
 
     private String join(String[] statements) {
@@ -59,30 +58,5 @@ public class LeagueStorageSqlTest {
             builder.append(statement).append('\n');
         }
         return builder.toString();
-    }
-
-    private static final class TestBackend implements LeagueStorage.Backend {
-        private final boolean mysql;
-        private final String prefix;
-
-        private TestBackend(boolean mysql, String prefix) {
-            this.mysql = mysql;
-            this.prefix = prefix;
-        }
-
-        @Override
-        public Connection getConnection() {
-            return null;
-        }
-
-        @Override
-        public String getTableName(String name) {
-            return prefix + name;
-        }
-
-        @Override
-        public boolean isUsingMysql() {
-            return mysql;
-        }
     }
 }

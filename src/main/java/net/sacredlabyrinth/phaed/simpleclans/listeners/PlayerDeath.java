@@ -2,6 +2,7 @@ package net.sacredlabyrinth.phaed.simpleclans.listeners;
 
 import net.sacredlabyrinth.phaed.simpleclans.*;
 import net.sacredlabyrinth.phaed.simpleclans.events.AddKillEvent;
+import net.sacredlabyrinth.phaed.simpleclans.managers.ClanStateMutationBridge;
 import net.sacredlabyrinth.phaed.simpleclans.managers.PermissionsManager;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -48,8 +49,8 @@ public class PlayerDeath extends SCListener {
 
         // record death for victim
         victimCp.addDeath();
-        plugin.getStorageManager().updateClanPlayer(victimCp);
-        plugin.getStorageManager().updateClanPlayer(attackerCp);
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdatePlayer(plugin, victimCp));
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdatePlayer(plugin, attackerCp));
     }
 
     @EventHandler

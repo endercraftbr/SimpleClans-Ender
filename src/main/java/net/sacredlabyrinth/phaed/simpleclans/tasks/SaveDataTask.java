@@ -24,6 +24,6 @@ public class SaveDataTask extends BukkitRunnable {
 
 	@Override
 	public void run() {
-		plugin.getStorageManager().saveModified();
+		// Clan state mutations are persisted immediately via ClanStateMutationBridge.
 	}
 }

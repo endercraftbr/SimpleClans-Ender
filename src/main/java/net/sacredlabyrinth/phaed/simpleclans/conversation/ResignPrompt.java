@@ -16,9 +16,11 @@ public class ResignPrompt extends ConfirmationPrompt {
     @Override
     protected Prompt confirm(ClanPlayer sender, Clan clan) {
         if (clan.isPermanent() || !sender.isLeader() || clan.getLeaders().size() > 1) {
-            clan.addBb(sender.getName(), lang("0.has.resigned", sender.getName()));
             sender.addResignTime(clan.getTag());
-            clan.removePlayerFromClan(sender.getUniqueId());
+            if (!clan.removePlayerFromClan(sender.getUniqueId(), true)) {
+                return new MessagePromptImpl(lang("state.sync.unavailable", sender.toPlayer()));
+            }
+            clan.addBb(sender.getName(), lang("0.has.resigned", sender.getName()));
 
             return new MessagePromptImpl(lang("resign.success", sender));
         } else if (sender.isLeader() && clan.getLeaders().size() == 1) {

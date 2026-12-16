@@ -19,6 +19,8 @@ public final class MenuContext {
     private @Nullable ClanPlayer targetClanPlayer;
     private @Nullable LeaguePeriodType leaguePeriodType;
     private @Nullable String leaguePeriodSlug;
+    private @Nullable String leagueClanGroupId;
+    private long leagueClanId;
     private @Nullable String leagueClanTag;
     private final Map<String, String> placeholders = new HashMap<>();
 
@@ -77,6 +79,23 @@ public final class MenuContext {
     }
 
     @Nullable
+    public String getLeagueClanGroupId() {
+        return leagueClanGroupId;
+    }
+
+    public void setLeagueClanGroupId(@Nullable String leagueClanGroupId) {
+        this.leagueClanGroupId = leagueClanGroupId;
+    }
+
+    public long getLeagueClanId() {
+        return leagueClanId;
+    }
+
+    public void setLeagueClanId(long leagueClanId) {
+        this.leagueClanId = leagueClanId;
+    }
+
+    @Nullable
     public String getLeagueClanTag() {
         return leagueClanTag;
     }
@@ -104,6 +123,8 @@ public final class MenuContext {
         copy.targetClanPlayer = targetClanPlayer;
         copy.leaguePeriodType = leaguePeriodType;
         copy.leaguePeriodSlug = leaguePeriodSlug;
+        copy.leagueClanGroupId = leagueClanGroupId;
+        copy.leagueClanId = leagueClanId;
         copy.leagueClanTag = leagueClanTag;
         copy.placeholders.putAll(placeholders);
         return copy;

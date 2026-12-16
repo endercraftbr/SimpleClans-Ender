@@ -5,6 +5,8 @@ import net.sacredlabyrinth.phaed.simpleclans.managers.ChatManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.PermissionsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 
+import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.PERFORMANCE_USE_BUNGEECORD;
+
 public interface ChatHandler {
 
     SimpleClans plugin = SimpleClans.getInstance();
@@ -15,4 +17,9 @@ public interface ChatHandler {
     void sendMessage(SCMessage message);
 
     boolean canHandle(SCMessage.Source source);
+
+    default boolean isNetworkRelayEnabled() {
+        return settingsManager.is(PERFORMANCE_USE_BUNGEECORD)
+                || plugin.getSyncSettingsManager().isMultiInstanceRequested();
+    }
 }

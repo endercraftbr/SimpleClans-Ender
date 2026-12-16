@@ -11,9 +11,15 @@ import net.sacredlabyrinth.phaed.simpleclans.events.ReloadEvent;
 import net.sacredlabyrinth.phaed.simpleclans.events.TagChangeEvent;
 import net.sacredlabyrinth.phaed.simpleclans.language.LanguageResource;
 import net.sacredlabyrinth.phaed.simpleclans.managers.ClanManager;
+import net.sacredlabyrinth.phaed.simpleclans.managers.ClanStateMutationBridge;
 import net.sacredlabyrinth.phaed.simpleclans.managers.PermissionsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.StorageManager;
+import net.sacredlabyrinth.phaed.simpleclans.state.StateAggregate;
+import net.sacredlabyrinth.phaed.simpleclans.sync.state.ClanStateHealth;
+import net.sacredlabyrinth.phaed.simpleclans.sync.state.ClanStateRuntime;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.NetworkActionStatus;
+import net.sacredlabyrinth.phaed.simpleclans.proxy.NetworkPlayerRef;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryController;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import net.sacredlabyrinth.phaed.simpleclans.utils.DiscordSyncLogger;
@@ -49,7 +55,7 @@ public class StaffCommands extends BaseCommand {
 
     @Subcommand("%mod %place")
     @CommandPermission("simpleclans.mod.place")
-    @CommandCompletion("@players @clans")
+    @CommandCompletion("@known_players @clans")
     @HelpSearchTags("move put")
     @Description("{@@command.description.place}")
     public void place(CommandSender sender, @Name("player") ClanPlayerInput cpInput, @Name("clan") ClanInput clanInput) {
@@ -68,8 +74,11 @@ public class StaffCommands extends BaseCommand {
                 ChatBlock.sendMessage(sender, lang("you.cannot.move.the.last.leader", sender));
                 return;
             } else {
+                if (!oldClan.removePlayerFromClan(uuid, true)) {
+                    ChatBlock.sendMessage(sender, lang("state.sync.unavailable", sender));
+                    return;
+                }
                 oldClan.addBb(oldCp.getName(), lang("0.has.resigned", oldCp.getName()));
-                oldClan.removePlayerFromClan(uuid);
             }
         }
 
@@ -112,10 +121,10 @@ public class StaffCommands extends BaseCommand {
     @CommandPermission("simpleclans.admin.reload")
     @Description("{@@command.description.reload}")
     public void reload(CommandSender sender) {
-        storage.saveModified();
         plugin.reloadConfig();
         LanguageResource.clearCache();
         settings.loadAndSave();
+        plugin.getLeagueSettingsManager().reload();
         plugin.getLeagueManager().reload();
         plugin.getMenuManager().reload();
         storage.importFromDatabase();
@@ -158,7 +167,7 @@ public class StaffCommands extends BaseCommand {
 
     @Subcommand("%mod %ban")
     @CommandPermission("simpleclans.mod.ban")
-    @CommandCompletion("@players")
+    @CommandCompletion("@known_players")
     @Description("{@@command.description.ban}")
     public void ban(CommandSender sender, @Name("player") ClanPlayerInput player) {
         UUID uuid = player.getClanPlayer().getUniqueId();
@@ -178,7 +187,7 @@ public class StaffCommands extends BaseCommand {
 
     @Subcommand("%mod %unban")
     @CommandPermission("simpleclans.mod.ban")
-    @CommandCompletion("@players")
+    @CommandCompletion("@known_players")
     @Description("{@@command.description.unban}")
     public void unban(CommandSender sender, @Name("player") ClanPlayerInput player) {
         UUID uuid = player.getClanPlayer().getUniqueId();
@@ -240,7 +249,7 @@ public class StaffCommands extends BaseCommand {
 
     @Subcommand("%admin %purge")
     @CommandPermission("simpleclans.admin.purge")
-    @CommandCompletion("@players")
+    @CommandCompletion("@known_players")
     @Description("{@@command.description.purge}")
     public void purge(CommandSender sender, @Name("player") ClanPlayerInput player) {
         Player onlinePlayer = player.getClanPlayer().toPlayer();
@@ -268,9 +277,12 @@ public class StaffCommands extends BaseCommand {
             return;
         }
 
+        if (!clan.removePlayerFromClan(clanPlayer.getUniqueId())) {
+            ChatBlock.sendMessage(sender, lang("state.sync.unavailable", sender));
+            return;
+        }
         clan.addBb(sender.getName(), lang("has.been.kicked.by", clanPlayer.getName(),
                 sender.getName(), sender));
-        clan.removePlayerFromClan(clanPlayer.getUniqueId());
     }
 
     @Subcommand("%mod %disband")
@@ -282,25 +294,46 @@ public class StaffCommands extends BaseCommand {
     }
 
     @Subcommand("%admin %promote")
-    @CommandCompletion("@all_non_leaders")
+    @CommandCompletion("@network_all_non_leaders")
     @CommandPermission("simpleclans.admin.promote")
     @Description("{@@command.description.admin.promote}")
     public void promote(CommandSender sender, @Conditions("online|clan_member") @Name("player") ClanPlayerInput promote) {
         ClanPlayer clanPlayer = promote.getClanPlayer();
-        Player promotePl = Objects.requireNonNull(clanPlayer.toPlayer());
-        if (!permissions.has(promotePl, "simpleclans.leader.promotable")) {
+        NetworkPlayerRef target = plugin.getProxyManager().findOnlinePlayer(clanPlayer.getName()).orElse(null);
+        if (target == null || !target.getUuid().equals(clanPlayer.getUniqueId())) {
+            ChatBlock.sendMessage(sender, lang("other.player.must.be.online", sender));
+            return;
+        }
+        plugin.getProxyManager().checkPlayerPermission(target, "simpleclans.leader.promotable")
+                .thenAccept(result -> Bukkit.getScheduler().runTask(plugin,
+                        () -> finishAdminPromote(sender, clanPlayer, target, result)));
+    }
+
+    private void finishAdminPromote(CommandSender sender, ClanPlayer clanPlayer, NetworkPlayerRef target,
+                                    NetworkActionStatus result) {
+        NetworkPlayerRef current = plugin.getProxyManager().findOnlinePlayer(target.getName()).orElse(null);
+        if (current == null || !current.getUuid().equals(target.getUuid())
+                || !current.getServerId().equals(target.getServerId()) || clanPlayer.getClan() == null) {
+            ChatBlock.sendMessage(sender, lang("other.player.must.be.online", sender));
+            return;
+        }
+        if (result == NetworkActionStatus.UNAVAILABLE) {
+            ChatBlock.sendMessage(sender, lang("network.sync.unavailable", sender));
+            return;
+        }
+        if (result != NetworkActionStatus.ALLOWED) {
             ChatBlock.sendMessage(sender, lang("the.player.does.not.have.the.permissions.to.lead.a.clan",
                     sender));
             return;
         }
         Clan clan = Objects.requireNonNull(clanPlayer.getClan());
-        if (clan.isLeader(promotePl)) {
+        if (clan.isLeader(target.getUuid())) {
             ChatBlock.sendMessage(sender, lang("the.player.is.already.a.leader", sender));
             return;
         }
 
-        clan.addBb(sender.getName(), lang("promoted.to.leader", promotePl.getName()));
-        clan.promote(promotePl.getUniqueId());
+        clan.addBb(sender.getName(), lang("promoted.to.leader", target.getName()));
+        clan.promote(target.getUuid());
         ChatBlock.sendMessage(sender, lang("player.successfully.promoted", sender));
     }
 
@@ -341,7 +374,7 @@ public class StaffCommands extends BaseCommand {
     }
 
     @Subcommand("%admin %resetkdr")
-    @CommandCompletion("@players")
+    @CommandCompletion("@known_players")
     @CommandPermission("simpleclans.admin.resetkdr")
     @Description("{@@command.description.resetkdr.player}")
     public void resetKdr(CommandSender sender, @Name("player") ClanPlayerInput clanPlayer) {
@@ -373,7 +406,7 @@ public class StaffCommands extends BaseCommand {
     public void rename(CommandSender sender, @Name("clan") ClanInput clanInput, @Name("name") String clanName) {
         Clan clan = clanInput.getClan();
         clan.setName(clanName);
-        storage.updateClan(clan);
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdateClan(plugin, clan));
 
         ChatBlock.sendMessageKey(sender, "you.have.successfully.renamed.the.clan", clanName);
     }
@@ -381,11 +414,11 @@ public class StaffCommands extends BaseCommand {
     @Subcommand("%mod %locale")
     @CommandPermission("simpleclans.mod.locale")
     @Description("{@@command.description.mod.locale}")
-    @CommandCompletion("@locales")
+    @CommandCompletion("@known_players @locales")
     public void locale(CommandSender sender, @Name("player") ClanPlayerInput input, @Values("@locales") @Name("locale") @Single String locale) {
         ClanPlayer cp = input.getClanPlayer();
         cp.setLocale(Helper.forLanguageTag(locale.replace("_", "-")));
-        plugin.getStorageManager().updateClanPlayer(cp);
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdatePlayer(plugin, cp));
 
         ChatBlock.sendMessage(sender, lang("locale.has.been.changed"));
     }
@@ -404,5 +437,68 @@ public class StaffCommands extends BaseCommand {
             ChatBlock.sendMessage(sender, lang("discord.thread.sync.redis.unavailable", sender, status));
         }
         ChatBlock.sendMessage(sender, lang("discord.thread.sync.admin.requested", sender, clan.getTag(), status));
+    }
+
+    @Subcommand("%admin %syncstatus")
+    @CommandPermission("simpleclans.admin.syncstatus")
+    @Description("{@@command.description.syncstatus}")
+    public void syncStatus(CommandSender sender) {
+        ClanStateRuntime runtime = plugin.getClanStateRuntime();
+        if (runtime == null) {
+            ChatBlock.sendMessage(sender, lang("state.sync.not.configured", sender));
+            return;
+        }
+        ClanStateHealth health = runtime.snapshotHealth();
+        for (String line : health.formatLines()) {
+            ChatBlock.sendMessage(sender, AQUA + line);
+        }
+    }
+
+    @Subcommand("%admin %syncreload %aggregate")
+    @CommandPermission("simpleclans.admin.syncstatus")
+    @CommandCompletion("@sync_aggregates")
+    @Description("{@@command.description.syncreload}")
+    public void syncReload(CommandSender sender, @Name("aggregate") String aggregateKey) {
+        ClanStateRuntime runtime = plugin.getClanStateRuntime();
+        if (runtime == null) {
+            ChatBlock.sendMessage(sender, lang("state.sync.not.configured", sender));
+            return;
+        }
+        StateAggregate aggregate = parseAggregate(aggregateKey);
+        if (aggregate == null) {
+            ChatBlock.sendMessage(sender, lang("state.sync.reload.invalid", sender));
+            return;
+        }
+        boolean reloaded = runtime.reloadRecoveringAggregate(aggregate);
+        if (reloaded) {
+            ChatBlock.sendMessage(sender, lang("state.sync.reload.success", sender, aggregateKey));
+        } else {
+            ChatBlock.sendMessage(sender, lang("state.sync.reload.failed", sender, aggregateKey));
+        }
+    }
+
+    private static StateAggregate parseAggregate(String key) {
+        if (key == null || key.trim().isEmpty()) {
+            return null;
+        }
+        String[] parts = key.split(":", 2);
+        if (parts.length != 2) {
+            return null;
+        }
+        if ("CLAN".equalsIgnoreCase(parts[0])) {
+            try {
+                return StateAggregate.clan(Long.parseLong(parts[1]));
+            } catch (NumberFormatException ex) {
+                return null;
+            }
+        }
+        if ("PLAYER".equalsIgnoreCase(parts[0])) {
+            try {
+                return StateAggregate.player(java.util.UUID.fromString(parts[1]));
+            } catch (IllegalArgumentException ex) {
+                return null;
+            }
+        }
+        return null;
     }
 }

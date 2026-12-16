@@ -7,6 +7,8 @@ import net.sacredlabyrinth.phaed.simpleclans.Helper;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.chat.ChatHandler;
 import net.sacredlabyrinth.phaed.simpleclans.chat.SCMessage;
+import net.sacredlabyrinth.phaed.simpleclans.chat.handlers.SpigotChatHandler;
+import net.sacredlabyrinth.phaed.simpleclans.runtime.ClanRuntime;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -32,6 +34,14 @@ public final class ChatManager {
     public ChatManager(SimpleClans plugin) {
         this.plugin = plugin;
         registerHandlers();
+    }
+
+    /**
+     * Handlers registered for this runtime. Exposed for tests and diagnostics.
+     */
+    @NotNull
+    public Set<ChatHandler> getRegisteredHandlers() {
+        return Collections.unmodifiableSet(handlers);
     }
 
     public void processChat(@NotNull SCMessage message) {
@@ -124,6 +134,12 @@ public final class ChatManager {
     }
 
     private void registerHandlers() {
+        if (plugin.getRuntime() == ClanRuntime.EVENTS) {
+            handlers.add(new SpigotChatHandler());
+            plugin.getLogger().log(Level.INFO, "Registering 1 chat handler (events: SpigotChatHandler only)...");
+            return;
+        }
+
         Set<Class<? extends ChatHandler>> chatHandlers =
                 Helper.getSubTypesOf("net.sacredlabyrinth.phaed.simpleclans.chat.handlers", ChatHandler.class);
         plugin.getLogger().log(Level.INFO, "Registering {0} chat handlers...", chatHandlers.size());

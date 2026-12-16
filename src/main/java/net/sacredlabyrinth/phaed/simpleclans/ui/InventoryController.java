@@ -39,7 +39,10 @@ public class InventoryController implements Listener {
 			return;
 		}
 
-		frames.remove(entity.getUniqueId());
+		SCFrame frame = frames.remove(entity.getUniqueId());
+		if (frame instanceof CloseAwareFrame) {
+			((CloseAwareFrame) frame).onClose();
+		}
 	}
 
 	@EventHandler(ignoreCancelled = true)

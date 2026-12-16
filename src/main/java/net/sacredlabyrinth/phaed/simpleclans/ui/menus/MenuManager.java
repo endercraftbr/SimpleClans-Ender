@@ -5,6 +5,7 @@ import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriodType;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryDrawer;
 import net.sacredlabyrinth.phaed.simpleclans.ui.SCFrame;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
+import net.sacredlabyrinth.phaed.simpleclans.utils.CurrencyFormat;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -21,6 +22,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Level;
+
+import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.ECONOMY_CREATION_PRICE;
+import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.ECONOMY_PURCHASE_CLAN_CREATE;
 
 public final class MenuManager {
 
@@ -95,14 +99,30 @@ public final class MenuManager {
     }
 
     public void openMain(@NotNull Player viewer) {
-        openMenu("main", null, viewer, createViewerContext(viewer));
+        MenuContext context = createViewerContext(viewer);
+        openMenu(getMainMenuId(context), null, viewer, context);
+    }
+
+    @NotNull
+    static String getMainMenuId(@NotNull MenuContext context) {
+        return context.getClan() == null ? "no-clan" : "main";
     }
 
     @NotNull
     public MenuContext createViewerContext(@NotNull Player viewer) {
         MenuContext context = new MenuContext(viewer);
-        context.setClan(plugin.getClanManager().getCreateClanPlayer(viewer.getUniqueId()).getClan());
-        MenuLeaguePlaceholderSupplier.populate(context, plugin.getLeagueManager(), context.getClan(), getCommon("none"));
+        if (plugin.getClanManager() != null) {
+            context.setClan(plugin.getClanManager().getCreateClanPlayer(viewer.getUniqueId()).getClan());
+        }
+        if (context.getClan() == null) {
+            double price = plugin.getSettingsManager().is(ECONOMY_PURCHASE_CLAN_CREATE)
+                    ? plugin.getSettingsManager().getDouble(ECONOMY_CREATION_PRICE) : 0;
+            context.putPlaceholder("price", price == 0 ? getCommon("none") : CurrencyFormat.format(price));
+        }
+        if (plugin.getLeagueManager() != null) {
+            MenuLeaguePlaceholderSupplier.populate(context, plugin.getLeagueManager(), context.getClan(),
+                    getCommon("none"), plugin.getSyncSettingsManager().getGroupId());
+        }
         return context;
     }
 
@@ -191,7 +211,7 @@ public final class MenuManager {
 
     private void copyBundledMenusFromResources() {
         String[] knownMenus = {
-                "_common.yml", "main.yml", "staff.yml", "pending-invites.yml",
+                "_common.yml", "main.yml", "no-clan.yml", "staff.yml", "pending-invites.yml",
                 "confirmation.yml", "warning.yml", "clan-details.yml", "clan-profile.yml", "player-details.yml",
                 "clan-list.yml", "roster.yml", "profile-roster.yml", "invite.yml", "leaderboard.yml", "coords.yml",
                 "allies.yml", "profile-allies.yml", "add-ally.yml", "rivals.yml", "profile-rivals.yml", "add-rival.yml", "ranks.yml",

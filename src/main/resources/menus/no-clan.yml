@@ -1,0 +1,59 @@
+title: '&7Clã'
+size: 36
+items:
+  language_selector:
+    slot: 7
+    material: MAP
+    amount: 1
+    custom-model-data: 0
+    glow: false
+    hide-attributes: false
+    display-name: '&bIdioma'
+    lore:
+      - '&8ɪᴅɪᴏᴍᴀ'
+      - ''
+      - '&7Clique para selecionar seu idioma.'
+      - '&7Clique com o botão direito para ajudar a traduzir.'
+      - ''
+      - '&a&lCLIQUE &apara selecionar'
+    conditions:
+      - setting:language-selector
+    clicks:
+      LEFT:
+        actions:
+          - '[OPEN_FRAME] language-selector'
+      RIGHT:
+        actions:
+          - '[MESSAGE] &bClique neste link para ajudar a traduzir:\n&rhttps://crowdin.com/project/simpleclans'
+          - '[CLOSE_INVENTORY]'
+  create_clan:
+    slot: 12
+    material: BOOK
+    display-name: '&aCriar um Clã'
+    lore:
+      - '&8ᴄʀɪᴀʀ ᴄʟã'
+      - ''
+      - '&7Crie um novo clã e convide'
+      - '&7seus amigos para jogar juntos.'
+      - ''
+      - ' &a&l| &fPreço: &a{price}'
+      - ''
+      - '&a&lCLIQUE &apara criar'
+    permission: simpleclans.leader.create
+    click: LEFT
+    actions:
+      - '[SUBCOMMAND] create'
+  pending_invites:
+    slot: 14
+    material: PAPER
+    display-name: '&eConvites'
+    lore:
+      - '&8ᴄᴏɴᴠɪᴛᴇꜱ'
+      - ''
+      - '&7Veja os convites pendentes'
+      - '&7para entrar em um clã.'
+      - ''
+      - '&a&lCLIQUE &apara visualizar'
+    click: LEFT
+    actions:
+      - '[OPEN_FRAME] pending-invites'

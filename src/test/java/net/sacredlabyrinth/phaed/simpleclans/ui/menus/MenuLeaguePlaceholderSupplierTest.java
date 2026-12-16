@@ -4,6 +4,7 @@ import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriod;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriodStatus;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriodType;
+import net.sacredlabyrinth.phaed.simpleclans.league.api.LeagueClanRef;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueStanding;
 import net.sacredlabyrinth.phaed.simpleclans.managers.LeagueManager;
 import org.bukkit.entity.Player;
@@ -28,10 +29,11 @@ class MenuLeaguePlaceholderSupplierTest {
         LeagueManager leagueManager = mock(LeagueManager.class);
         Clan clan = mock(Clan.class);
         when(clan.getTag()).thenReturn("mine");
+        when(clan.getDatabaseId()).thenReturn(2L);
         LeaguePeriod period = monthlyPeriod();
         List<LeagueStanding> standings = Arrays.asList(
-                standing(1, "alpha", "Alpha Clan", 120),
-                standing(2, "mine", "Mine Clan", 80)
+                standing(1, 1L, "alpha", "Alpha Clan", 120),
+                standing(2, 2L, "mine", "Mine Clan", 80)
         );
         when(leagueManager.findOpenPeriod(LeaguePeriodType.MONTHLY)).thenReturn(period);
         when(leagueManager.findOpenPeriod(LeaguePeriodType.SEASON)).thenReturn(null);
@@ -56,11 +58,12 @@ class MenuLeaguePlaceholderSupplierTest {
         LeagueManager leagueManager = mock(LeagueManager.class);
         Clan clan = mock(Clan.class);
         when(clan.getTag()).thenReturn("mine");
+        when(clan.getDatabaseId()).thenReturn(2L);
         LeaguePeriod period = monthlyPeriod();
         when(leagueManager.findOpenPeriod(LeaguePeriodType.MONTHLY)).thenReturn(period);
         when(leagueManager.findOpenPeriod(LeaguePeriodType.SEASON)).thenReturn(null);
         when(leagueManager.getStandings(period)).thenReturn(Collections.singletonList(
-                standing(1, "alpha", "Alpha Clan", 120)
+                standing(1, 1L, "alpha", "Alpha Clan", 120)
         ));
 
         Map<String, String> placeholders = populate(clan, leagueManager);
@@ -104,7 +107,7 @@ class MenuLeaguePlaceholderSupplierTest {
 
     private static Map<String, String> populate(Clan clan, LeagueManager leagueManager) {
         MenuContext context = new MenuContext(mock(Player.class));
-        MenuLeaguePlaceholderSupplier.populate(context, leagueManager, clan, NONE);
+        MenuLeaguePlaceholderSupplier.populate(context, leagueManager, clan, NONE, "survival");
         return context.placeholders();
     }
 
@@ -112,12 +115,13 @@ class MenuLeaguePlaceholderSupplierTest {
         return new LeaguePeriod(1L, LeaguePeriodType.MONTHLY, "monthly-2026-07", "Liga Mensal 07/2026",
                 LocalDateTime.of(2026, 7, 1, 0, 0),
                 LocalDateTime.of(2026, 8, 1, 0, 0),
-                LeaguePeriodStatus.ACTIVE, null, null, false,
+                LeaguePeriodStatus.ACTIVE, null, null,
                 LocalDateTime.of(2026, 7, 1, 0, 0), "system");
     }
 
-    private static LeagueStanding standing(int position, String tag, String name, int points) {
-        return new LeagueStanding(position, 1L, tag, name, points,
+    private static LeagueStanding standing(int position, long clanId, String tag, String name, int points) {
+        LeagueClanRef clan = new LeagueClanRef("survival", clanId, tag, name);
+        return new LeagueStanding(position, 1L, clan, "Survival", points,
                 LocalDateTime.of(2026, 7, 1, 12, 0), 1);
     }
 }

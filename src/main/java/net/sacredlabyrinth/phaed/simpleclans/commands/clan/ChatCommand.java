@@ -4,8 +4,8 @@ import co.aikar.commands.BaseCommand;
 import co.aikar.commands.annotation.*;
 import net.sacredlabyrinth.phaed.simpleclans.ChatBlock;
 import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
+import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.managers.ChatManager;
-import net.sacredlabyrinth.phaed.simpleclans.managers.StorageManager;
 
 import static net.sacredlabyrinth.phaed.simpleclans.ClanPlayer.Channel.CLAN;
 import static net.sacredlabyrinth.phaed.simpleclans.ClanPlayer.Channel.NONE;
@@ -21,7 +21,7 @@ public class ChatCommand extends BaseCommand {
     @Dependency
     private ChatManager chatManager;
     @Dependency
-    private StorageManager storageManager;
+    private SimpleClans plugin;
 
     @Default
     @HelpSearchTags("chat")
@@ -37,7 +37,7 @@ public class ChatCommand extends BaseCommand {
         }
 
         clanPlayer.setChannel(CLAN);
-        storageManager.updateClanPlayer(clanPlayer);
+        plugin.persistClanPlayerStateIfSupported(clanPlayer);
         ChatBlock.sendMessage(clanPlayer, lang("joined.clan.chat"));
     }
 
@@ -45,7 +45,7 @@ public class ChatCommand extends BaseCommand {
     public void leave(ClanPlayer clanPlayer) {
         if (clanPlayer.getChannel() == CLAN) {
             clanPlayer.setChannel(NONE);
-            storageManager.updateClanPlayer(clanPlayer);
+            plugin.persistClanPlayerStateIfSupported(clanPlayer);
             ChatBlock.sendMessage(clanPlayer, lang("left.clan.chat", clanPlayer));
         } else {
             ChatBlock.sendMessage(clanPlayer, lang("chat.didnt.join", clanPlayer));

@@ -47,6 +47,16 @@ public final class MenuConditionEvaluator {
 
     public boolean matches(@NotNull Player viewer, @NotNull String condition) {
         String normalized = condition.trim().toLowerCase();
+        if (clanManager == null) {
+            if (normalized.startsWith("permission:")) {
+                return permissionsManager != null
+                        && permissionsManager.has(viewer, normalized.substring("permission:".length()));
+            }
+            if (normalized.startsWith("!")) {
+                return !matches(viewer, normalized.substring(1));
+            }
+            return true;
+        }
         ClanPlayer cp = clanManager.getCreateClanPlayer(viewer.getUniqueId());
         Clan clan = cp.getClan();
 
@@ -72,6 +82,9 @@ public final class MenuConditionEvaluator {
     }
 
     private boolean matchesSetting(@NotNull String setting) {
+        if (settingsManager == null) {
+            return false;
+        }
         if ("language-selector".equalsIgnoreCase(setting)) {
             return settingsManager.is(LANGUAGE_SELECTOR);
         }

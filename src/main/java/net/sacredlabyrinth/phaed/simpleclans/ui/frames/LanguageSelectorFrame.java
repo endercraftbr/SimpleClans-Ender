@@ -3,6 +3,7 @@ package net.sacredlabyrinth.phaed.simpleclans.ui.frames;
 import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.language.LanguageResource;
+import net.sacredlabyrinth.phaed.simpleclans.managers.ClanStateMutationBridge;
 import net.sacredlabyrinth.phaed.simpleclans.ui.InventoryDrawer;
 import net.sacredlabyrinth.phaed.simpleclans.ui.SCComponent;
 import net.sacredlabyrinth.phaed.simpleclans.ui.menus.HybridMenuFrame;
@@ -50,7 +51,7 @@ public class LanguageSelectorFrame extends HybridMenuFrame {
             }
             component.setListener(ClickType.LEFT, () -> {
                 clanPlayer.setLocale(locale);
-                plugin.getStorageManager().updateClanPlayer(clanPlayer);
+                ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdatePlayer(plugin, clanPlayer));
                 InventoryDrawer.open(this);
             });
             if (!locale.equals(Locale.ENGLISH)) {

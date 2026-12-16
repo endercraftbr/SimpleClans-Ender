@@ -4,9 +4,10 @@ import co.aikar.commands.BaseCommand;
 import co.aikar.commands.annotation.*;
 import net.sacredlabyrinth.phaed.simpleclans.ChatBlock;
 import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
+import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.managers.ChatManager;
+import net.sacredlabyrinth.phaed.simpleclans.managers.ClanStateMutationBridge;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
-import net.sacredlabyrinth.phaed.simpleclans.managers.StorageManager;
 
 import static net.sacredlabyrinth.phaed.simpleclans.ClanPlayer.Channel.ALLY;
 import static net.sacredlabyrinth.phaed.simpleclans.ClanPlayer.Channel.NONE;
@@ -24,7 +25,7 @@ public class AllyChatCommand extends BaseCommand {
     @Dependency
     private SettingsManager settingsManager;
     @Dependency
-    private StorageManager storageManager;
+    private SimpleClans plugin;
 
     @Default
     @HelpSearchTags("chat")
@@ -40,7 +41,7 @@ public class AllyChatCommand extends BaseCommand {
         }
 
         clanPlayer.setChannel(ALLY);
-        storageManager.updateClanPlayer(clanPlayer);
+        ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdatePlayer(plugin, clanPlayer));
         ChatBlock.sendMessage(clanPlayer, lang("joined.ally.chat"));
     }
 
@@ -48,7 +49,7 @@ public class AllyChatCommand extends BaseCommand {
     public void leave(ClanPlayer clanPlayer) {
         if (clanPlayer.getChannel() == ALLY) {
             clanPlayer.setChannel(NONE);
-            storageManager.updateClanPlayer(clanPlayer);
+            ClanStateMutationBridge.runBlocking(plugin, ClanStateMutationBridge.applyUpdatePlayer(plugin, clanPlayer));
             ChatBlock.sendMessage(clanPlayer, lang("left.ally.chat", clanPlayer));
         } else {
             ChatBlock.sendMessage(clanPlayer, lang("chat.didnt.join", clanPlayer));

@@ -13,13 +13,12 @@ public final class LeaguePeriod {
     private final LeaguePeriodStatus status;
     private final LocalDateTime closedAt;
     private final String closedBy;
-    private final boolean rewardsExecuted;
     private final LocalDateTime createdAt;
     private final String createdBy;
 
     public LeaguePeriod(long id, LeaguePeriodType type, String slug, String displayName,
                         LocalDateTime startsAt, LocalDateTime endsAt, LeaguePeriodStatus status,
-                        LocalDateTime closedAt, String closedBy, boolean rewardsExecuted,
+                        LocalDateTime closedAt, String closedBy,
                         LocalDateTime createdAt, String createdBy) {
         this.id = id;
         this.type = type;
@@ -30,7 +29,6 @@ public final class LeaguePeriod {
         this.status = status;
         this.closedAt = closedAt;
         this.closedBy = closedBy;
-        this.rewardsExecuted = rewardsExecuted;
         this.createdAt = createdAt;
         this.createdBy = createdBy;
     }
@@ -69,10 +67,6 @@ public final class LeaguePeriod {
 
     public String getClosedBy() {
         return closedBy;
-    }
-
-    public boolean isRewardsExecuted() {
-        return rewardsExecuted;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -30,7 +30,7 @@ public final class RedisSyncCodec {
         }
         try {
             RedisSyncMessage message = gson.fromJson(payload, RedisSyncMessage.class);
-            if (message == null || !message.isSupportedVersion()) {
+            if (message == null || !message.isSupportedVersion() || message.getType() == null) {
                 return null;
             }
             return message;

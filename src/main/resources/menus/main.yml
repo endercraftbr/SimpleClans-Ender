@@ -1,5 +1,5 @@
 title: Clã
-size: 36
+size: 54
 reward-lore:
   empty: '&cNenhuma premiação disponível'
   header: '&a&lPREMIAÇÕES'
@@ -66,23 +66,6 @@ items:
     click: LEFT
     actions:
       - '[OPEN_FRAME] roster'
-  create_clan:
-    slot: 12
-    material: BOOK
-    display-name: '&aCriar um Clã'
-    lore:
-      - '&8ᴄʀɪᴀʀ ᴄʟã'
-      - ''
-      - '&7Crie um novo clã e convide'
-      - '&7seus amigos para jogar juntos.'
-      - ''
-      - '&a&lCLIQUE &apara criar'
-    conditions:
-      - no_clan
-    permission: simpleclans.leader.create
-    click: LEFT
-    actions:
-      - '[SUBCOMMAND] create'
   monthly:
     slot: 12
     material: DIAMOND_SWORD
@@ -122,22 +105,6 @@ items:
     click: LEFT
     actions:
       - '[OPEN_FRAME] leaderboard'
-  pending_invites:
-    slot: 14
-    material: PAPER
-    display-name: '&eConvites'
-    lore:
-      - '&8ᴄᴏɴᴠɪᴛᴇꜱ'
-      - ''
-      - '&7Veja os convites pendentes'
-      - '&7para entrar em um clã.'
-      - ''
-      - '&a&lCLIQUE &apara visualizar'
-    conditions:
-      - no_clan
-    click: LEFT
-    actions:
-      - '[OPEN_FRAME] pending-invites'
   season:
     slot: 14
     material: NETHERITE_SWORD

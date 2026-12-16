@@ -25,14 +25,20 @@ class RedisSyncCodecTest {
 
     @Test
     void ignoresUnsupportedVersion() {
-        String payload = "{\"version\":\"v2\",\"type\":\"CLAN_CHANGED\",\"sourceServerId\":\"survival-1\"}";
+        String payload = "{\"version\":\"v2\",\"type\":\"LEAGUE_PERIOD_CHANGED\",\"sourceServerId\":\"survival-1\"}";
 
         assertNull(codec.decode(payload));
     }
 
     @Test
+    void ignoresUnknownOrMissingMessageType() {
+        assertNull(codec.decode("{\"version\":\"v1\",\"sourceServerId\":\"survival-1\"}"));
+        assertNull(codec.decode("{\"version\":\"v1\",\"type\":\"UPDATE_CLAN\",\"sourceServerId\":\"survival-1\"}"));
+    }
+
+    @Test
     void detectsSelfEvent() {
-        RedisSyncMessage message = new RedisSyncMessage(RedisSyncMessageType.CLAN_CHANGED, "survival-1");
+        RedisSyncMessage message = new RedisSyncMessage(RedisSyncMessageType.LEAGUE_PERIOD_CHANGED, "survival-1");
 
         assertTrue(message.isSelfEvent("survival-1"));
         assertFalse(message.isSelfEvent("survival-2"));

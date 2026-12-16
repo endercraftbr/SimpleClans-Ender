@@ -47,11 +47,11 @@ public class FriendlyFire extends SCListener {
         process(event, attacker, vcp, victimClan, attackerClan);
     }
 
-    private void process(EntityDamageEvent event,
-                         Player attacker,
-                         @Nullable ClanPlayer vcp,
-                         @Nullable Clan victimClan,
-                         @Nullable Clan attackerClan) {
+    void process(EntityDamageEvent event,
+                 Player attacker,
+                 @Nullable ClanPlayer vcp,
+                 @Nullable Clan victimClan,
+                 @Nullable Clan attackerClan) {
         if (vcp == null || victimClan == null || attackerClan == null) {
             if (plugin.getSettingsManager().is(SAFE_CIVILIANS)) {
                 ChatBlock.sendMessageKey(attacker, "cannot.attack.civilians");

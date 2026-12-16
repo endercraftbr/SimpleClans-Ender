@@ -4,14 +4,12 @@ import co.aikar.commands.BaseCommand;
 import co.aikar.commands.annotation.CommandAlias;
 import co.aikar.commands.annotation.CommandCompletion;
 import co.aikar.commands.annotation.CommandPermission;
-import co.aikar.commands.annotation.Conditions;
 import co.aikar.commands.annotation.Dependency;
 import co.aikar.commands.annotation.Description;
 import co.aikar.commands.annotation.Name;
 import co.aikar.commands.annotation.Optional;
 import co.aikar.commands.annotation.Subcommand;
 import net.sacredlabyrinth.phaed.simpleclans.ChatBlock;
-import net.sacredlabyrinth.phaed.simpleclans.commands.ClanInput;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueException;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriod;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriodType;
@@ -27,7 +25,6 @@ import java.util.List;
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
 
 @CommandAlias("%clan")
-@Conditions("%basic_conditions")
 public class LeagueCommands extends BaseCommand {
 
     @Dependency
@@ -61,21 +58,23 @@ public class LeagueCommands extends BaseCommand {
 
     @Subcommand("%liga %historico")
     @CommandPermission("simpleclans.anyone.league")
-    @CommandCompletion("@clans @leagueperiods")
+    @CommandCompletion("@leaguegroups @leagueperiods")
     @Description("{@@command.description.league.history}")
-    public void history(CommandSender sender, @Name("clan") ClanInput clanInput,
+    public void history(CommandSender sender, @Name("group") String groupId,
+                        @Name("clanId") long clanId,
                         @Optional @Name("period") String periodSlug) {
         try {
             LeaguePeriod period = periodSlug == null || periodSlug.trim().isEmpty()
                     ? leagueManager.resolvePeriod(LeaguePeriodType.MONTHLY, null)
                     : leagueManager.resolvePeriod(periodSlug);
-            List<LeaguePointEntry> entries = leagueManager.getPublicHistory(period, clanInput.getClan().getTag());
+            List<LeaguePointEntry> entries = leagueManager.getPublicHistory(period, groupId, clanId);
             ChatBlock.sendMessage(sender, ChatColor.GOLD + lang("league.history.header", sender,
-                    clanInput.getClan().getTag(), period.getDisplayName()));
+                    String.valueOf(clanId), period.getDisplayName()));
             if (entries.isEmpty()) {
                 ChatBlock.sendMessage(sender, lang("league.no.entries", sender));
                 return;
             }
+            String clanTag = entries.get(0).getClanTag();
             List<LeaguePointBalance.Snapshot> balances = LeaguePointBalance.computeRunningBalances(entries);
             for (int i = 0; i < entries.size(); i++) {
                 LeaguePointEntry entry = entries.get(i);
@@ -86,6 +85,7 @@ public class LeagueCommands extends BaseCommand {
                         deltaSigned, balance.getBalanceBefore(), balance.getBalanceAfter(),
                         entry.getReason(), entry.getCreatedBy()));
             }
+            ChatBlock.sendMessage(sender, lang("league.history.identity", sender, groupId, clanTag));
         } catch (LeagueException ex) {
             ChatBlock.sendMessageKey(sender, ex.getMessageKey());
         }
@@ -105,7 +105,8 @@ public class LeagueCommands extends BaseCommand {
             for (int i = 0; i < limit; i++) {
                 LeagueStanding standing = standings.get(i);
                 ChatBlock.sendMessage(sender, lang("league.ranking.line", sender,
-                        standing.getPosition(), standing.getClanTag(), standing.getPoints()));
+                        standing.getPosition(), standing.getGroupDisplayNameSnapshot(),
+                        standing.getClanTag(), standing.getPoints()));
             }
         } catch (LeagueException ex) {
             ChatBlock.sendMessageKey(sender, ex.getMessageKey());

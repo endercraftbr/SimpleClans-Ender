@@ -2,8 +2,8 @@ package net.sacredlabyrinth.phaed.simpleclans.managers;
 
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
+import net.sacredlabyrinth.phaed.simpleclans.league.ConfiguredLeagueGroupRegistry;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueException;
-import net.sacredlabyrinth.phaed.simpleclans.league.LeagueOperation;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriod;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriodCalculator;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriodStatus;
@@ -11,13 +11,15 @@ import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePeriodType;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePointEntry;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueRankingCalculator;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueReward;
-import net.sacredlabyrinth.phaed.simpleclans.league.LeagueRewardLogWriter;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueRewardParser;
-import net.sacredlabyrinth.phaed.simpleclans.league.LeagueRewardRun;
-import net.sacredlabyrinth.phaed.simpleclans.league.LeagueRewardRunner;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueScope;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueStanding;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeagueStorage;
+import net.sacredlabyrinth.phaed.simpleclans.league.api.LeagueClanRef;
+import net.sacredlabyrinth.phaed.simpleclans.league.api.LeagueGroupRegistry;
+import net.sacredlabyrinth.phaed.simpleclans.league.api.LeaguePointsRequest;
+import net.sacredlabyrinth.phaed.simpleclans.league.api.LeaguePointsResult;
+import net.sacredlabyrinth.phaed.simpleclans.league.api.LeaguePointsStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Clock;
@@ -25,42 +27,44 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.DateTimeException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
-import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.LEAGUE_ENABLED;
-import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.LEAGUE_AUTO_REWARDS;
-import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.LEAGUE_MONTHLY_DISPLAY_NAME_FORMAT;
-import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.LEAGUE_TIME_ZONE;
 
 public final class LeagueManager {
 
     private final SimpleClans plugin;
     private final LeagueStorage storage;
     private final LeagueRankingCalculator rankingCalculator;
+    private final LeagueGroupRegistry groupRegistry;
     private ZoneId timeZone;
     private boolean enabled;
     private LeaguePeriodCalculator periodCalculator;
 
     public LeagueManager(SimpleClans plugin, LeagueStorage storage,
                          LeaguePeriodCalculator periodCalculator,
-                         LeagueRankingCalculator rankingCalculator) {
+                         LeagueRankingCalculator rankingCalculator,
+                         LeagueGroupRegistry groupRegistry) {
         this.plugin = plugin;
         this.storage = storage;
         this.periodCalculator = periodCalculator;
         this.rankingCalculator = rankingCalculator;
+        this.groupRegistry = groupRegistry;
         reload();
     }
 
     public LeagueManager(SimpleClans plugin) {
         this(plugin, new LeagueStorage(plugin.getStorageManager()),
                 new LeaguePeriodCalculator(resolveZone(plugin), Clock.system(resolveZone(plugin))),
-                new LeagueRankingCalculator());
+                new LeagueRankingCalculator(),
+                new ConfiguredLeagueGroupRegistry(plugin.getLeagueSettingsManager()));
     }
 
     public void reload() {
-        this.enabled = plugin.getSettingsManager().is(LEAGUE_ENABLED);
+        this.enabled = plugin.getLeagueSettingsManager().isEnabled();
         this.timeZone = resolveZone(plugin);
         this.periodCalculator = new LeaguePeriodCalculator(timeZone, Clock.system(timeZone));
     }
@@ -74,7 +78,7 @@ public final class LeagueManager {
             return null;
         }
         LeaguePeriod calculated = periodCalculator.currentMonthlyPeriod(
-                plugin.getSettingsManager().getString(LEAGUE_MONTHLY_DISPLAY_NAME_FORMAT), "system");
+                plugin.getLeagueSettingsManager().getMonthlyDisplayNameFormat(), "system");
         LeaguePeriod existing = storage.findPeriodBySlug(calculated.getSlug());
         if (existing != null) {
             return existing;
@@ -123,15 +127,6 @@ public final class LeagueManager {
         }
         LocalDateTime now = now();
         for (LeaguePeriod period : storage.findExpiredOpenPeriods(now)) {
-            if (plugin.getSettingsManager().is(LEAGUE_AUTO_REWARDS)
-                    && plugin.getSyncSettingsManager().isRewardMaster()
-                    && !period.isRewardsExecuted()) {
-                try {
-                    runRewards(period);
-                } catch (LeagueException ex) {
-                    plugin.getLogger().warning("Unable to run league rewards for " + period.getSlug() + ": " + ex.getMessageKey());
-                }
-            }
             storage.updatePeriodStatus(period.getId(), LeaguePeriodStatus.CLOSED, now, "system");
             publishPeriod(period);
         }
@@ -204,50 +199,36 @@ public final class LeagueManager {
 
     public List<LeaguePointEntry> addPoints(Clan clan, int points, LeagueScope scope,
                                             String reason, String createdBy) throws LeagueException {
-        return writePoints(clan, points, scope, reason, createdBy, LeagueOperation.ADD);
+        return writePoints(clan, points, scope, reason, createdBy);
     }
 
     public List<LeaguePointEntry> removePoints(Clan clan, int points, LeagueScope scope,
                                                String reason, String createdBy) throws LeagueException {
-        return writePoints(clan, -points, scope, reason, createdBy, LeagueOperation.REMOVE);
+        return writePoints(clan, -points, scope, reason, createdBy);
     }
 
     public List<LeagueStanding> getStandings(LeaguePeriod period) {
         return rankingCalculator.rank(storage.findPointEntries(period.getId()));
     }
 
-    public List<LeaguePointEntry> getPublicHistory(LeaguePeriod period, String clanTag) {
-        return storage.findPointEntries(period.getId(), clanTag);
+    public List<LeaguePointEntry> getPublicHistory(LeaguePeriod period, String groupId, long clanId) {
+        return storage.findPointEntries(period.getId(), groupId, clanId);
     }
 
-    public List<LeaguePointEntry> getAuditEntries(String clanTag, String periodSlug) {
-        return storage.findAuditEntries(clanTag, periodSlug);
+    public List<LeaguePointEntry> getAuditEntries(String groupId, long clanId, String periodSlug) {
+        return storage.findAuditEntries(groupId, clanId, periodSlug);
     }
 
     public List<LeagueReward> getRewards(LeaguePeriodType type) {
         LeagueRewardParser parser = new LeagueRewardParser(plugin.getLogger());
         if (type == LeaguePeriodType.MONTHLY) {
-            return parser.parseMonthlyRewards(plugin.getSettingsManager().getConfig());
+            return parser.parseMonthlyRewards(plugin.getLeagueSettingsManager().getConfig());
         }
-        return parser.parseSeasonRewards(plugin.getSettingsManager().getConfig());
-    }
-
-    public List<LeagueRewardRun> getRewardRuns(LeaguePeriod period) {
-        return storage.findRewardRuns(period.getId());
-    }
-
-    public List<LeagueRewardRun> runRewards(LeaguePeriod period) throws LeagueException {
-        ensureEnabled();
-        LeagueRewardRunner runner = new LeagueRewardRunner(plugin, storage, new LeagueRewardLogWriter(plugin));
-        List<LeagueRewardRun> runs = runner.run(period, getStandings(period), getRewards(period.getType()));
-        storage.markRewardsExecuted(period.getId());
-        publishPeriod(period);
-        return runs;
+        return parser.parseSeasonRewards(plugin.getLeagueSettingsManager().getConfig());
     }
 
     private List<LeaguePointEntry> writePoints(Clan clan, int delta, LeagueScope scope,
-                                               String reason, String createdBy,
-                                               LeagueOperation operation) throws LeagueException {
+                                               String reason, String createdBy) throws LeagueException {
         ensureEnabled();
         if (Math.abs(delta) <= 0) {
             throw new LeagueException("league.points.invalid");
@@ -255,21 +236,40 @@ public final class LeagueManager {
         if (reason == null || reason.trim().isEmpty()) {
             throw new LeagueException("league.reason.required");
         }
+        String groupId = plugin.getSyncSettingsManager().getGroupId();
+        if (groupId.isEmpty()) {
+            throw new LeagueException("league.group.rejected");
+        }
+        long clanId = clan.getDatabaseId();
+        if (clanId <= 0) {
+            throw new LeagueException("league.clan.identity.missing");
+        }
+
+        LeagueClanRef clanRef = new LeagueClanRef(groupId, clanId, clan.getTag(), clan.getName());
+        String canonicalGroupName = groupRegistry.findDisplayName(groupId).orElse(groupId);
+        LeaguePointsRequest request = new LeaguePointsRequest(clanRef, delta, scope, reason, createdBy,
+                "command:" + plugin.getSyncSettingsManager().getServerId() + ":" + UUID.randomUUID());
 
         List<LeaguePeriod> periods = resolvePeriods(scope);
-        List<LeaguePointEntry> entries = new ArrayList<>();
-        for (LeaguePeriod period : periods) {
-            int balanceBefore = storage.sumPointsDelta(period.getId(), clan.getTag());
-            int balanceAfter = balanceBefore + delta;
-            LeaguePointEntry inserted = storage.insertPointEntry(new LeaguePointEntry(0L, period.getId(),
-                    clan.getTag(), clan.getName(), delta, reason, operation, now(), createdBy, getServerName()));
-            entries.add(inserted);
-            notifyClanPointChange(clan, period, delta, balanceAfter, reason);
-            if (plugin.getProxyManager() != null) {
-                plugin.getProxyManager().sendLeaguePointsUpdate(period.getSlug(), clan.getTag());
+        LeaguePointsResult result = storage.applyPointsTransaction(request, periods, canonicalGroupName, getServerName());
+        if (result.getStatus() == LeaguePointsStatus.REJECTED) {
+            throw new LeagueException(result.getMessageKey() == null ? "league.points.rejected" : result.getMessageKey());
+        }
+        if (result.getStatus() == LeaguePointsStatus.CONFLICT) {
+            throw new LeagueException("league.points.conflict");
+        }
+        if (result.getStatus() == LeaguePointsStatus.TRANSIENT_FAILURE) {
+            throw new LeagueException("league.points.transient");
+        }
+
+        if (result.getStatus() == LeaguePointsStatus.APPLIED) {
+            for (LeaguePeriod period : periods) {
+                int balanceAfter = storage.sumPointsDelta(period.getId(), groupId, clanId);
+                notifyClanPointChange(clan, period, delta, balanceAfter, reason);
+                publishPointsUpdate(period.getSlug(), groupId, clanId);
             }
         }
-        return entries;
+        return result.getEntries();
     }
 
     private void notifyClanPointChange(Clan clan, LeaguePeriod period, int delta,
@@ -316,6 +316,12 @@ public final class LeagueManager {
         }
     }
 
+    private void publishPointsUpdate(String periodSlug, String groupId, long clanId) {
+        if (plugin.getProxyManager() != null) {
+            plugin.getProxyManager().sendLeaguePointsUpdate(periodSlug, groupId, clanId);
+        }
+    }
+
     private String getServerName() {
         return plugin.getSyncSettingsManager().getServerId();
     }
@@ -328,9 +334,9 @@ public final class LeagueManager {
         return slug != null && slug.toLowerCase(Locale.ROOT).matches("[a-z0-9][a-z0-9-]{1,63}");
     }
 
-    private static ZoneId resolveZone(SimpleClans plugin) {
+    public static ZoneId resolveZone(SimpleClans plugin) {
         try {
-            return ZoneId.of(plugin.getSettingsManager().getString(LEAGUE_TIME_ZONE));
+            return ZoneId.of(plugin.getLeagueSettingsManager().getTimeZone());
         } catch (DateTimeException ex) {
             return ZoneId.of("America/Sao_Paulo");
         }
