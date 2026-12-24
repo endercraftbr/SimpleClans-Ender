@@ -259,6 +259,7 @@ public final class StorageManager {
 
         List<Clan> clans = retrieveClans();
         purgeClans(clans);
+        unlinkOrphanedPlayers();
 
         for (Clan clan : clans) {
             plugin.getClanManager().importClan(clan);
@@ -361,11 +362,78 @@ public final class StorageManager {
         for (Clan clan : purge) {
         	plugin.getLogger().info(lang("purging.clan", clan.getName()));
             plugin.getClanManager().clearClanRelations(clan.getTag());
-            for (ClanPlayer member : clan.getMembers()) {
-                clan.removePlayerFromClan(member.getUniqueId(), false);
-            }
             deleteClan(clan);
+            // Players are not loaded yet, so clan.getMembers() is empty: unlink them in the database.
+            unlinkPlayers("`tag` = ?", clan.getTag());
             clans.remove(clan);
+        }
+    }
+
+    /**
+     * Unlinks the players still pointing to the given tag when no clan uses it. Call it before a
+     * new clan takes a tag, so it does not inherit the members and leaders of an older one.
+     */
+    public void unlinkPlayersFromMissingClan(@NotNull String tag) {
+        unlinkPlayers("`tag` = ? AND NOT EXISTS (SELECT 1 FROM `" + getPrefixedTable("clans") + "` WHERE `tag` = ?)",
+                tag, tag);
+    }
+
+    /**
+     * Repairs player records left behind by clans that were deleted without them
+     */
+    private void unlinkOrphanedPlayers() {
+        String players = "`" + getPrefixedTable("players") + "`";
+        String clans = "`" + getPrefixedTable("clans") + "`";
+        String sameTag = "SELECT 1 FROM " + clans + " c WHERE c.`tag` = " + players + ".`tag`";
+
+        // An empty clan table is more likely a broken restore than every clan being gone, so keep the tags.
+        // A member last seen before the clan was founded belonged to an older clan with the same tag.
+        unlinkPlayers("`tag` <> '' AND EXISTS (SELECT 1 FROM " + clans + ") AND (NOT EXISTS (" + sameTag + ")" +
+                " OR EXISTS (" + sameTag + " AND " + players + ".`last_seen` > 0 AND " + players + ".`last_seen` < c.`founded`))");
+        unlinkPlayers("`tag` = '' AND `leader` = 1");
+    }
+
+    /**
+     * Removes tag, leadership and trust from the matching player records, logging the previous
+     * values so they can be restored. Runs synchronously, as callers read or write these rows next.
+     */
+    private void unlinkPlayers(String condition, String... parameters) {
+        String players = "`" + getPrefixedTable("players") + "`";
+
+        try (PreparedStatement select = core.getConnection().prepareStatement(
+                "SELECT `uuid`, `name`, `tag`, `leader`, `trusted` FROM " + players + " WHERE " + condition);
+             PreparedStatement update = core.getConnection().prepareStatement(
+                     "UPDATE " + players + " SET `tag` = '', `leader` = 0, `trusted` = 0 WHERE " + condition)) {
+            for (int i = 0; i < parameters.length; i++) {
+                select.setString(i + 1, parameters[i]);
+                update.setString(i + 1, parameters[i]);
+            }
+
+            boolean found = false;
+            try (ResultSet res = select.executeQuery()) {
+                while (res.next()) {
+                    found = true;
+                    plugin.getLogger().info(String.format("Unlinking orphaned clan record: uuid=%s name=%s tag=%s leader=%d trusted=%d",
+                            res.getString("uuid"), res.getString("name"), res.getString("tag"),
+                            res.getInt("leader"), res.getInt("trusted")));
+                }
+            }
+            if (found) {
+                update.executeUpdate();
+            }
+        } catch (SQLException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Error unlinking orphaned clan records", ex);
+        }
+    }
+
+    /**
+     * A player without a clan cannot lead it, be trusted by it or hold one of its ranks
+     */
+    private void dropClanRoleIfClanless(ClanPlayer cp) {
+        if (cp.getClan() == null) {
+            cp.setLeader(false);
+            cp.setTrusted(false);
+            cp.setRank(null);
         }
     }
 
@@ -614,6 +682,7 @@ public final class StorageManager {
                                 cp.setClan(clan);
                             }
                         }
+                        dropClanRoleIfClanless(cp);
 
                         out.add(cp);
                     } catch (Exception ex) {
@@ -704,13 +773,14 @@ public final class StorageManager {
                                 clanReSync.setLastUsed(clanDB.getLastUsed());
                                 clanReSync.setBalance(BankOperator.INTERNAL, ClanBalanceUpdateEvent.Cause.LOADING, BankLogger.Operation.SET, clanDB.getBalance());
                                 cp.setClan(clanReSync);
-                            } else {
+                            } else if (clanDB != null) {
                                 plugin.getClanManager().importClan(clanDB);
                                 clanDB.validateWarring();
                                 Clan newClan = plugin.getClanManager().getClan(clanDB.getTag());
                                 cp.setClan(newClan);
                             }
                         }
+                        dropClanRoleIfClanless(cp);
 
                         out = cp;
                     } catch (Exception ex) {

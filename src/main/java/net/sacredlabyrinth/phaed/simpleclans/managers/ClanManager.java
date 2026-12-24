@@ -172,6 +172,7 @@ public final class ClanManager {
                 || plugin.getPermissionsManager().has(player, "simpleclans.mod.verify");
 
         Clan clan = new Clan(colorTag, name, verified);
+        plugin.getStorageManager().unlinkPlayersFromMissingClan(clan.getTag());
         clan.addPlayerToClan(cp);
         cp.setLeader(true);
         clan.getRanks().addAll(plugin.getSettingsManager().getStarterRanks());
