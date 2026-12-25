@@ -5,6 +5,7 @@ import github.scarsz.discordsrv.api.Subscribe;
 import github.scarsz.discordsrv.api.events.DiscordReadyEvent;
 import github.scarsz.discordsrv.dependencies.jda.api.JDA;
 import me.clip.placeholderapi.PlaceholderAPI;
+import net.sacredlabyrinth.phaed.simpleclans.ChatBlock;
 import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.ClanPlayer;
 import net.sacredlabyrinth.phaed.simpleclans.Helper;
@@ -13,8 +14,11 @@ import net.sacredlabyrinth.phaed.simpleclans.chat.ChatHandler;
 import net.sacredlabyrinth.phaed.simpleclans.chat.SCMessage;
 import net.sacredlabyrinth.phaed.simpleclans.hooks.discord.DiscordHook;
 import net.sacredlabyrinth.phaed.simpleclans.utils.ChatUtils;
+import net.sacredlabyrinth.phaed.simpleclans.utils.NetworkMute;
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,6 +28,7 @@ import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 import static net.sacredlabyrinth.phaed.simpleclans.ClanPlayer.Channel;
+import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
 import static net.sacredlabyrinth.phaed.simpleclans.chat.SCMessage.Source;
 import static net.sacredlabyrinth.phaed.simpleclans.chat.SCMessage.Source.DISCORD;
 import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField;
@@ -98,6 +103,13 @@ public final class ChatManager {
     public void processChat(@NotNull Source source, @NotNull Channel channel,
                             @NotNull ClanPlayer clanPlayer, String message) {
         Objects.requireNonNull(clanPlayer.getClan(), "Clan cannot be null");
+        if (NetworkMute.isMuted(clanPlayer.getUniqueId())) {
+            Player player = Bukkit.getPlayer(clanPlayer.getUniqueId());
+            if (player != null) {
+                ChatBlock.sendMessage(player, ChatColor.RED + lang("you.are.muted", player));
+            }
+            return;
+        }
         processChat(new SCMessage(source, channel, clanPlayer, message));
     }
 

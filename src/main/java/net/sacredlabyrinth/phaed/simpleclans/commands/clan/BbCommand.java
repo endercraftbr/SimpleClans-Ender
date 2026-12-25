@@ -7,6 +7,7 @@ import net.sacredlabyrinth.phaed.simpleclans.Clan;
 import net.sacredlabyrinth.phaed.simpleclans.managers.ClanManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager;
 import net.sacredlabyrinth.phaed.simpleclans.managers.StorageManager;
+import net.sacredlabyrinth.phaed.simpleclans.utils.NetworkMute;
 import org.bukkit.entity.Player;
 
 import java.util.Objects;
@@ -48,6 +49,10 @@ public class BbCommand extends BaseCommand {
     @Conditions("rank:name=BB_ADD")
     @Description("{@@command.description.bb.post}")
     public void postMessage(Player player, @Name("message") String msg) {
+        if (NetworkMute.isMuted(player.getUniqueId())) {
+            ChatBlock.sendMessage(player, RED + lang("you.are.muted", player));
+            return;
+        }
         Clan clan = Objects.requireNonNull(cm.getClanByPlayerUniqueId(player.getUniqueId()));
         clan.addBb(lang("bulletin.board.message", player.getName(), msg));
         clan.displayBb(player);
