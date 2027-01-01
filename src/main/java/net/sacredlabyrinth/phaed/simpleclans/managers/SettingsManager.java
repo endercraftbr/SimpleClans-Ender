@@ -447,6 +447,7 @@ public final class SettingsManager {
         ENABLE_REJOIN_COOLDOWN("settings.rejoin-cooldown-enabled", false),
         CLAN_SWITCH_COOLDOWN_ENABLED("settings.clan-switch-cooldown-enabled", true),
         CLAN_SWITCH_COOLDOWN_HOURS("settings.clan-switch-cooldown-hours", 24),
+        TOURNAMENT_MIN_MEMBERSHIP_DAYS("settings.tournament-min-membership-days", 7),
         RANKING_TYPE("settings.ranking-type", "DENSE"),
         LIST_DEFAULT_ORDER_BY("settings.list-default-order-by", "kdr"),
         LORE_LENGTH("settings.lore-length", 36),

@@ -291,6 +291,8 @@ public final class ClanManager {
 
         boolean persisted = loadedFromDatabase.contains(uuid);
         Clan inherited = !persisted && canonical.getClan() == null ? clanToInherit(player.getName(), sameName) : null;
+        // Read before the duplicates are retired, which takes them out of the clan
+        long inheritedJoinDate = inherited == null ? 0 : ClanPlayerDuplicates.joinDateIn(sameName, inherited);
         for (ClanPlayer duplicate : ClanPlayerDuplicates.toRetire(sameName, uuid)) {
             ClanPlayerDuplicates.mergeStats(canonical, duplicate);
             if (canonical.getClan() != null && canonical.getClan().equals(duplicate.getClan()) && duplicate.isLeader()) {
@@ -307,6 +309,9 @@ public final class ClanManager {
         }
         if (inherited != null && canonical.getClan() == null) {
             inherited.addPlayerToClan(canonical);
+            // Same player under a new UUID, not a clan switch
+            canonical.setJoinDate(inheritedJoinDate);
+            plugin.getStorageManager().updateClanPlayer(canonical, true);
         } else {
             ensureMemberOfOwnClan(canonical, plugin.getStorageManager());
         }

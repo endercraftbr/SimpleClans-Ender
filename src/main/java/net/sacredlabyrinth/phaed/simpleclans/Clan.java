@@ -1052,6 +1052,8 @@ public class Clan implements Serializable, Comparable<Clan> {
     public void addPlayerToClan(ClanPlayer cp) {
         ClanManager clanManager = SimpleClans.getInstance().getClanManager();
         Clan currentClan = cp.getClan();
+        // Adding someone who is already a member must not restart their time in the clan
+        long joinDate = equals(currentClan) ? cp.getJoinDate() : new Date().getTime();
         if (currentClan != null && currentClan != this) {
             currentClan.removePlayerFromClan(cp.getUniqueId(), false);
         }
@@ -1066,7 +1068,7 @@ public class Clan implements Serializable, Comparable<Clan> {
         cp.removePastClan(getColorTag());
         cp.setClan(this);
         cp.setLeader(false);
-        cp.setJoinDate(new Date().getTime());
+        cp.setJoinDate(joinDate);
         cp.setTrusted(SimpleClans.getInstance().getSettingsManager().is(CLAN_TRUST_MEMBERS_BY_DEFAULT));
         if (defaultRank != null) {
             cp.setRank(defaultRank);

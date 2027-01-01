@@ -1034,7 +1034,7 @@ public final class StorageManager {
     private PreparedStatement prepareUpdateClanPlayerStatement(Connection connection) throws SQLException {
         String sql = "UPDATE `" + getPrefixedTable("players") + "` SET locale = ?, resign_times = ?, leader = ?, tag = ?, friendly_fire = ?," +
                 " neutral_kills = ?, ally_kills = ?, rival_kills = ?, civilian_kills = ?, deaths = ?, last_seen = ?," +
-                " packed_past_clans = ?, trusted = ?, flags = ?, `name` = ? WHERE `uuid` = ?;";
+                " packed_past_clans = ?, trusted = ?, flags = ?, `name` = ?, join_date = ? WHERE `uuid` = ?;";
         return connection.prepareStatement(sql);
     }
 
@@ -1054,7 +1054,8 @@ public final class StorageManager {
         statement.setInt(13, cp.isTrusted() ? 1 : 0);
         statement.setString(14, cp.getFlags());
         statement.setString(15, cp.getName());
-        statement.setString(16, cp.getUniqueId().toString());
+        statement.setLong(16, cp.getJoinDate());
+        statement.setString(17, cp.getUniqueId().toString());
     }
 
     /**

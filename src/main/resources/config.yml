@@ -55,6 +55,9 @@ settings:
     # Players with simpleclans.mod.bypass-rejoin ignore it.
     clan-switch-cooldown-enabled: true
     clan-switch-cooldown-hours: 24
+    # Tournament prizes (/clan league addpoints tournament) are only credited to players who joined
+    # their current clan at least this many days ago. 0 disables the rule.
+    tournament-min-membership-days: 7
     ranking-type: "DENSE"
     list-default-order-by: kdr
     lore-length: 36

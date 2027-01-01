@@ -21,15 +21,19 @@ import net.sacredlabyrinth.phaed.simpleclans.SimpleClans;
 import net.sacredlabyrinth.phaed.simpleclans.commands.ClanInput;
 import net.sacredlabyrinth.phaed.simpleclans.league.ClanLeagueHook;
 import net.sacredlabyrinth.phaed.simpleclans.league.LeaguePlayerClanResolver;
+import net.sacredlabyrinth.phaed.simpleclans.league.TournamentEligibility;
 import net.sacredlabyrinth.phaed.simpleclans.managers.ClanManager;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Nullable;
 
+import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletionStage;
 
 import static net.sacredlabyrinth.phaed.simpleclans.SimpleClans.lang;
+import static net.sacredlabyrinth.phaed.simpleclans.managers.SettingsManager.ConfigField.TOURNAMENT_MIN_MEMBERSHIP_DAYS;
 import static org.bukkit.ChatColor.RED;
 
 @CommandAlias("%clan")
@@ -66,7 +70,21 @@ public class LeagueCommands extends BaseCommand {
             ChatBlock.sendMessage(sender, RED + lang("league.points.invalid", player(sender)));
             return;
         }
-        changePointsForPlayer(sender, playerName, Math.abs(points), scopeRaw, reasonParts);
+        changePointsForPlayer(sender, playerName, Math.abs(points), scopeRaw, reasonParts, false);
+    }
+
+    @Subcommand("addpoints tournament")
+    @CommandPermission("simpleclans.admin.league")
+    @CommandCompletion("@players @nothing MONTHLY|SEASON|BOTH @nothing")
+    @Syntax("<player> <points> <scope> <reason...>")
+    @Description("{@@command.description.league.addpoints.tournament}")
+    public void addTournamentPoints(CommandSender sender, @Name("player") String playerName,
+                                    int points, String scopeRaw, String[] reasonParts) {
+        if (points == 0) {
+            ChatBlock.sendMessage(sender, RED + lang("league.points.invalid", player(sender)));
+            return;
+        }
+        changePointsForPlayer(sender, playerName, Math.abs(points), scopeRaw, reasonParts, true);
     }
 
     @Subcommand("removepoints")
@@ -94,11 +112,11 @@ public class LeagueCommands extends BaseCommand {
             ChatBlock.sendMessage(sender, RED + lang("league.points.invalid", player(sender)));
             return;
         }
-        changePointsForPlayer(sender, playerName, -Math.abs(points), scopeRaw, reasonParts);
+        changePointsForPlayer(sender, playerName, -Math.abs(points), scopeRaw, reasonParts, false);
     }
 
     private void changePointsForPlayer(CommandSender sender, String playerName, int signedPoints,
-                                       String scopeRaw, String[] reasonParts) {
+                                       String scopeRaw, String[] reasonParts, boolean tournament) {
         ClanPlayer clanPlayer = LeaguePlayerClanResolver.resolveClanPlayer(
                 clanManager, plugin.getStorageManager(), playerName);
         if (clanPlayer == null) {
@@ -110,11 +128,19 @@ public class LeagueCommands extends BaseCommand {
             ChatBlock.sendMessage(sender, RED + lang("player.not.a.member.of.any.clan", player(sender)));
             return;
         }
-        changePoints(sender, clan, signedPoints, scopeRaw, reasonParts);
+        changePoints(sender, clan, signedPoints, scopeRaw, reasonParts, tournament ? clanPlayer : null);
     }
 
     private void changePoints(CommandSender sender, Clan clan, int signedPoints,
                               String scopeRaw, String[] reasonParts) {
+        changePoints(sender, clan, signedPoints, scopeRaw, reasonParts, null);
+    }
+
+    /**
+     * @param tournamentPlayer set for tournament prizes, which require a minimum time in the clan
+     */
+    private void changePoints(CommandSender sender, Clan clan, int signedPoints,
+                              String scopeRaw, String[] reasonParts, @Nullable ClanPlayer tournamentPlayer) {
         ClanLeagueHook hook = plugin.getClanLeagueHook();
         if (hook == null || !hook.isAvailable()) {
             ChatBlock.sendMessage(sender, RED + lang("league.disabled", player(sender)));
@@ -131,6 +157,14 @@ public class LeagueCommands extends BaseCommand {
         if (reason.isEmpty()) {
             ChatBlock.sendMessage(sender, RED + lang("league.points.invalid", player(sender)));
             return;
+        }
+
+        if (tournamentPlayer != null) {
+            int minDays = plugin.getSettingsManager().getInt(TOURNAMENT_MIN_MEMBERSHIP_DAYS);
+            if (!TournamentEligibility.isEligible(tournamentPlayer.getJoinDate(), System.currentTimeMillis(), minDays)) {
+                refuseTournamentPoints(sender, tournamentPlayer, clan, signedPoints, reason, minDays);
+                return;
+            }
         }
 
         clanManager.ensureDatabaseIdAsync(clan, databaseId -> {
@@ -175,6 +209,22 @@ public class LeagueCommands extends BaseCommand {
                 ChatBlock.sendMessage(sender, RED + lang(key, player(sender)));
             }));
         });
+    }
+
+    /**
+     * The points are dropped: neither the current clan nor a previous one receives them.
+     */
+    private void refuseTournamentPoints(CommandSender sender, ClanPlayer clanPlayer, Clan clan, int points,
+                                        String reason, int minDays) {
+        ChatBlock.sendMessage(sender, RED + lang("league.tournament.too.recent", player(sender),
+                clanPlayer.getName(), clan.getTag(), minDays, points));
+        plugin.getLogger().info(String.format(
+                "Tournament points not credited: player=%s uuid=%s clan=%s joined=%s points=%d reason=%s",
+                clanPlayer.getName(), clanPlayer.getUniqueId(), clan.getTag(),
+                Instant.ofEpochMilli(clanPlayer.getJoinDate()), points, reason));
+        // Delivered only if the player is online, on this server or elsewhere in the network
+        ChatBlock.sendMessage(clanPlayer, RED + lang("league.tournament.too.recent.player", clanPlayer,
+                points, minDays, clan.getTag()));
     }
 
     private static Player player(CommandSender sender) {

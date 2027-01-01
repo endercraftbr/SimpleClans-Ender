@@ -125,8 +125,10 @@ public final class ClanPlayerDuplicates {
         canonical.setRivalKills(Math.max(canonical.getRivalKills(), duplicate.getRivalKills()));
         canonical.setCivilianKills(Math.max(canonical.getCivilianKills(), duplicate.getCivilianKills()));
         canonical.setAllyKills(Math.max(canonical.getAllyKills(), duplicate.getAllyKills()));
-        if (duplicate.getJoinDate() > 0 && (canonical.getJoinDate() == 0 || duplicate.getJoinDate() < canonical.getJoinDate())) {
-            canonical.setJoinDate(duplicate.getJoinDate());
+        // A join date only describes a membership, so time spent in another clan must not carry over
+        Clan clan = canonical.getClan();
+        if (clan != null && clan.equals(duplicate.getClan())) {
+            canonical.setJoinDate(Math.min(canonical.getJoinDate(), duplicate.getJoinDate()));
         }
         if (duplicate.getLastSeen() > canonical.getLastSeen()) {
             canonical.setLastSeen(duplicate.getLastSeen());
@@ -140,6 +142,17 @@ public final class ClanPlayerDuplicates {
         for (String past : duplicate.getPastClans()) {
             canonical.addPastClan(past);
         }
+    }
+
+    /**
+     * The earliest join date among the records of the given clan. A legacy date (0) is the oldest.
+     */
+    public static long joinDateIn(@NotNull List<ClanPlayer> sameName, @NotNull Clan clan) {
+        return sameName.stream()
+                .filter(cp -> clan.equals(cp.getClan()))
+                .mapToLong(ClanPlayer::getJoinDate)
+                .min()
+                .orElse(0);
     }
 
     private static @NotNull ClanPlayer latestSeen(@NotNull List<ClanPlayer> players) {
